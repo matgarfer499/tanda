@@ -364,6 +364,7 @@
 								"appliance": {
 									"type": "string",
 									"enum": [
+										"none",
 										"stovetop",
 										"oven",
 										"air-fryer",
@@ -529,6 +530,7 @@
 											"appliance": {
 												"type": "string",
 												"enum": [
+													"none",
 													"stovetop",
 													"oven",
 													"air-fryer",

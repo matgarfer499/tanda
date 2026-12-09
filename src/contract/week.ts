@@ -71,7 +71,15 @@ export const StepTimer = z.strictObject({
 });
 
 export const Heat = z.enum(["off", "low", "medium-low", "medium", "medium-high", "high"]);
-export const Appliance = z.enum(["stovetop", "oven", "air-fryer", "microwave", "thermomix"]);
+/** "none" is for dishes that are assembled, not cooked: a salad, yogurt with fruit. */
+export const Appliance = z.enum([
+	"none",
+	"stovetop",
+	"oven",
+	"air-fryer",
+	"microwave",
+	"thermomix",
+]);
 
 export const Step = z.strictObject({
 	id,
@@ -155,7 +163,7 @@ export const Dish = z.strictObject({
 	recipe: id,
 	/** Servings eaten at this meal. */
 	servings: positive,
-	/** False when the dish comes from a batch cooked on `cooked_on`. */
+	/** Made today, cooked or just assembled. False when it comes from a batch cooked on `cooked_on`. */
 	cook_today: z.boolean(),
 	cooked_on: isoDate.optional(),
 });
@@ -164,6 +172,7 @@ export const Meal = z.strictObject({
 	id,
 	meal: text,
 	tupper: z.boolean(),
+	/** Eaten out: no dishes to cook, `note` says what to order. */
 	eat_out: z.boolean(),
 	people: z.int().positive(),
 	dishes: z.array(Dish),

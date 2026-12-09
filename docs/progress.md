@@ -34,8 +34,6 @@ gate. Branch protection and auto-merge are not applied (the owner has not asked 
 - `coach tastes rate` takes `DISH RATING [--source] [--note] [--date]`, with ratings
   `loved | liked | disliked | never_again`. The write-back uses the same scale and keys on the
   recipe id; the publisher maps the id back to the dish name.
-- The local clone `~/dev/ai-personal-coach` pushes to `ai-personal-coach-private`;
-  `matgarfer499/ai-personal-coach` on GitHub is a public mirror.
 - `@cloudflare/vitest-pool-workers` 0.23 wants Vitest 4; this repo is on Vitest 5. Check
   `@cloudflare/vitest-plugin` (1.11) and its peer range before writing the phase 2 tests.
 
@@ -83,13 +81,16 @@ $ tsc --noEmit
 
 Phase-end review:
 
-- `/code-review medium --fix` over the phase's code: 13 findings, one round. Six fixed by the
+- `/code-review medium --fix` over `src`, `scripts`, `e2e` and the Vite and Playwright configs
+  (`.github/` was read by the owner in #2, not by this review): 13 findings, one round. The
+  review ran from a session started outside the repo, so it did not load `REVIEW.md`. Six fixed by the
   review (repeated timer ids, a timer range running backwards, repeated day dates, a recipe twice
   in one meal, three shares of 0.33 rejected by float noise, an empty `E2E_BASE_URL`). The seven
   it left open were decided and applied: `week_id` must be the first day and days ascend;
   a dish not cooked today needs `cooked_on`; recipe images are https only; ids are capped at 64
   characters; timestamps accept an offset (Python writes `+00:00`); local e2e never reuses a
-  running preview server. Tests went from 13 to 20.
+  running preview server. Tests went from 13 to 20. The fixture now also covers a meal eaten out
+  and a dish that is assembled, not cooked (`appliance: "none"`).
 - `code-simplifier`: four small edits in `week.ts` and `json-schema.ts`, no behaviour change.
 - `/security-review`: not run. The phase has no auth, token, upload or request handling; the
   contract's input limits were covered by the code review (id length cap).
