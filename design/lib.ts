@@ -24,7 +24,8 @@ const monthDay = new Intl.DateTimeFormat("es-ES", {
 	month: "long",
 	timeZone: "UTC",
 });
-const thousands = new Intl.NumberFormat("es-ES", { useGrouping: "always" });
+// Spanish does not group four-digit numbers: 2395, 12 400.
+const thousands = new Intl.NumberFormat("es-ES");
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const utc = (date: string) => new Date(`${date}T00:00:00Z`);
@@ -40,11 +41,11 @@ export const esc = (text: string) =>
 		(char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] ?? char,
 	);
 
-/** "8-10 min", "20 s", "30-35 min". */
+/** "8–10 min", "20 s", "30–35 min", with a no-break space before the unit. */
 export function duration(seconds: number, max?: number): string {
-	if (seconds < 60) return `${seconds} s`;
+	if (seconds < 60) return `${seconds}\u00a0s`;
 	const minutes = Math.round(seconds / 60);
-	return max ? `${minutes}-${Math.round(max / 60)} min` : `${minutes} min`;
+	return max ? `${minutes}–${Math.round(max / 60)}\u00a0min` : `${minutes}\u00a0min`;
 }
 /** "8:00", as a countdown starts. */
 export const clock = (seconds: number) =>
@@ -132,7 +133,8 @@ const todayView = days.find((day) => day.isToday);
 if (!todayView) throw new Error("TODAY is not in the sample week");
 export const today = todayView;
 export const targets = week.targets;
-export const weekRange = `${dayNumber(week.week_id)}-${dayAndMonth(days.at(-1)?.date ?? week.week_id)}`;
+/** "Del 5 al 11 de enero". */
+export const weekRange = `Del ${dayNumber(week.week_id)} al ${dayAndMonth(days.at(-1)?.date ?? week.week_id)}`;
 
 /** Each cooked batch and the meals it feeds, in date order: the app's own way to see a week. */
 export const batches = Object.entries(week.recipes)

@@ -11,7 +11,7 @@ import { type Direction, SCREEN_NAMES } from "./lib.ts";
 
 export const directions: Direction[] = [a, b, c];
 
-const base = `*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;-webkit-font-smoothing:antialiased}button{cursor:pointer}p{margin:0}:focus-visible{outline:3px solid currentColor;outline-offset:2px}`;
+const base = `*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;-webkit-font-smoothing:antialiased}button{cursor:pointer}p{margin:0;text-wrap:pretty}h1,h2{text-wrap:balance}:focus-visible{outline:3px solid currentColor;outline-offset:2px}`;
 
 export function page(direction: Direction, screen: keyof Direction["screens"]): string {
 	return `<!doctype html>

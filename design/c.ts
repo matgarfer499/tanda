@@ -14,6 +14,7 @@ import {
 	step,
 	targets,
 	today,
+	weekRange,
 } from "./lib.ts";
 
 const css = `
@@ -21,9 +22,9 @@ const css = `
 body{background:var(--bg);color:var(--ink);font:19px/1.3 -apple-system,system-ui,"SF Pro Display","Helvetica Neue",sans-serif}
 .screen{padding:59px 20px 0;min-height:852px;display:flex;flex-direction:column}
 .kicker{font-size:17px;color:var(--ink2);margin-top:14px}
-h1{font-size:42px;line-height:1.04;font-weight:800;letter-spacing:-.03em;margin:6px 0 10px}
+h1{font-size:38px;line-height:1.06;font-weight:800;letter-spacing:-.03em;margin:6px 0 10px}
 .lead{font-size:19px;color:var(--ink2);margin-bottom:18px}
-.button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:68px;border:0;border-radius:16px;background:var(--yolk);color:#000;font:700 21px/1 inherit;font-family:inherit;width:100%;margin-bottom:26px}
+.button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:68px;border:0;border-radius:16px;background:var(--yolk);color:#000;font-family:inherit;font-weight:700;font-size:21px;line-height:1;width:100%;margin-bottom:26px}
 .big-row{padding:14px 0;border-top:1px solid var(--line)}
 .big-row .when{font-size:15px;color:var(--ink2)}
 .big-row .what{font-size:23px;line-height:1.18;font-weight:700;letter-spacing:-.015em;margin:2px 0}
@@ -32,9 +33,9 @@ h1{font-size:42px;line-height:1.04;font-weight:800;letter-spacing:-.03em;margin:
 .sum b{color:var(--ink);font-weight:700}
 .tabs{margin:auto -20px 0;padding:0 8px 34px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-top:1px solid var(--line);position:sticky;bottom:0}
 .tabs a{min-height:60px;display:grid;place-items:center;font-size:19px;font-weight:700;color:var(--ink2);text-decoration:none}
-.tabs a[aria-current]{color:var(--ink)}
+.tabs a[aria-current]{color:var(--ink);text-decoration:underline 3px;text-underline-offset:8px}
 /* Week: one line per day, read from across the kitchen. */
-.wk{display:grid;grid-template-columns:96px 1fr;gap:0 12px;align-items:center;padding:11px 12px;margin:0 -12px;border-radius:14px;min-height:84px}
+.wk{display:grid;grid-template-columns:96px 1fr;gap:0 12px;align-items:center;padding:11px 12px;margin:0 -12px;border-radius:14px;min-height:78px}
 .wk + .wk{margin-top:2px}
 .wk .d{white-space:nowrap;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1}
 .wk .d small{display:block;font-size:14px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-top:5px}
@@ -58,12 +59,14 @@ h1{font-size:42px;line-height:1.04;font-weight:800;letter-spacing:-.03em;margin:
 .pick.checked .n{color:#7C7C7C;text-decoration:line-through}
 .pick.checked .q{color:#7C7C7C}
 .aisles{margin-top:auto;padding:14px 0 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.aisles button{min-height:64px;border:0;border-radius:14px;background:var(--panel);color:var(--ink);font:600 17px/1.2 inherit;font-family:inherit;text-align:left;padding:0 16px}
+.aisles button{min-height:64px;border:0;border-radius:14px;background:var(--panel);color:var(--ink);font-family:inherit;font-weight:600;font-size:17px;line-height:1.2;text-align:left;padding:0 16px}
 .aisles small{display:block;font-size:14px;font-weight:400;color:var(--ink2)}
 .aisles :disabled{color:#6E6E6E}
 /* Cook mode: the step is the poster, the countdown is the only colour. */
 .cook-top{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:17px;color:var(--ink2);font-variant-numeric:tabular-nums}
-.cook-top button{border:0;background:none;color:var(--ink2);font:inherit;font-family:inherit;min-height:44px;padding:0}
+.cook-top h1,.wk-title{font-size:17px;line-height:1.3;font-weight:400;letter-spacing:0;color:var(--ink2);margin:0}
+.wk-title{margin:8px 0 6px}
+.cook-top button{min-width:44px;text-align:left;border:0;background:none;color:var(--ink2);font:inherit;font-family:inherit;min-height:44px;padding:0}
 .step-text{font-size:26px;line-height:1.16;font-weight:700;letter-spacing:-.02em;margin:8px 0 16px}
 .uses{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-bottom:12px;font-size:19px}
 .uses b{font-weight:800;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -79,7 +82,7 @@ h1{font-size:42px;line-height:1.04;font-weight:800;letter-spacing:-.03em;margin:
 .clockface.small .t{font-size:30px;color:var(--ink)}
 .clockface.small .go{width:40px;height:40px;background:#333;color:var(--ink)}
 .pager{margin-top:auto;position:sticky;bottom:0;background:var(--bg);display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:10px 0 40px}
-.pager button{min-height:68px;border:0;border-radius:18px;font:700 22px/1 inherit;font-family:inherit;background:var(--panel);color:var(--ink)}
+.pager button{min-height:68px;border:0;border-radius:18px;font-family:inherit;font-weight:700;font-size:22px;line-height:1;background:var(--panel);color:var(--ink)}
 .pager .next{background:var(--ink);color:#000}
 .pager :disabled{color:#5A5A5A}
 `;
@@ -101,13 +104,14 @@ ${rest
 			`<div class="big-row"><div class="when">${meal.meal}${meal.tupper ? ", en tupper" : ""}</div><div class="what">${esc(meal.title)}</div><div class="how">${esc(meal.detail)}</div></div>`,
 	)
 	.join("")}
-<p class="sum">El día suma <b>${kcal(today.totals.kcal)} kcal</b> de ${kcal(targets.kcal)} y <b>${today.totals.protein_g} g</b> de proteína de ${targets.protein_g}.</p>
+<p class="sum">El día suma <b>${kcal(today.totals.kcal)}&nbsp;kcal</b> de ${kcal(targets.kcal)} y <b>${today.totals.protein_g}&nbsp;g</b> de proteína de ${targets.protein_g}.</p>
 ${tabs("Hoy")}
 </main>`;
 }
 
 function weekScreen() {
 	return `<main class="screen">
+<h1 class="wk-title">Semana ${weekRange.toLowerCase()}</h1>
 ${days
 	.map((day) => {
 		const lines = day.meals
@@ -146,7 +150,7 @@ ${tabs("Compra")}
 function cookScreen() {
 	const [main, ...others] = step.timers;
 	return `<main class="screen">
-<div class="cook-top"><button>Salir</button><span>${esc(step.title)}, ${step.n} de ${step.total}</span></div>
+<div class="cook-top"><button>Salir</button><h1>${esc(step.title)}, ${step.n} de ${step.total}</h1></div>
 <p class="step-text">${esc(step.text)}</p>
 <div class="uses">${step.uses.map((use) => `<b>${use.amount || "al gusto"}</b><span>${esc(use.food)}${use.split ? ", la mitad" : ""}</span>`).join("")}</div>
 <p class="cue"><b>${step.heat}.</b> ${esc(step.cue)}</p>

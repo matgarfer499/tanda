@@ -43,10 +43,10 @@ h2{font-size:13px;font-weight:600;margin:0 0 8px}
 .strip .day{font-size:12px;text-align:center;color:var(--ink2);padding-bottom:2px}
 .strip .day b{display:block;font-size:15px;font-weight:600;color:var(--ink)}
 .strip .day.now b{color:#fff;background:var(--pen);border-radius:6px}
-.tub{height:40px;border-radius:5px 5px 9px 9px;background:var(--tint,transparent);border:1.5px solid var(--tint,var(--line));position:relative}
+.tub{display:grid;place-items:center;padding-top:5px;font-size:13px;font-weight:600;color:var(--tint-ink,var(--ink2));height:40px;border-radius:5px 5px 9px 9px;background:var(--tint,transparent);border:1.5px solid var(--tint,var(--line));position:relative}
 .tub::before{content:"";position:absolute;left:-1.5px;right:-1.5px;top:-1.5px;height:7px;border-radius:5px 5px 0 0;background:var(--tint-ink,var(--line));opacity:.28}
 .tub.cook{border-color:var(--pen);box-shadow:inset 0 0 0 1.5px var(--pen)}
-.tub.out{border-style:dashed;background:none;display:grid;place-items:center;font-size:11px;color:var(--ink2)}
+.tub.out{border-style:dashed;background:none;padding-top:0;font-size:11px;font-weight:400}
 .tub.out::before{display:none}
 .strip-key{font-size:12px;line-height:1.5;color:var(--ink2);margin-bottom:18px}
 .strip-key b{color:var(--pen)}
@@ -57,7 +57,7 @@ h2{font-size:13px;font-weight:600;margin:0 0 8px}
 .label .meal{font-size:12px;font-weight:600;color:var(--tint-ink,var(--ink2))}
 .label .title{font-family:var(--serif);font-size:20px;line-height:1.2;font-weight:600;margin:1px 0 3px}
 .label .detail{font-size:14px;color:var(--tint-ink,var(--ink2))}
-.button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:11px;border:0;border-radius:8px;background:var(--pen);color:#fff;font:600 16px/1 inherit;font-family:inherit;width:100%}
+.button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:11px;border:0;border-radius:8px;background:var(--pen);color:#fff;font-family:inherit;font-weight:600;font-size:16px;line-height:1;width:100%}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td,th{padding:7px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:400;font-size:14px}
 th{font-size:12px;color:var(--ink2);border-bottom-color:var(--ink)}
@@ -80,25 +80,25 @@ tr.now td{font-weight:600}
 .item.checked .box{border-color:var(--pen)}
 .item.checked .name>span:first-child{text-decoration:line-through;text-decoration-color:var(--pen);text-decoration-thickness:1.5px;color:var(--ink2)}
 .item.checked .qty{color:var(--ink2)}
-.dot{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--tint);margin-right:4px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--tint,var(--line));margin-right:4px}
 /* Cook mode drops the serif: one big sans paragraph and what it needs. */
 .cookmode{flex:1;display:flex;flex-direction:column;background:var(--sheet);margin:-59px -20px 0;padding:59px 20px 0}
 .cook-top{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--ink2)}
 .cook-top button{border:0;background:none;color:var(--pen);width:44px;height:44px;margin-left:-10px;display:grid;place-items:center}
-.cook-top b{font-family:var(--serif);font-size:16px;color:var(--ink);font-weight:600;flex:1}
-.step-title{font-size:14px;font-weight:600;color:var(--pen);margin:10px 0 6px}
+.cook-top h1{font-size:16px;line-height:1.25;letter-spacing:0;color:var(--ink);margin:0;flex:1}
+.step-title{font-size:16px;font-weight:600;color:var(--pen);margin:10px 0 6px}
 .step-text{font-size:23px;line-height:1.3;font-weight:600;letter-spacing:-.01em;margin-bottom:14px}
 .uses{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
-.uses div{background:var(--paper);border-radius:6px;padding:7px 10px;font-size:14px;line-height:1.25}
-.uses b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.uses div{background:var(--paper);border-radius:6px;padding:7px 10px;font-size:16px;line-height:1.25}
+.uses b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
 .uses small{color:var(--ink2);font-size:12px}
-.cue{font-size:15px;color:var(--ink2);margin-bottom:12px}
+.cue{font-size:17px;color:var(--ink2);margin-bottom:12px}
 .cue b{color:var(--ink)}
 .timers{display:flex;gap:8px}
-.timer{flex:1;min-height:48px;border:1.5px solid var(--pen);border-radius:8px;background:none;color:var(--pen);font:600 15px/1.2 inherit;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;font-variant-numeric:tabular-nums}
+.timer{flex:1;min-height:48px;border:1.5px solid var(--pen);border-radius:8px;background:none;color:var(--pen);font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;display:flex;align-items:center;justify-content:center;gap:6px;font-variant-numeric:tabular-nums}
 .timer svg{width:16px;height:16px}
 .pager{margin-top:auto;position:sticky;bottom:0;background:var(--sheet);display:grid;grid-template-columns:64px 1fr;gap:10px;padding:14px 0 42px}
-.pager button{min-height:64px;border:0;border-radius:10px;font:600 18px/1.2 inherit;font-family:inherit;background:var(--paper);color:var(--ink);display:grid;place-items:center}
+.pager button{min-height:64px;border:0;border-radius:10px;font-family:inherit;font-weight:600;font-size:18px;line-height:1.2;background:var(--paper);color:var(--ink);display:grid;place-items:center}
 .pager .next{background:var(--pen);color:#fff;text-align:left;padding:0 18px;justify-items:start}
 .pager .next small{display:block;font-size:13px;font-weight:400;opacity:.85}
 .pager :disabled{color:#A9B0B8}
@@ -117,7 +117,7 @@ function strip() {
 				const meal = lunchAndDinner(day.meals)[index];
 				if (!meal) return "<div></div>";
 				const kind = meal.kind === "cook" ? " cook" : meal.kind === "out" ? " out" : "";
-				return `<div class="tub${kind}"${tinted(meal.recipe)} title="${esc(meal.title)}">${meal.kind === "out" ? "Fuera" : ""}</div>`;
+				return `<div class="tub${kind}"${tinted(meal.recipe)} title="${esc(meal.title)}">${meal.kind === "out" ? "Fuera" : batchOf(meal.recipe) >= 0 ? esc(meal.title.charAt(0)) : ""}</div>`;
 			})
 			.join("");
 	return `<div class="strip" role="img" aria-label="Comidas y cenas de la semana, por tanda">
@@ -151,7 +151,7 @@ ${tabs("Hoy")}
 function weekScreen() {
 	return `<main class="screen">
 <h1>Semana</h1>
-<p class="lead">Del ${weekRange}. ${batches.length} tandas cubren ${batches.reduce((sum, batch) => sum + batch.uses.length, 0)} de las ${days.length * 2} comidas y cenas.</p>
+<p class="lead">${weekRange}. ${batches.length} tandas cubren ${batches.reduce((sum, batch) => sum + batch.uses.length, 0)} de las ${days.length * 2} comidas y cenas.</p>
 ${strip()}
 <h2>Tandas</h2>
 <div class="section">${batches
@@ -162,10 +162,10 @@ ${strip()}
 <div class="detail">${batch.yields} raciones${batch.cooked ? `, cocinadas el ${dayName(batch.cooked).toLowerCase()} ${dayNumber(batch.cooked)}` : ""}: ${batch.uses.map((use) => `${dayShort(use.date).toLowerCase()} ${use.meal.meal.toLowerCase()}`).join(", ")}.</div></div>`,
 		)
 		.join("")}</div>
-<h2>Cada día contra el objetivo (${kcal(targets.kcal)} kcal, ${targets.protein_g} g de proteína)</h2>
+<h2>Cada día contra el objetivo (${kcal(targets.kcal)}&nbsp;kcal, ${targets.protein_g}&nbsp;g de proteína)</h2>
 <table>
 <tr><th>Día</th><th>kcal</th><th>Proteína</th></tr>
-${days.map((day) => `<tr${day.isToday ? ' class="now"' : ""}><td>${dayName(day.date)} ${dayNumber(day.date)}${day.office ? ", oficina" : ""}</td><td>${kcal(day.totals.kcal)}</td><td>${day.totals.protein_g} g</td></tr>`).join("")}
+${days.map((day) => `<tr${day.isToday ? ' class="now"' : ""}><td>${dayName(day.date)} ${dayNumber(day.date)}${day.office ? ", oficina" : ""}</td><td>${kcal(day.totals.kcal)}</td><td>${day.totals.protein_g}&nbsp;g</td></tr>`).join("")}
 </table>
 ${tabs("Semana")}
 </main>`;
@@ -181,7 +181,7 @@ ${shopping.sections
 			`<div class="section"><h2>${esc(section.section)}</h2>${section.items
 				.map(
 					(item) =>
-						`<label class="item${item.checked ? " checked" : ""}"><span class="box">${item.checked ? icons.check : ""}</span><span class="name"><span>${esc(item.line)}</span><span class="for">${item.recipes.map((recipe, index) => `${batchOf(recipe) >= 0 ? `<i class="dot"${tinted(recipe)}></i>` : ""}${esc(item.for[index] ?? "")}`).join(", ")}</span></span><span class="qty">${item.amount}</span></label>`,
+						`<label class="item${item.checked ? " checked" : ""}"><span class="box">${item.checked ? icons.check : ""}</span><span class="name"><span>${esc(item.line)}</span><span class="for">${item.recipes.map((recipe, index) => `<i class="dot"${tinted(recipe)}></i>${esc(item.for[index] ?? "")}`).join(", ")}</span></span><span class="qty">${item.amount}</span></label>`,
 				)
 				.join("")}</div>`,
 	)
@@ -193,7 +193,7 @@ ${tabs("Compra")}
 function cookScreen() {
 	const next = cook.steps[step.n];
 	return `<main class="screen"><div class="cookmode">
-<div class="cook-top"><button aria-label="Salir del modo cocina">${icons.close}</button><b>${esc(cook.title)}</b><span>Paso ${step.n} de ${step.total}</span></div>
+<div class="cook-top"><button aria-label="Salir del modo cocina">${icons.close}</button><h1>${esc(cook.title)}</h1><span>Paso ${step.n} de ${step.total}</span></div>
 <p class="step-title">${esc(step.title)}. ${step.heat}.</p>
 <p class="step-text">${esc(step.text)}</p>
 <div class="uses">${step.uses.map((use) => `<div><b>${use.amount || "Al gusto"}</b>${esc(use.food)}${use.split ? " <small>(la mitad)</small>" : ""}</div>`).join("")}</div>

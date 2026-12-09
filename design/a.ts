@@ -16,7 +16,7 @@ import {
 } from "./lib.ts";
 
 const css = `
-:root{--bg:#F2F2F7;--surface:#FFFFFF;--ink:#000000;--ink2:#636366;--line:#D1D1D6;--accent:#2B6A41;--accent-soft:#E3EFE6;--done:#8E8E93}
+:root{--bg:#F2F2F7;--surface:#FFFFFF;--ink:#000000;--ink2:#636366;--line:#D1D1D6;--accent:#2B6A41;--accent-soft:#E3EFE6;--done:#6C6C70}
 body{background:var(--bg);color:var(--ink);font:17px/1.3 -apple-system,system-ui,"SF Pro Text","Helvetica Neue",sans-serif}
 .screen{padding:59px 16px 0;min-height:852px;display:flex;flex-direction:column}
 h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:12px 4px 4px}
@@ -34,7 +34,7 @@ h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:
 .row .sub{font-size:15px;line-height:1.3;color:var(--ink2);margin-top:1px}
 .row .trail{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cooking .sub,.cooking .trail{color:var(--accent);font-weight:600}
-.button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:600 17px/1 inherit;font-family:inherit;width:100%}
+.button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-family:inherit;font-weight:600;font-size:17px;line-height:1;width:100%}
 .row.action{padding-top:4px;padding-bottom:14px}
 .row.action::before{display:none}
 .figures{display:grid;grid-template-columns:1fr 1fr}
@@ -42,10 +42,10 @@ h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:
 .figures div + div{border-left:.5px solid var(--line)}
 .figures b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .figures span{font-size:13px;color:var(--ink2)}
-.tabs{margin:auto -16px 0;padding:6px 0 34px;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(249,249,249,.94);border-top:.5px solid var(--line);position:sticky;bottom:0}
-.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;justify-content:center;font-size:10px;font-weight:500;color:var(--ink2);text-decoration:none}
+.tabs{margin:auto -16px 0;padding:6px 0 34px;display:grid;grid-template-columns:repeat(3,1fr);background:#F9F9F9;border-top:.5px solid var(--line);position:sticky;bottom:0}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;justify-content:center;font-size:11px;font-weight:500;color:var(--ink2);text-decoration:none}
 .tabs a[aria-current]{color:var(--accent)}
-.check{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid #AEAEB2;display:grid;place-items:center;color:#fff}
+.check{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid #8E8E93;display:grid;place-items:center;color:#fff}
 .check svg{width:16px;height:16px;stroke-width:2.6}
 .checked .check{background:var(--accent);border-color:var(--accent)}
 .checked .title{color:var(--done);text-decoration:line-through}
@@ -53,12 +53,12 @@ h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:
 /* Cook mode: the tab bar and titles go away, the step takes the screen. */
 .cook{background:var(--surface);margin:-59px -16px 0;padding:59px 20px 0;flex:1;display:flex;flex-direction:column}
 .cook-top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
-.cook-top button{border:0;background:none;color:var(--accent);font:400 17px/1 inherit;font-family:inherit;min-height:44px;padding:0}
+.cook-top button{min-width:44px;text-align:left;border:0;background:none;color:var(--accent);font-family:inherit;font-weight:400;font-size:17px;line-height:1;min-height:44px;padding:0}
 .cook-top span{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}
 .progress{display:grid;grid-auto-flow:column;gap:4px;margin:4px 0 18px}
 .progress i{height:4px;border-radius:2px;background:#E5E5EA}
 .progress i.on{background:var(--accent)}
-.step-title{font-size:15px;color:var(--ink2);margin:0 0 6px}
+.step-title{font-size:15px;line-height:1.3;font-weight:400;letter-spacing:0;color:var(--ink2);margin:0 0 6px}
 .step-text{font-size:24px;line-height:1.28;font-weight:600;letter-spacing:-.01em;margin:0 0 16px}
 .uses{list-style:none;margin:0 0 14px;padding:0;border-top:.5px solid var(--line)}
 .uses li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:.5px solid var(--line);font-size:17px}
@@ -70,9 +70,9 @@ h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:
 .timer{flex:1;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-family:inherit;text-align:left}
 .timer svg{width:18px;height:18px;flex:none}
 .timer b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;font-family:ui-rounded,"SF Pro Rounded",inherit;line-height:1.1}
-.timer span{font-size:13px}
+.timer span{font-size:15px}
 .pager{margin-top:auto;position:sticky;bottom:0;background:var(--surface);display:grid;grid-template-columns:1fr 1.6fr;gap:10px;padding-bottom:42px}
-.pager button{min-height:64px;border:0;border-radius:14px;font:600 19px/1 inherit;font-family:inherit;background:#E5E5EA;color:var(--ink)}
+.pager button{min-height:64px;border:0;border-radius:14px;font-family:inherit;font-weight:600;font-size:19px;line-height:1;background:#E5E5EA;color:var(--ink)}
 .pager .next{background:var(--accent);color:#fff}
 .pager :disabled{color:#AEAEB2}
 `;
@@ -112,7 +112,7 @@ ${today.meals
 <p class="group-title">El día suma</p>
 <section class="group figures">
 	<div><b>${kcal(today.totals.kcal)}</b><span>kcal, de ${kcal(targets.kcal)}</span></div>
-	<div><b>${today.totals.protein_g} g</b><span>proteína, de ${targets.protein_g} g</span></div>
+	<div><b>${today.totals.protein_g}&nbsp;g</b><span>proteína, de ${targets.protein_g}&nbsp;g</span></div>
 </section>
 ${tabs("today")}
 </main>`;
@@ -122,7 +122,7 @@ function cookScreen() {
 	return `<main class="screen"><div class="cook">
 <div class="cook-top"><button>Salir</button><span>Paso ${step.n} de ${step.total}</span></div>
 <div class="progress" role="img" aria-label="Paso ${step.n} de ${step.total}">${cook.steps.map((_, index) => `<i${index < step.n ? ' class="on"' : ""}></i>`).join("")}</div>
-<p class="step-title">${esc(step.title)}, ${step.heat.toLowerCase()}</p>
+<h1 class="step-title">${esc(step.title)}, ${step.heat.toLowerCase()}</h1>
 <p class="step-text">${esc(step.text)}</p>
 <ul class="uses">${step.uses.map((use) => `<li><span>${esc(use.food)}${use.split ? "<small>la mitad</small>" : ""}</span><b>${use.amount || "al gusto"}</b></li>`).join("")}</ul>
 <p class="cue"><b>Listo cuando</b> ${esc(step.cue.charAt(0).toLowerCase() + step.cue.slice(1))}</p>
@@ -153,7 +153,7 @@ ${tabs("shopping")}
 function weekScreen() {
 	return `<main class="screen">
 <h1>Semana</h1>
-<p class="lead">Del ${weekRange}. Desayuno toda la semana: yogur con fruta y nueces.</p>
+<p class="lead">${weekRange}. Desayuno toda la semana: yogur con fruta y nueces.</p>
 ${days
 	.map(
 		(
