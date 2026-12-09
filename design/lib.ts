@@ -43,9 +43,11 @@ export const esc = (text: string) =>
 
 /** "8–10 min", "20 s", "30–35 min", with a no-break space before the unit. */
 export function duration(seconds: number, max?: number): string {
-	if (seconds < 60) return `${seconds}\u00a0s`;
-	const minutes = Math.round(seconds / 60);
-	return max ? `${minutes}–${Math.round(max / 60)}\u00a0min` : `${minutes}\u00a0min`;
+	// One unit for both ends, taken from the lower one: "45–90 s", never "45 s" or "1–2 min".
+	const [per, unit] = seconds < 60 ? [1, "s"] : [60, "min"];
+	const low = Math.round(seconds / per);
+	const high = Math.round((max ?? seconds) / per);
+	return `${low === high ? low : `${low}–${high}`}\u00a0${unit}`;
 }
 /** "8:00", as a countdown starts. */
 export const clock = (seconds: number) =>
@@ -171,7 +173,8 @@ function stepView(recipe: Recipe, step: Step, index: number, total: number) {
 		uses: step.uses.flatMap((use) => {
 			const ingredient = method?.ingredients.find((candidate) => candidate.id === use.ingredient);
 			if (!ingredient) return [];
-			const split = use.fraction < 1;
+			// The directions word a split as "la mitad", so only an exact half counts.
+			const split = use.fraction === 0.5;
 			return [
 				{
 					food: ingredient.food,
@@ -182,7 +185,7 @@ function stepView(recipe: Recipe, step: Step, index: number, total: number) {
 								scaleAmount(ingredient.amount, use.fraction, recipe.yields, recipe.yields),
 							)
 						: ingredient.household
-							? `${ingredient.household.value} ${ingredient.household.unit}`
+							? `${thousands.format(ingredient.household.value * use.fraction)}\u00a0${esc(ingredient.household.unit)}`
 							: "",
 				},
 			];

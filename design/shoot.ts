@@ -6,6 +6,7 @@
  * face in the screenshots only; the prototypes themselves keep the system stack.
  */
 import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { webkit } from "@playwright/test";
 
 const out = new URL("../test-results/design/", import.meta.url);
@@ -32,7 +33,7 @@ for (const file of readdirSync(out).filter((name) => /^[a-z]-\w+\.html$/.test(na
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 	);
 	const name = file.replace(".html", "");
-	await page.screenshot({ path: new URL(`${name}.png`, out).pathname });
+	await page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, out)) });
 	console.log(`${name}: height ${height}${overflowX ? `, SIDEWAYS OVERFLOW ${overflowX}` : ""}`);
 	await page.close();
 }
