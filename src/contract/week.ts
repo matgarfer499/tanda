@@ -230,9 +230,8 @@ function duplicates(ids: string[]): string[] {
  * Cross-reference rules JSON Schema cannot state: every id points at something, ids are unique
  * where write-backs key on them, and the shares of a split ingredient add up.
  */
-function referenceProblems(week: z.infer<typeof Week>): string[] {
+function referenceProblems(week: Week): string[] {
 	const problems: string[] = [];
-	const known = new Set(Object.keys(week.recipes));
 
 	const dates = week.days.map((day) => day.date);
 	if (dates[0] !== week.week_id) problems.push(`week_id must be the first day, "${dates[0]}"`);
@@ -260,6 +259,7 @@ function referenceProblems(week: z.infer<typeof Week>): string[] {
 	for (const dup of duplicates(week.shopping.map((item) => item.id))) {
 		problems.push(`shopping id "${dup}" is used more than once`);
 	}
+	const known = new Set(Object.keys(week.recipes));
 	const pointers = [
 		...meals.flatMap((meal) => meal.dishes.map((dish) => [`meal "${meal.id}"`, dish.recipe])),
 		...week.shopping.flatMap((item) => item.recipes.map((r) => [`shopping "${item.id}"`, r])),
@@ -275,8 +275,9 @@ function referenceProblems(week: z.infer<typeof Week>): string[] {
 		for (const method of recipe.methods) {
 			const where = `recipe "${recipeId}" method "${method.id}"`;
 			const shares = new Map(method.ingredients.map((ingredient) => [ingredient.id, 0]));
-			if (shares.size !== method.ingredients.length)
+			if (shares.size !== method.ingredients.length) {
 				problems.push(`${where} repeats an ingredient id`);
+			}
 			for (const dup of duplicates(method.steps.map((step) => step.id))) {
 				problems.push(`${where} repeats step id "${dup}"`);
 			}

@@ -20,4 +20,6 @@ export function jsonSchemas(): Record<string, unknown> {
 	};
 }
 
-export const serialise = (schema: unknown) => `${JSON.stringify(schema, null, "\t")}\n`;
+export function serialise(schema: unknown): string {
+	return `${JSON.stringify(schema, null, "\t")}\n`;
+}
