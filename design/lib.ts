@@ -148,7 +148,11 @@ function stepView(recipe: Recipe, step: Step) {
 		heat: step.heat
 			? { label: HEAT[step.heat][0], level: HEAT[step.heat][1] as number, oven: false }
 			: step.temp_c
-				? { label: `Horno a ${step.temp_c}\u00a0°C`, level: null, oven: true }
+				? {
+						label: `${(step.appliance ?? method?.appliance) === "air-fryer" ? "Freidora" : "Horno"} a ${step.temp_c}\u00a0°C`,
+						level: null,
+						oven: true,
+					}
 				: null,
 		cue: step.cue ?? "",
 		tip: step.tip ?? "",

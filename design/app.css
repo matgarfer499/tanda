@@ -501,6 +501,10 @@ h2 em {
 	transform: none;
 	transition-delay: 0s;
 }
+/* A layer on its way out stays visible for the slide: a second tap must not land on it. */
+.layer:not(.open) {
+	pointer-events: none;
+}
 #recipe {
 	z-index: 2;
 }

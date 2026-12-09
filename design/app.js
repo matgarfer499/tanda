@@ -200,7 +200,13 @@ ${s.tip ? `<p class="note tip">${ICON.bulb}<span>${esc(s.tip)}</span></p>` : ""}
 	show("cook");
 	const pages = $("#cook .pages");
 	pages.scrollTo({ left: at * pages.clientWidth, behavior: "instant" });
+	// A touch takes over from a button's scroll, which may then never reach its target.
+	pages.addEventListener("pointerdown", () => {
+		if (cooking) cooking.target = undefined;
+	});
 	pages.addEventListener("scroll", () => {
+		// The scroll can outlive cook mode: closed while a button's scroll is in flight.
+		if (!cooking) return;
 		const step = Math.round(pages.scrollLeft / pages.clientWidth);
 		// While a button's own scroll is in flight the step is already set: quick taps must add up.
 		if (cooking.target !== undefined) {
@@ -267,23 +273,8 @@ setInterval(() => {
 }, 1000);
 
 // ── Swapping a meal with the same meal of another day, in a bottom sheet. ──
-const dayIndexOf = (date) => state.days.findIndex((day) => day.date === date);
 /** Why `meal` cannot be eaten on day `to`, or "" when it can. */
-// A swap that breaks a batch is allowed with a warning: whether to forbid it is the owner's call.
-function blocked(meal, from, to) {
-	if (meal.kind === "batch" && dayIndexOf(meal.cookedOn) > to)
-		return `Ojo: la tanda se cocina el ${state.days[dayIndexOf(meal.cookedOn)].name.toLowerCase()}`;
-	if (meal.kind === "cook" && to > from) {
-		// Same day counts too: lunch comes before the dinner that would cook it.
-		const early = state.days.findIndex(
-			(day, d) =>
-				d <= to &&
-				day.meals.some((other) => other.kind === "batch" && other.recipe === meal.recipe),
-		);
-		if (early >= 0) return `Ojo: el ${state.days[early].name.toLowerCase()} ya comes de esta tanda`;
-	}
-	return "";
-}
+// The owner's rule: a swap is just a swap, the two days trade that meal. No batch checks.
 function openSwap(d, m) {
 	const meal = state.days[d].meals[m];
 	const options = state.days
@@ -293,8 +284,7 @@ function openSwap(d, m) {
 		`<div class="grab" aria-hidden="true"></div><h2>Cambiar ${esc(meal.meal.toLowerCase())} del ${esc(state.days[d].name.toLowerCase())}</h2><p class="sheet-sub">Ahora: ${esc(meal.title)}. Elige con qué día la intercambias.</p>
 <div class="rows">${options
 			.map(({ day, index, other }) => {
-				const why = blocked(meal, d, index) || blocked(other, index, d);
-				return `<button class="row-main option" data-do-swap="${d}:${m}:${index}">${photo(other.recipe)}<span class="row-text"><small>${esc(day.name)} ${day.number}</small><b>${esc(other.title)}</b>${why ? `<span class="row-sub why-not">${esc(why)}</span>` : ""}</span></button>`;
+				return `<button class="row-main option" data-do-swap="${d}:${m}:${index}">${photo(other.recipe)}<span class="row-text"><small>${esc(day.name)} ${day.number}</small><b>${esc(other.title)}</b></span></button>`;
 			})
 			.join("")}</div>
 <button class="btn quiet wide" data-close="sheet">Cancelar</button>`;

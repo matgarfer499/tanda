@@ -20,9 +20,8 @@ Open questions for him, raised with the direction question:
 
 - After a swap the day's totals no longer match the published ones. The prototype hides them and
   says the coach recalculates on the next publish (the app computes no nutrition).
-- A swap can leave a tupper day eating from a batch not cooked yet (his own example does: moving
-  today's lentil cook later starves Thursday's tupper). The prototype allows it and warns on the
-  option; whether to forbid it is his call.
+- Swap rule, decided by the owner on 2026-12-09: a swap is just a swap, the two days trade that
+  meal, with no batch checks or warnings. Still open: what the day's totals show after one.
 - Cristal was also looked at in Chromium, which draws the blur, light and dark.
 
 Owner's feedback on round 1 (his words, translated):
