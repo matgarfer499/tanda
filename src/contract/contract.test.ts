@@ -61,11 +61,77 @@ describe("Week", () => {
 		);
 	});
 
+	it("accepts three shares of 0.33 as a whole", () => {
+		const week = structuredClone(sampleWeek);
+		const method = week.recipes["tortilla-de-calabacin"]?.methods[0];
+		method?.ingredients.push({ id: "queso", food: "Queso", amount: { value: 30, unit: "g" } });
+		const use = { ingredient: "queso", fraction: 0.33 };
+		method?.steps[0]?.uses?.push(use, use, use);
+		expect(messages(week)).toEqual([]);
+	});
+
+	it("rejects a repeated timer id and a timer range that runs backwards", () => {
+		const week = structuredClone(sampleWeek);
+		const step = week.recipes["tortilla-de-calabacin"]?.methods[0]?.steps[0];
+		if (step) {
+			step.timers = [
+				{ id: "a", label: "A", seconds: 60, max_seconds: 30 },
+				{ id: "a", label: "B", seconds: 60 },
+			];
+		}
+		expect(messages(week)).toEqual([
+			'recipe "tortilla-de-calabacin" method "sarten" repeats timer id "a"',
+			'recipe "tortilla-de-calabacin" method "sarten" timer "a" has max_seconds below seconds',
+		]);
+	});
+
+	it("rejects a repeated day and a meal that lists one recipe twice", () => {
+		const week = structuredClone(sampleWeek);
+		const day = week.days[0];
+		const dish = day?.meals[0]?.dishes[0];
+		if (day && dish) {
+			day.meals[0]?.dishes.push(dish);
+			week.days.push({ ...day, meals: [] });
+		}
+		expect(messages(week)).toEqual([
+			"days must be in ascending date order, each date once",
+			'meal "2026-01-05-comida" lists recipe "pollo-al-limon" more than once',
+		]);
+	});
+
 	it("rejects two meals with the same id, which write-backs key on", () => {
 		const week = structuredClone(sampleWeek);
 		const [first, second] = week.days[0]?.meals ?? [];
 		if (first && second) second.id = first.id;
 		expect(messages(week)).toContain('meal id "2026-01-05-comida" is used more than once');
+	});
+});
+
+describe("Week dates and batches", () => {
+	it("rejects a week_id that is not its first day", () => {
+		expect(messages({ ...sampleWeek, week_id: "2026-01-04" })).toContain(
+			'week_id must be the first day, "2026-01-05"',
+		);
+	});
+
+	it("rejects days out of order", () => {
+		const week = structuredClone(sampleWeek);
+		week.days.reverse();
+		expect(messages(week)).toContain("days must be in ascending date order, each date once");
+	});
+
+	it("rejects a dish from a batch that does not say when it was cooked", () => {
+		const week = structuredClone(sampleWeek);
+		delete week.days[0]?.meals[0]?.dishes[0]?.cooked_on;
+		expect(messages(week)).toContain(
+			'meal "2026-01-05-comida" dish "pollo-al-limon" is not cooked today and has no cooked_on',
+		);
+	});
+
+	it("accepts the timestamp Python writes, with an offset", () => {
+		expect(
+			Week.safeParse({ ...sampleWeek, generated_at: "2026-01-03T18:00:00+00:00" }).success,
+		).toBe(true);
 	});
 });
 
