@@ -15,7 +15,8 @@
 		"check": "biome check",
 		"fix": "biome check --write",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run"
+		"test": "vitest run",
+		"schema": "node scripts/emit-schema.ts"
 	},
 	"dependencies": {
 		"@tanstack/react-query": "^5.108.7",
