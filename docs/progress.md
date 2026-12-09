@@ -3,14 +3,42 @@
 Loop state for the Tanda build. One section per phase; an item is done only with a commit or PR
 link and a check that showed it working.
 
-## Current phase: 1 · Design directions (waiting for the owner's choice)
+## Current phase: 1 · Design directions (round 2, not started)
 
-**Waiting for the owner's choice. Do not pick a direction.** The three prototypes are published
-and the question was asked; nothing else in phase 1 moves until he answers. If the loop restarts
-with no answer recorded here, ask again and stop.
+The owner saw round 1 on 2026-12-09 and chose none of the three. Round 2 builds new prototypes
+from his feedback and asks again. **Still his choice: do not pick a direction.**
 
-- Prototypes: <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
-- Source: `design/` (`pnpm design`, `pnpm design:shots`). See the phase 1 section below.
+Owner's feedback on round 1 (his words, translated):
+
+1. No food photos on the recipes.
+2. No way to reorder meals: "today I cooked Thursday's dinner because I felt like it more".
+3. Cook mode is poor: it needs icons and clearer signals, such as a flame that is fuller or lower
+   for the heat level.
+4. Direction B is discarded outright.
+5. Thumb use is not considered at all: where things sit, reach. It does not follow a standard for
+   mobile app design.
+6. A is very bland. B is saturated, with too many mixed things that cannot be understood even
+   when focusing on them. C is "for someone with 7 dioptres of myopia in each eye".
+7. No animation, icons or fluid steps through a recipe. All three are dizzying to follow.
+
+Also decided by him: cook mode **follows the system** light/dark setting. Branch protection and
+auto-merge stay off.
+
+What round 2 must show (my reading of the above):
+
+- Recipe photos in Today, Week and the recipe itself, with a no-photo fallback. Only images the
+  repo may publish (generated or openly licensed, credited).
+- Moving or swapping a meal to another day, as a real interaction. This is a new feature: it
+  needs a write-back in the contract (phase 2) and the publisher must accept it (phase 3).
+- Cook mode with drawn icons that carry information (heat level, appliance, timer state) and a
+  clear order: what to do, with what, until when.
+- Controls in the thumb zone: primary actions in the bottom third, nothing required at the top
+  corners, standard iOS patterns (tab bar, sheets, swipe between steps).
+- A type scale between A and C; fewer devices per screen than B.
+- Prototypes that move: tappable steps with transitions, timers that run, ticks that animate.
+
+- Round 1 prototypes: <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
+- Source: `design/` (`pnpm design`, `pnpm design:shots`).
 
 ## Open PRs waiting for `human-ok`
 
@@ -45,7 +73,7 @@ gate. Branch protection and auto-merge are not applied (the owner has not asked 
 - The prototypes with the real system font: every screenshot here used Inter as a stand-in,
   because this machine's WebKit has no Apple fonts.
 
-## Phase 1 · Design directions (waiting for the owner)
+## Phase 1 · Design directions (round 1 rejected, round 2 next)
 
 | Item                                                                                             | State       | Evidence                                                                              |
 | ------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------- |
