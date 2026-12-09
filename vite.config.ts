@@ -14,5 +14,5 @@ export default defineConfig({
 	resolve: {
 		alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
 	},
-	test: { passWithNoTests: true },
+	test: { include: ["src/**/*.test.ts?(x)"] },
 });

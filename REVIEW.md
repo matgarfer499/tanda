@@ -27,7 +27,7 @@ What matters when reviewing this repo. Reviewers read this before reporting.
 ## Ignore
 
 - `pnpm-lock.yaml`, `src/routeTree.gen.ts`, `schema/*.json` (emitted from `src/contract/`),
-  `worker-configuration.d.ts`, `.claude/skills/vendor/` (vendored, see its NOTICE), `docs/research/`.
+  `worker-configuration.d.ts`, `.claude/skills/workers-best-practices/` and `.claude/skills/wrangler/` (vendored, see `.claude/skills/NOTICE.md`), `docs/research/`.
 
 ## Risky paths
 
