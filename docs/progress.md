@@ -3,11 +3,14 @@
 Loop state for the Tanda build. One section per phase; an item is done only with a commit or PR
 link and a check that showed it working.
 
-## Current phase: 1 · Design directions (not started)
+## Current phase: 1 · Design directions (waiting for the owner's choice)
 
-Next: three static HTML prototypes (Today, Cook mode step, Shopping, Week) with synthetic data,
-WebKit screenshots at 393×852, one private artifact page, then the question to the owner. The
-loop stops there until he answers.
+**Waiting for the owner's choice. Do not pick a direction.** The three prototypes are published
+and the question was asked; nothing else in phase 1 moves until he answers. If the loop restarts
+with no answer recorded here, ask again and stop.
+
+- Prototypes: <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
+- Source: `design/` (`pnpm design`, `pnpm design:shots`). See the phase 1 section below.
 
 ## Open PRs waiting for `human-ok`
 
@@ -39,7 +42,61 @@ gate. Branch protection and auto-merge are not applied (the owner has not asked 
 
 ## Needs the owner's check on the iPhone
 
-Nothing yet.
+- The prototypes with the real system font: every screenshot here used Inter as a stand-in,
+  because this machine's WebKit has no Apple fonts.
+
+## Phase 1 · Design directions (waiting for the owner)
+
+| Item                                                                                             | State       | Evidence                                                                              |
+| ------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------- |
+| Seven-day synthetic week (batches, office days, an eat-out meal, a split ingredient, two timers) | done        | `src/contract/fixtures/sample-week.ts`; `pnpm test` 30 passed                         |
+| Amount scaling and formatting, tested                                                            | done        | `src/shared/amounts.ts`, `amounts.test.ts`                                            |
+| Three directions × four screens, generated from the fixture                                      | done        | `design/a.ts`, `b.ts`, `c.ts`; `pnpm design` wrote 12 screens                         |
+| WebKit screenshots at 393×852, looked at                                                         | done        | `pnpm design:shots`: every cook, today and C screen is 852 high; no sideways overflow |
+| One private artifact page                                                                        | done        | URL above, version `1796845345-f4e6`                                                  |
+| Owner's choice                                                                                   | waiting     |                                                                                       |
+| Design tokens from the chosen direction                                                          | not started |                                                                                       |
+
+Decisions and why:
+
+- **A plain page, not the Design canvas type.** The owner has to judge type size and tap targets on
+  his iPhone at real size with the system font; a canvas shows scaled artboards.
+- **Directions.** A "Nativa y callada", B "Libreta de tandas", C "Encimera de noche", as proposed
+  in `docs/research/02b-apps-y-principios.md`. B's serif is Literata, on dish names only.
+- **No photos** in any prototype: the design has to hold without them, and third-party recipe
+  photos do not belong in a published page.
+- **Step text states no amount**, also not "half the carrot": the uses list says "la mitad".
+
+Skills and checks, one line each:
+
+- `frontend-design`, `taste-skill` (app-screen rules): loaded and followed while building.
+- taste-skill `inspect.mjs --app` on all 12 screens: fixed the missing `h1`s, 10 px tab labels,
+  struck-through text at 3.3:1 and C's three-line headline. Left on purpose: A's 34 px large title
+  (it is the iOS large title), disabled "Anterior"/"Atrás" contrast (disabled controls), desktop
+  voids (the app is phone-only), cook-mode text scrolling under the sticky pager on short screens.
+- avoid-ai-design `detect.mjs` on the 12 screens and the overview: 0 findings after adding
+  `:focus-visible`.
+- `apple-design`, `apple-motion`, `better-typography`, `better-interface` as one review over the
+  screenshots (subagent). `better-interface` loaded but its six sub-skills are not installed
+  (`better-accessibility`, `-layout`, `-writing`, `-colors`, `-ui`, `-motion`). Ten defects, all
+  applied: an invalid `font` shorthand that dropped every button label's size and weight, A's
+  see-through tab bar and 2.2:1 checkbox ring, "Salir" under 44 pt, B's small cook-mode text, C's
+  colour-only active tab, B's tint-only batches (now a letter too), Spanish typography (no
+  grouping in four-digit numbers, "del 5 al 11", en dash in ranges, no-break space before units),
+  orphan last lines.
+- Not done: Dynamic Type (sizes are px); motion (nothing moves yet; the review's motion notes per
+  direction go into phase 4/5 for the chosen one). Mobbin was used through the saved research
+  (`docs/research/02a-mobbin.md`), not searched again.
+
+Checks on the phase's last commit:
+
+```text
+$ biome check        Checked 39 files in 7ms. No fixes applied.
+$ tsc --noEmit       (no output)
+$ vitest run         Test Files 2 passed (2) · Tests 30 passed (30)
+$ vite build         ✓ built in 176ms
+$ playwright test    1 passed (604ms)   # E2E_BASE_URL=http://localhost:4199: port 4173 was taken by another project
+```
 
 ## Phase 0 · Foundations (done)
 

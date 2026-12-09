@@ -54,6 +54,31 @@ const riceSteps: MethodInput["steps"] = [
 	},
 ];
 
+type MealInput = WeekInput["days"][number]["meals"][number];
+type DishInput = MealInput["dishes"][number];
+
+/** A dish taken from a batch cooked on an earlier day. */
+const fromBatch = (recipe: string, cooked_on: string): DishInput => ({
+	recipe,
+	servings: 1,
+	cook_today: false,
+	cooked_on,
+});
+const madeToday = (recipe: string): DishInput => ({ recipe, servings: 1, cook_today: true });
+
+function meal(date: string, name: string, dish: DishInput, tupper = false): MealInput {
+	return {
+		id: `${date}-${name.toLowerCase()}`,
+		meal: name,
+		tupper,
+		eat_out: false,
+		people: 1,
+		dishes: [dish],
+	};
+}
+const breakfast = (date: string) => meal(date, "Desayuno", madeToday("yogur-con-fruta"));
+
+/** Monday to Sunday. Office days (Monday, Wednesday, Thursday) take lunch as a tupper. */
 export const sampleWeek: WeekInput = {
 	schema: 1,
 	week_id: "2026-01-05",
@@ -64,26 +89,10 @@ export const sampleWeek: WeekInput = {
 			date: "2026-01-05",
 			office: true,
 			totals: { kcal: 2380, protein_g: 152 },
-			notes: ["Saca las lentejas del congelador para mañana."],
 			meals: [
-				{
-					id: "2026-01-05-comida",
-					meal: "Comida",
-					tupper: true,
-					eat_out: false,
-					people: 1,
-					dishes: [
-						{ recipe: "pollo-al-limon", servings: 1, cook_today: false, cooked_on: "2026-01-04" },
-					],
-				},
-				{
-					id: "2026-01-05-cena",
-					meal: "Cena",
-					tupper: false,
-					eat_out: false,
-					people: 1,
-					dishes: [{ recipe: "tortilla-de-calabacin", servings: 1, cook_today: true }],
-				},
+				breakfast("2026-01-05"),
+				meal("2026-01-05", "Comida", fromBatch("pollo-al-limon", "2026-01-04"), true),
+				meal("2026-01-05", "Cena", madeToday("tortilla-de-calabacin")),
 			],
 		},
 		{
@@ -91,33 +100,69 @@ export const sampleWeek: WeekInput = {
 			office: false,
 			totals: { kcal: 2410, protein_g: 149 },
 			meals: [
+				breakfast("2026-01-06"),
+				meal("2026-01-06", "Comida", fromBatch("pollo-al-limon", "2026-01-04")),
+				meal("2026-01-06", "Cena", madeToday("salmon-con-patatas")),
+			],
+		},
+		{
+			date: "2026-01-07",
+			office: true,
+			totals: { kcal: 2395, protein_g: 151 },
+			notes: ["Esta noche cocinas las lentejas para cuatro comidas."],
+			meals: [
+				breakfast("2026-01-07"),
+				meal("2026-01-07", "Comida", fromBatch("pollo-al-limon", "2026-01-04"), true),
+				meal("2026-01-07", "Cena", madeToday("lentejas-con-verduras")),
+			],
+		},
+		{
+			date: "2026-01-08",
+			office: true,
+			totals: { kcal: 2420, protein_g: 148 },
+			meals: [
+				breakfast("2026-01-08"),
+				meal("2026-01-08", "Comida", fromBatch("lentejas-con-verduras", "2026-01-07"), true),
+				meal("2026-01-08", "Cena", fromBatch("salmon-con-patatas", "2026-01-06")),
+			],
+		},
+		{
+			date: "2026-01-09",
+			office: false,
+			totals: { kcal: 2360, protein_g: 150 },
+			meals: [
+				breakfast("2026-01-09"),
+				meal("2026-01-09", "Comida", fromBatch("lentejas-con-verduras", "2026-01-07")),
+				meal("2026-01-09", "Cena", madeToday("ensalada-de-garbanzos")),
+			],
+		},
+		{
+			date: "2026-01-10",
+			office: false,
+			totals: { kcal: 2450, protein_g: 140 },
+			meals: [
+				breakfast("2026-01-10"),
 				{
-					id: "2026-01-06-desayuno",
-					meal: "Desayuno",
-					tupper: false,
-					eat_out: false,
-					people: 1,
-					dishes: [{ recipe: "yogur-con-fruta", servings: 1, cook_today: true }],
-				},
-				{
-					id: "2026-01-06-comida",
+					id: "2026-01-10-comida",
 					meal: "Comida",
-					tupper: false,
-					eat_out: false,
-					people: 1,
-					dishes: [
-						{ recipe: "pollo-al-limon", servings: 1, cook_today: false, cooked_on: "2026-01-04" },
-					],
-				},
-				{
-					id: "2026-01-06-cena",
-					meal: "Cena",
 					tupper: false,
 					eat_out: true,
 					people: 2,
 					dishes: [],
 					note: "Fuera: pide pescado a la plancha con ensalada.",
 				},
+				meal("2026-01-10", "Cena", fromBatch("lentejas-con-verduras", "2026-01-07")),
+			],
+		},
+		{
+			date: "2026-01-11",
+			office: false,
+			totals: { kcal: 2390, protein_g: 153 },
+			notes: ["Hoy toca cocinar la tanda de la semana que viene."],
+			meals: [
+				breakfast("2026-01-11"),
+				meal("2026-01-11", "Comida", madeToday("tortilla-de-calabacin")),
+				meal("2026-01-11", "Cena", madeToday("ensalada-de-garbanzos")),
 			],
 		},
 	],
@@ -297,32 +342,283 @@ export const sampleWeek: WeekInput = {
 				},
 			],
 		},
+		"lentejas-con-verduras": {
+			title: "Lentejas estofadas con verduras",
+			base: ["lentejas"],
+			yields: 4,
+			why: "El sofrito lento da el fondo de sabor; el vinagre al final, fuera del fuego, lo despierta.",
+			adapted: "Sin chorizo: el pimentón y el laurel hacen su papel.",
+			references: [
+				{
+					name: "Cocina de ejemplo",
+					title: "Lentejas de diario",
+					author: "Autor Inventado",
+					url: "https://example.com/lentejas",
+					took: "El sofrito antes del agua y el vinagre al final.",
+				},
+			],
+			image: null,
+			storage: {
+				keep: "fridge-or-freeze",
+				reheat: "Cazo a fuego medio con un chorrito de agua, removiendo, hasta que hierva.",
+				finish: "Unas gotas de vinagre al servir.",
+				fridge_days: null,
+			},
+			methods: [
+				{
+					id: "olla",
+					label: "Olla",
+					appliance: "stovetop",
+					minutes_active: 20,
+					minutes_total: 55,
+					equipment: ["Olla de 4 l", "4 tuppers"],
+					ingredients: [
+						{
+							id: "lentejas",
+							food: "Lentejas pardinas",
+							amount: { value: 320, unit: "g" },
+							prep: "Lavadas y escurridas",
+						},
+						{
+							id: "cebolla",
+							food: "Cebolla",
+							amount: { value: 150, unit: "g" },
+							prep: "En dados de 1 cm",
+						},
+						{
+							id: "zanahoria",
+							food: "Zanahoria",
+							amount: { value: 200, unit: "g" },
+							prep: "En rodajas de medio centímetro",
+						},
+						{
+							id: "pimiento",
+							food: "Pimiento verde",
+							amount: { value: 120, unit: "g" },
+							prep: "En dados de 1 cm",
+						},
+						{ id: "ajo", food: "Ajo", amount: { value: 2, unit: "unit" }, prep: "Laminado" },
+						{ id: "aceite", food: "Aceite de oliva", amount: { value: 30, unit: "ml" } },
+						{
+							id: "pimenton",
+							food: "Pimentón dulce",
+							amount: null,
+							household: { value: 2, unit: "cdta" },
+						},
+						{ id: "laurel", food: "Laurel", amount: { value: 2, unit: "unit" } },
+						{
+							id: "vinagre",
+							food: "Vinagre de Jerez",
+							amount: null,
+							household: { value: 1, unit: "cda" },
+						},
+						{ id: "sal", food: "Sal", amount: null },
+					],
+					nutrition_per_serving: { kcal: 420, protein_g: 24, carbs_g: 58, fat_g: 9 },
+					steps: [
+						{
+							id: "sofrito",
+							title: "Hacer el sofrito",
+							text: "Calienta el aceite en la olla y pocha la cebolla, el pimiento y la zanahoria con sal, removiendo de vez en cuando. Cuando la cebolla esté transparente, añade el ajo.",
+							uses: [
+								{ ingredient: "aceite" },
+								{ ingredient: "cebolla" },
+								{ ingredient: "pimiento" },
+								{ ingredient: "zanahoria", fraction: 0.5 },
+								{ ingredient: "ajo" },
+								{ ingredient: "sal" },
+							],
+							heat: "medium-low",
+							timers: [
+								{ id: "sofrito", label: "Sofrito", seconds: 480, max_seconds: 600 },
+								{ id: "ajo", label: "Ajo", seconds: 60 },
+							],
+							cue: "La cebolla está transparente y blanda, sin dorarse, y el ajo huele sin tomar color.",
+							tip: "Si la cebolla se dora por los bordes, baja el fuego y añade una cucharada de agua.",
+						},
+						{
+							id: "pimenton",
+							title: "Añadir el pimentón",
+							text: "Aparta la olla del fuego, añade el pimentón y remueve.",
+							uses: [{ ingredient: "pimenton" }],
+							heat: "off",
+							timers: [{ id: "pimenton", label: "Pimentón", seconds: 20 }],
+							cue: "El aceite se tiñe de rojo y huele a pimentón, no a quemado.",
+							tip: "El pimentón se quema en segundos y amarga: siempre fuera del fuego.",
+						},
+						{
+							id: "cocer",
+							title: "Cocer las lentejas",
+							text: "Añade las lentejas, el resto de la zanahoria, el laurel y agua fría hasta cubrir tres dedos. Lleva a hervor suave y cuece con la tapa entreabierta.",
+							uses: [
+								{ ingredient: "lentejas" },
+								{ ingredient: "zanahoria", fraction: 0.5 },
+								{ ingredient: "laurel" },
+							],
+							heat: "low",
+							timers: [{ id: "lentejas", label: "Lentejas", seconds: 1800, max_seconds: 2100 }],
+							cue: "Una lenteja se aplasta entre los dedos sin resistencia y conserva la piel.",
+							tip: "Si se quedan sin caldo, añade agua caliente, nunca fría.",
+						},
+						{
+							id: "terminar",
+							title: "Salar y terminar",
+							text: "Sala, apaga el fuego y añade el vinagre. Deja reposar antes de repartir en los tuppers.",
+							uses: [{ ingredient: "sal" }, { ingredient: "vinagre" }],
+							heat: "off",
+							timers: [{ id: "reposo", label: "Reposo", seconds: 600 }],
+							cue: "El caldo ha espesado y cubre el dorso de la cuchara.",
+						},
+					],
+				},
+			],
+		},
+		"salmon-con-patatas": {
+			title: "Salmón con patatas y judías verdes",
+			base: ["salmón", "patata"],
+			yields: 2,
+			references: [{ name: "Recetario inventado", title: "Salmón al horno" }],
+			image: null,
+			storage: {
+				keep: "fridge",
+				reheat: "Microondas a media potencia, tapado.",
+				fridge_days: null,
+			},
+			methods: [
+				{
+					id: "horno",
+					label: "Horno",
+					appliance: "oven",
+					minutes_active: 10,
+					minutes_total: 35,
+					equipment: ["Bandeja de horno"],
+					ingredients: [
+						{ id: "salmon", food: "Lomo de salmón", amount: { value: 300, unit: "g" } },
+						{
+							id: "patata",
+							food: "Patata",
+							amount: { value: 400, unit: "g" },
+							prep: "En gajos de 2 cm",
+						},
+						{
+							id: "judias",
+							food: "Judías verdes",
+							amount: { value: 250, unit: "g" },
+							prep: "Sin puntas",
+						},
+						{ id: "aceite", food: "Aceite de oliva", amount: { value: 20, unit: "ml" } },
+						{ id: "sal", food: "Sal", amount: null },
+					],
+					nutrition_per_serving: { kcal: 560, protein_g: 36, carbs_g: 38, fat_g: 28 },
+					steps: [
+						{
+							id: "patatas",
+							title: "Asar las patatas",
+							text: "Mezcla las patatas con el aceite y sal y ásalas en la bandeja, en una sola capa.",
+							uses: [{ ingredient: "patata" }, { ingredient: "aceite" }, { ingredient: "sal" }],
+							appliance: "oven",
+							temp_c: 200,
+							timers: [{ id: "patatas", label: "Patatas", seconds: 900 }],
+							cue: "Bordes dorados y un cuchillo entra sin esfuerzo.",
+						},
+						{
+							id: "salmon",
+							title: "Añadir el salmón y las judías",
+							text: "Haz hueco en la bandeja, añade el salmón con la piel hacia abajo y las judías, y vuelve al horno.",
+							uses: [{ ingredient: "salmon" }, { ingredient: "judias" }],
+							appliance: "oven",
+							temp_c: 200,
+							timers: [{ id: "salmon", label: "Salmón", seconds: 600, max_seconds: 720 }],
+							cue: "El salmón se separa en lascas al presionar y el centro sigue jugoso.",
+						},
+					],
+				},
+			],
+		},
+		"ensalada-de-garbanzos": {
+			title: "Ensalada de garbanzos con atún",
+			base: ["garbanzos"],
+			yields: 1,
+			image: null,
+			storage: null,
+			methods: [
+				{
+					id: "montar",
+					label: "Sin cocinar",
+					appliance: "none",
+					minutes_active: 10,
+					minutes_total: 10,
+					ingredients: [
+						{
+							id: "garbanzos",
+							food: "Garbanzos cocidos (bote)",
+							amount: { value: 200, unit: "g" },
+							prep: "Enjuagados y escurridos",
+						},
+						{
+							id: "atun",
+							food: "Atún al natural",
+							amount: { value: 80, unit: "g" },
+							prep: "Escurrido",
+						},
+						{ id: "tomate", food: "Tomate", amount: { value: 150, unit: "g" }, prep: "En dados" },
+						{ id: "aceite", food: "Aceite de oliva", amount: { value: 10, unit: "ml" } },
+						{ id: "sal", food: "Sal", amount: null },
+					],
+					nutrition_per_serving: { kcal: 480, protein_g: 34 },
+					steps: [
+						{
+							id: "mezclar",
+							text: "Mezcla los garbanzos, el atún y el tomate en un bol y aliña con el aceite y sal.",
+							uses: [
+								{ ingredient: "garbanzos" },
+								{ ingredient: "atun" },
+								{ ingredient: "tomate" },
+								{ ingredient: "aceite" },
+								{ ingredient: "sal" },
+							],
+						},
+					],
+				},
+			],
+		},
 	},
 	shopping: [
-		{
-			id: "super-pechuga-de-pollo",
+		...(
+			[
+				["Fruta y verdura", "Calabacín", { value: 300, unit: "g" }, ["tortilla-de-calabacin"]],
+				["Fruta y verdura", "Cebolla", { value: 150, unit: "g" }, ["lentejas-con-verduras"]],
+				["Fruta y verdura", "Zanahoria", { value: 200, unit: "g" }, ["lentejas-con-verduras"]],
+				["Fruta y verdura", "Pimiento verde", { value: 120, unit: "g" }, ["lentejas-con-verduras"]],
+				["Fruta y verdura", "Patata", { value: 400, unit: "g" }, ["salmon-con-patatas"]],
+				["Fruta y verdura", "Judías verdes", { value: 250, unit: "g" }, ["salmon-con-patatas"]],
+				["Fruta y verdura", "Tomate", { value: 300, unit: "g" }, ["ensalada-de-garbanzos"]],
+				["Fruta y verdura", "Plátano", { value: 7, unit: "unit" }, ["yogur-con-fruta"]],
+				["Pescadería", "Lomo de salmón", { value: 300, unit: "g" }, ["salmon-con-patatas"]],
+				["Huevos y lácteos", "Huevos (docena)", undefined, ["tortilla-de-calabacin"]],
+				["Huevos y lácteos", "Yogur natural (pack de 8)", undefined, ["yogur-con-fruta"]],
+				["Despensa", "Lentejas pardinas", { value: 320, unit: "g" }, ["lentejas-con-verduras"]],
+				[
+					"Despensa",
+					"Garbanzos cocidos (bote)",
+					{ value: 400, unit: "g" },
+					["ensalada-de-garbanzos"],
+				],
+				["Despensa", "Atún al natural (pack de 3)", undefined, ["ensalada-de-garbanzos"]],
+				["Despensa", "Nueces", { value: 140, unit: "g" }, ["yogur-con-fruta"]],
+			] as const
+		).map(([section, line, amount, recipes]) => ({
+			id: `super-${line
+				.toLowerCase()
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "")
+				.replace(/[^a-z0-9]+/g, "-")
+				.replace(/^-|-$/g, "")}`,
 			chain: "Supermercado",
-			section: "Carne",
-			line: "Pechuga de pollo",
-			amount: { value: 600, unit: "g" },
-			packs: 1,
-			recipes: ["pollo-al-limon"],
-		},
-		{
-			id: "super-calabacin",
-			chain: "Supermercado",
-			section: "Fruta y verdura",
-			line: "Calabacín",
-			amount: { value: 630, unit: "g" },
-			recipes: ["pollo-al-limon", "tortilla-de-calabacin"],
-		},
-		{
-			id: "super-huevos",
-			chain: "Supermercado",
-			section: "Huevos y lácteos",
-			line: "Huevos (docena)",
-			packs: 1,
-			recipes: ["tortilla-de-calabacin"],
-		},
+			section,
+			line,
+			...(amount ? { amount } : { packs: 1 }),
+			recipes: [...recipes],
+		})),
 	],
 };
