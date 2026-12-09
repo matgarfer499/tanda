@@ -3,7 +3,7 @@
  * toggle, so a write replayed by the offline queue is harmless.
  */
 import { z } from "zod";
-import { id, isoDate } from "./week.ts";
+import { id, isoDate, timestamp } from "./week.ts";
 
 /** The same scale as `coach tastes rate`. */
 export const RatingValue = z.enum(["loved", "liked", "disliked", "never_again"]);
@@ -12,7 +12,7 @@ export const ShoppingTick = z.strictObject({
 	week_id: isoDate,
 	item: id,
 	checked: z.boolean(),
-	at: z.iso.datetime(),
+	at: timestamp,
 });
 
 export const CookedMark = z.strictObject({
@@ -20,7 +20,7 @@ export const CookedMark = z.strictObject({
 	meal: id,
 	recipe: id,
 	cooked: z.boolean(),
-	at: z.iso.datetime(),
+	at: timestamp,
 });
 
 export const Rating = z.strictObject({
@@ -30,7 +30,7 @@ export const Rating = z.strictObject({
 	note: z.string().trim().max(500).default(""),
 	/** The day the dish was eaten. */
 	date: isoDate,
-	at: z.iso.datetime(),
+	at: timestamp,
 });
 
 /** What the publisher pulls to feed ratings and "cooked" back into the coach. */

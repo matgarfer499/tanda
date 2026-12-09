@@ -15,7 +15,7 @@
 		"generated_at": {
 			"type": "string",
 			"format": "date-time",
-			"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+			"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
 		},
 		"targets": {
 			"type": "object",
@@ -99,6 +99,7 @@
 							"properties": {
 								"id": {
 									"type": "string",
+									"maxLength": 64,
 									"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 								},
 								"meal": {
@@ -123,6 +124,7 @@
 										"properties": {
 											"recipe": {
 												"type": "string",
+												"maxLength": 64,
 												"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 											},
 											"servings": {
@@ -176,6 +178,7 @@
 			"type": "object",
 			"propertyNames": {
 				"type": "string",
+				"maxLength": 64,
 				"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 			},
 			"additionalProperties": {
@@ -351,6 +354,7 @@
 							"properties": {
 								"id": {
 									"type": "string",
+									"maxLength": 64,
 									"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 								},
 								"label": {
@@ -360,6 +364,7 @@
 								"appliance": {
 									"type": "string",
 									"enum": [
+										"none",
 										"stovetop",
 										"oven",
 										"air-fryer",
@@ -393,6 +398,7 @@
 										"properties": {
 											"id": {
 												"type": "string",
+												"maxLength": 64,
 												"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 											},
 											"food": {
@@ -471,6 +477,7 @@
 										"properties": {
 											"id": {
 												"type": "string",
+												"maxLength": 64,
 												"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 											},
 											"title": {
@@ -493,6 +500,7 @@
 													"properties": {
 														"ingredient": {
 															"type": "string",
+															"maxLength": 64,
 															"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 														},
 														"fraction": {
@@ -522,6 +530,7 @@
 											"appliance": {
 												"type": "string",
 												"enum": [
+													"none",
 													"stovetop",
 													"oven",
 													"air-fryer",
@@ -550,6 +559,7 @@
 													"properties": {
 														"id": {
 															"type": "string",
+															"maxLength": 64,
 															"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 														},
 														"label": {
@@ -649,6 +659,7 @@
 				"properties": {
 					"id": {
 						"type": "string",
+						"maxLength": 64,
 						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 					},
 					"chain": {
@@ -695,6 +706,7 @@
 						"type": "array",
 						"items": {
 							"type": "string",
+							"maxLength": 64,
 							"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 						}
 					}

@@ -17,7 +17,12 @@ export const SCHEMA_VERSION = 1;
 
 export const isoDate = z.iso.date();
 /** Lowercase slug: stable, URL-safe, and safe as a key. */
-export const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const id = z
+	.string()
+	.max(64)
+	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+/** With an offset or `Z`: Python's `isoformat()` writes `+00:00`. */
+export const timestamp = z.iso.datetime({ offset: true });
 const text = z.string().trim().min(1);
 const positive = z.number().positive();
 
@@ -66,7 +71,15 @@ export const StepTimer = z.strictObject({
 });
 
 export const Heat = z.enum(["off", "low", "medium-low", "medium", "medium-high", "high"]);
-export const Appliance = z.enum(["stovetop", "oven", "air-fryer", "microwave", "thermomix"]);
+/** "none" is for dishes that are assembled, not cooked: a salad, yogurt with fruit. */
+export const Appliance = z.enum([
+	"none",
+	"stovetop",
+	"oven",
+	"air-fryer",
+	"microwave",
+	"thermomix",
+]);
 
 export const Step = z.strictObject({
 	id,
@@ -113,7 +126,8 @@ export const Reference = z.strictObject({
 });
 
 export const RecipeImage = z.strictObject({
-	url: z.url({ protocol: /^https?$/ }),
+	/** https only: the app is served over https and would block an http image. */
+	url: z.url({ protocol: /^https$/ }),
 	kind: z.enum(["source", "commons", "generated", "own"]),
 	credit: text,
 	credit_url: z.url({ protocol: /^https?$/ }).optional(),
@@ -149,7 +163,7 @@ export const Dish = z.strictObject({
 	recipe: id,
 	/** Servings eaten at this meal. */
 	servings: positive,
-	/** False when the dish comes from a batch cooked on `cooked_on`. */
+	/** Made today, cooked or just assembled. False when it comes from a batch cooked on `cooked_on`. */
 	cook_today: z.boolean(),
 	cooked_on: isoDate.optional(),
 });
@@ -158,6 +172,7 @@ export const Meal = z.strictObject({
 	id,
 	meal: text,
 	tupper: z.boolean(),
+	/** Eaten out: no dishes to cook, `note` says what to order. */
 	eat_out: z.boolean(),
 	people: z.int().positive(),
 	dishes: z.array(Dish),
@@ -190,7 +205,7 @@ export const Week = z
 		schema: z.literal(SCHEMA_VERSION),
 		/** The first date of the week. */
 		week_id: isoDate,
-		generated_at: z.iso.datetime(),
+		generated_at: timestamp,
 		targets: Nutrition,
 		days: z.array(Day).min(1).max(7),
 		recipes: z.record(id, Recipe),
@@ -213,8 +228,8 @@ export type Ingredient = z.infer<typeof Ingredient>;
 export type Step = z.infer<typeof Step>;
 export type ShoppingItem = z.infer<typeof ShoppingItem>;
 
-/** Tolerance for fractions written as 1/3 + 2/3 in decimal. */
-const FRACTION_EPSILON = 0.01;
+/** Tolerance for fractions written as 1/3 + 2/3 in decimal: just over 0.01, so 3 × 0.33 passes despite float noise. */
+const FRACTION_EPSILON = 0.011;
 
 function duplicates(ids: string[]): string[] {
 	return [...new Set(ids.filter((value, index) => ids.indexOf(value) !== index))];
@@ -224,17 +239,36 @@ function duplicates(ids: string[]): string[] {
  * Cross-reference rules JSON Schema cannot state: every id points at something, ids are unique
  * where write-backs key on them, and the shares of a split ingredient add up.
  */
-function referenceProblems(week: z.infer<typeof Week>): string[] {
+function referenceProblems(week: Week): string[] {
 	const problems: string[] = [];
-	const known = new Set(Object.keys(week.recipes));
 
+	const dates = week.days.map((day) => day.date);
+	if (dates[0] !== week.week_id) problems.push(`week_id must be the first day, "${dates[0]}"`);
+	// ISO dates sort as text. Strictly ascending also rules out a repeated day.
+	if (dates.some((date, index) => index > 0 && date <= (dates[index - 1] ?? ""))) {
+		problems.push("days must be in ascending date order, each date once");
+	}
 	const meals = week.days.flatMap((day) => day.meals);
 	for (const dup of duplicates(meals.map((meal) => meal.id))) {
 		problems.push(`meal id "${dup}" is used more than once`);
 	}
+	for (const meal of meals) {
+		for (const dish of meal.dishes) {
+			if (!dish.cook_today && !dish.cooked_on) {
+				problems.push(
+					`meal "${meal.id}" dish "${dish.recipe}" is not cooked today and has no cooked_on`,
+				);
+			}
+		}
+		// A "cooked" mark keys on meal + recipe.
+		for (const dup of duplicates(meal.dishes.map((dish) => dish.recipe))) {
+			problems.push(`meal "${meal.id}" lists recipe "${dup}" more than once`);
+		}
+	}
 	for (const dup of duplicates(week.shopping.map((item) => item.id))) {
 		problems.push(`shopping id "${dup}" is used more than once`);
 	}
+	const known = new Set(Object.keys(week.recipes));
 	const pointers = [
 		...meals.flatMap((meal) => meal.dishes.map((dish) => [`meal "${meal.id}"`, dish.recipe])),
 		...week.shopping.flatMap((item) => item.recipes.map((r) => [`shopping "${item.id}"`, r])),
@@ -250,10 +284,20 @@ function referenceProblems(week: z.infer<typeof Week>): string[] {
 		for (const method of recipe.methods) {
 			const where = `recipe "${recipeId}" method "${method.id}"`;
 			const shares = new Map(method.ingredients.map((ingredient) => [ingredient.id, 0]));
-			if (shares.size !== method.ingredients.length)
+			if (shares.size !== method.ingredients.length) {
 				problems.push(`${where} repeats an ingredient id`);
+			}
 			for (const dup of duplicates(method.steps.map((step) => step.id))) {
 				problems.push(`${where} repeats step id "${dup}"`);
+			}
+			const timers = method.steps.flatMap((step) => step.timers);
+			for (const dup of duplicates(timers.map((timer) => timer.id))) {
+				problems.push(`${where} repeats timer id "${dup}"`);
+			}
+			for (const timer of timers) {
+				if (timer.max_seconds !== undefined && timer.max_seconds < timer.seconds) {
+					problems.push(`${where} timer "${timer.id}" has max_seconds below seconds`);
+				}
 			}
 			for (const step of method.steps) {
 				for (const use of step.uses) {

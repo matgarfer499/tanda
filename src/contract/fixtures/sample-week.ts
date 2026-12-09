@@ -92,6 +92,14 @@ export const sampleWeek: WeekInput = {
 			totals: { kcal: 2410, protein_g: 149 },
 			meals: [
 				{
+					id: "2026-01-06-desayuno",
+					meal: "Desayuno",
+					tupper: false,
+					eat_out: false,
+					people: 1,
+					dishes: [{ recipe: "yogur-con-fruta", servings: 1, cook_today: true }],
+				},
+				{
 					id: "2026-01-06-comida",
 					meal: "Comida",
 					tupper: false,
@@ -101,10 +109,52 @@ export const sampleWeek: WeekInput = {
 						{ recipe: "pollo-al-limon", servings: 1, cook_today: false, cooked_on: "2026-01-04" },
 					],
 				},
+				{
+					id: "2026-01-06-cena",
+					meal: "Cena",
+					tupper: false,
+					eat_out: true,
+					people: 2,
+					dishes: [],
+					note: "Fuera: pide pescado a la plancha con ensalada.",
+				},
 			],
 		},
 	],
 	recipes: {
+		"yogur-con-fruta": {
+			title: "Yogur con fruta y nueces",
+			yields: 1,
+			image: null,
+			storage: null,
+			methods: [
+				{
+					id: "montar",
+					label: "Sin cocinar",
+					appliance: "none",
+					minutes_active: 3,
+					minutes_total: 3,
+					ingredients: [
+						{ id: "yogur", food: "Yogur natural", amount: { value: 250, unit: "g" } },
+						{
+							id: "platano",
+							food: "Plátano",
+							amount: { value: 1, unit: "unit" },
+							prep: "En rodajas",
+						},
+						{ id: "nueces", food: "Nueces", amount: { value: 20, unit: "g" } },
+					],
+					nutrition_per_serving: { kcal: 390, protein_g: 16 },
+					steps: [
+						{
+							id: "montar",
+							text: "Sirve el yogur en un bol y reparte por encima el plátano y las nueces.",
+							uses: [{ ingredient: "yogur" }, { ingredient: "platano" }, { ingredient: "nueces" }],
+						},
+					],
+				},
+			],
+		},
 		"pollo-al-limon": {
 			title: "Pollo al limón con arroz y calabacín",
 			base: ["pollo", "arroz"],

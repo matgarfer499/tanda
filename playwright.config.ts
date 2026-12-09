@@ -7,7 +7,7 @@ export default defineConfig({
 	forbidOnly: Boolean(process.env.CI),
 	use: {
 		// E2E_BASE_URL points the same suite at a deployed app.
-		baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${port}`,
+		baseURL: process.env.E2E_BASE_URL || `http://localhost:${port}`,
 		// The phone this app is built for, in points.
 		viewport: { width: 393, height: 852 },
 		deviceScaleFactor: 3,
@@ -31,7 +31,8 @@ export default defineConfig({
 				webServer: {
 					command: `pnpm build && pnpm preview --port ${port} --strictPort`,
 					port,
-					reuseExistingServer: !process.env.CI,
+					// Never reuse: a preview left running would serve an old build and pass.
+					reuseExistingServer: false,
 				},
 			}),
 });
