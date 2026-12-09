@@ -1284,11 +1284,15 @@ h2 em {
 [data-dir="4"] #ambient {
 	display: block;
 }
-[data-dir="4"]
-	:is(.rows, .hero, .uses, .timer, .heat, .btn.quiet, .tabbar, .dock, #sheet, .tag:not(.cook)) {
+/* Blur only on top-level surfaces: nested glass costs frames and stacks translucent on translucent. */
+[data-dir="4"] :is(.rows, .hero, .uses, .timer, .heat, .tabbar, .dock, #sheet) {
 	-webkit-backdrop-filter: var(--glass);
 	backdrop-filter: var(--glass);
 	box-shadow: var(--edge);
+}
+[data-dir="4"] #sheet .rows {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
 }
 [data-dir="4"] .layer {
 	background: var(--bg);

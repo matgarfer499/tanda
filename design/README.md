@@ -12,8 +12,8 @@ framework, nothing from here ships.
 | Cristal   | Translucent floating bars and cards over tonight's dish out of focus; controls swell on press. |
 
 Cristal follows a reference the owner sent, [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs)
-(MIT, React components drawn in WebGL2). Here it is a CSS stand-in for the look; the app could use
-the library itself.
+(MIT, React components drawn in WebGL2). Here it is a CSS stand-in for the look. Whether the app
+can use the library itself is untested: it needs WebGL2 and a beta dependency.
 
 All four share the behaviour: a bottom tab bar, a recipe that slides in, cook mode with one step
 per page (swipe or the button under the thumb), a flame that fills with the heat level, timers

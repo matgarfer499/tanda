@@ -74,7 +74,7 @@ for (const dir of [1, 2, 3, 4]) {
 
 	await page.click('[data-tab="semana"]');
 	await shot(`${tag}-8-semana`);
-	// Thursday's dinner: one option is free and others show why they are not.
+	// Thursday's dinner: some options carry a warning about the batch.
 	await page.locator(".day.now + .day [data-swap]").last().click();
 	await shot(`${tag}-9-cambiar`);
 	await page.click("#sheet [data-do-swap]");
