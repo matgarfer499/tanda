@@ -3,10 +3,24 @@
 Loop state for the Tanda build. One section per phase; an item is done only with a commit or PR
 link and a check that showed it working.
 
-## Current phase: 1 · Design directions (round 2, not started)
+## Current phase: 1 · Design directions (round 2, waiting for the owner's choice)
 
-The owner saw round 1 on 2026-12-09 and chose none of the three. Round 2 builds new prototypes
-from his feedback and asks again. **Still his choice: do not pick a direction.**
+The owner saw round 1 on 2026-12-09 and chose none of the three. Round 2 is one working prototype
+with four directions (Plato, Fogón, Lista, Cristal) built from his feedback; the fourth follows a
+reference he sent mid-round, Liquid Glass UI. **Still his choice: do not pick a direction, and do
+not start phase 2 until he answers.**
+
+Round 2 evidence (2026-12-09): `pnpm design:shots` drove all four directions through Today,
+recipe, cook mode (timer, tick, every step, done), Week, meal swap and Shopping in WebKit at
+393×852, light and dark, with no console errors and no sideways scroll. Not checked: a real
+iPhone, reduced motion, VoiceOver. `backdrop-filter` blur does not render in this headless WebKit,
+so Cristal's glass was judged from tint and edges only.
+
+Open questions for him, raised with the direction question:
+
+- After a swap the day's totals no longer match the published ones. The prototype hides them and
+  says the coach recalculates on the next publish (the app computes no nutrition).
+- A batch cannot be eaten before its cook day; the prototype blocks those swaps with the reason.
 
 Owner's feedback on round 1 (his words, translated):
 
@@ -37,7 +51,7 @@ What round 2 must show (my reading of the above):
 - A type scale between A and C; fewer devices per screen than B.
 - Prototypes that move: tappable steps with transitions, timers that run, ticks that animate.
 
-- Round 1 prototypes: <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
+- Prototypes (round 2 replaced round 1 at the same link): <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
 - Source: `design/` (`pnpm design`, `pnpm design:shots`).
 
 ## Open PRs waiting for `human-ok`

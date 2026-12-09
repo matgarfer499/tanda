@@ -1,0 +1,38 @@
+{
+	"lentejas-con-verduras": {
+		"file": "lentejas.jpg",
+		"credit": "«French Lentil Soup», J Doll, CC BY 3.0, Wikimedia Commons",
+		"source": "https://commons.wikimedia.org/w/index.php?curid=73879050",
+		"licence": "https://creativecommons.org/licenses/by/3.0/"
+	},
+	"pollo-al-limon": {
+		"file": "pollo.jpg",
+		"credit": "«Pollo con arroz», mariela morales, CC0, Wikimedia Commons",
+		"source": "https://commons.wikimedia.org/w/index.php?curid=44721304",
+		"licence": "https://creativecommons.org/publicdomain/zero/1.0/"
+	},
+	"tortilla-de-calabacin": {
+		"file": "tortilla.jpg",
+		"credit": "«Tortilla de calabacín», Juan Emilio Prades Bel, CC BY-SA 4.0, Wikimedia Commons",
+		"source": "https://commons.wikimedia.org/w/index.php?curid=69996157",
+		"licence": "https://creativecommons.org/licenses/by-sa/4.0/"
+	},
+	"salmon-con-patatas": {
+		"file": "salmon.jpg",
+		"credit": "«Roast Salmon, baby baked potatoes, carrots & green beans», Annie Mole, CC BY 2.0, Flickr",
+		"source": "https://www.flickr.com/photos/21309047@N00/6041522909",
+		"licence": "https://creativecommons.org/licenses/by/2.0/"
+	},
+	"ensalada-de-garbanzos": {
+		"file": "ensalada.jpg",
+		"credit": "«Ensalada de Garbanzo - Barcelona», Tamorlan, CC BY 3.0, Wikimedia Commons",
+		"source": "https://commons.wikimedia.org/w/index.php?curid=15833515",
+		"licence": "https://creativecommons.org/licenses/by/3.0/"
+	},
+	"yogur-con-fruta": {
+		"file": "yogur.jpg",
+		"credit": "«Græsk yoghurt med honning og valnødder», cyclonebill, CC BY-SA 2.0, Wikimedia Commons",
+		"source": "https://commons.wikimedia.org/wiki/File:Flickr_-_cyclonebill_-_Gr%C3%A6sk_yoghurt_med_honning_og_valn%C3%B8dder.jpg",
+		"licence": "https://creativecommons.org/licenses/by-sa/2.0/"
+	}
+}
