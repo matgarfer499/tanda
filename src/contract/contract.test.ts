@@ -22,7 +22,7 @@ describe("Week", () => {
 
 	it("rejects a dish that points at a recipe that is not in the week", () => {
 		const week = structuredClone(sampleWeek);
-		const dish = week.days[0]?.meals[0]?.dishes[0];
+		const dish = week.days[0]?.meals[1]?.dishes[0];
 		if (dish) dish.recipe = "no-existe";
 		expect(messages(week)).toContain(
 			'meal "2026-01-05-comida" points at unknown recipe "no-existe"',
@@ -88,10 +88,10 @@ describe("Week", () => {
 	it("rejects a repeated day and a meal that lists one recipe twice", () => {
 		const week = structuredClone(sampleWeek);
 		const day = week.days[0];
-		const dish = day?.meals[0]?.dishes[0];
+		const dish = day?.meals[1]?.dishes[0];
 		if (day && dish) {
-			day.meals[0]?.dishes.push(dish);
-			week.days.push({ ...day, meals: [] });
+			day.meals[1]?.dishes.push(dish);
+			week.days[1] = { ...day, meals: [] };
 		}
 		expect(messages(week)).toEqual([
 			"days must be in ascending date order, each date once",
@@ -101,7 +101,7 @@ describe("Week", () => {
 
 	it("rejects two meals with the same id, which write-backs key on", () => {
 		const week = structuredClone(sampleWeek);
-		const [first, second] = week.days[0]?.meals ?? [];
+		const [, first, second] = week.days[0]?.meals ?? [];
 		if (first && second) second.id = first.id;
 		expect(messages(week)).toContain('meal id "2026-01-05-comida" is used more than once');
 	});
@@ -122,7 +122,7 @@ describe("Week dates and batches", () => {
 
 	it("rejects a dish from a batch that does not say when it was cooked", () => {
 		const week = structuredClone(sampleWeek);
-		delete week.days[0]?.meals[0]?.dishes[0]?.cooked_on;
+		delete week.days[0]?.meals[1]?.dishes[0]?.cooked_on;
 		expect(messages(week)).toContain(
 			'meal "2026-01-05-comida" dish "pollo-al-limon" is not cooked today and has no cooked_on',
 		);
