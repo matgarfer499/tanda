@@ -25,7 +25,8 @@ jobs:
           # First setup PR: the base branch has no list yet, so use the PR's own.
           git show "$BASE:.github/risk-paths" > /tmp/risk-paths 2>/dev/null || cp .github/risk-paths /tmp/risk-paths
           grep -v '^#' /tmp/risk-paths | grep -v '^$' > /tmp/patterns
-          risky=$(git diff --name-only "$BASE...$HEAD" | grep -E -f /tmp/patterns || true)
+          # --no-renames: a risky file renamed away still lists its old path.
+          risky=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE...$HEAD" | grep -E -f /tmp/patterns || true)
           if [ -z "$risky" ]; then
             echo "No risky paths touched."
             exit 0
