@@ -63,19 +63,21 @@ Load the skill before the work it covers; they are installed in `~/.claude/skill
 | Type, wrapping, numbers                  | `better-typography`                                                                           |
 | A finished screen, as a whole            | `better-interface`, `avoid-ai-design`, `taste-skill:design-taste-frontend` (app-screen rules) |
 
-- **Components**: every control comes from [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs)
-  (MIT, repo `bilalgursen/liquid-glass`): the owner's rule, decided 2026-12-10. No bare HTML
-  controls: no native `select`, `datalist`, `details`, checkbox or unstyled `button`; the
-  prototype uses some and the app must not. React 19 + Tailwind 4 components drawn in WebGL2,
-  copied in with the shadcn CLI, no npm package; needs `@ui-sdk/core` and `@ui-sdk/react` (beta).
-  Read its docs page for a component before using it. It keeps a plain CSS look without WebGL2;
-  check that fallback and the frame rate on a real iPhone early in phase 4, and report to the
-  owner if it does not hold instead of swapping the library out.
+- **Components**: every control comes from Liquid Glass UI, vendored in `src/shared/liquid-glass/`
+  (its `README.md` says where it came from and how to update it): the owner's rule, decided
+  2026-12-10. Import from `@/shared/liquid-glass`. No bare HTML controls: no native `select`,
+  `datalist`, `details`, checkbox or unstyled `button`; the prototype uses some and the app must
+  not. Do not edit the vendored files: customise through props and class names. Read a
+  component's page (`https://liquidglass.onemorethink.dev/docs/<name>`) before using it. It
+  draws in WebGL2 and keeps a plain CSS look without it; check that fallback and the frame rate
+  on a real iPhone early in phase 4, and report to the owner if it does not hold instead of
+  swapping the library out.
 - **Animated icons**: [lucide-animated](https://lucide-animated.com) (MIT, Lucide icons animated
   with Motion), one component per icon via `npx shadcn@latest add`. They animate on hover: on a
   phone trigger them from the component's ref on press or state change. Read a component before
   adding it. Icons with meaning of their own (vessels, flame, steam) stay drawn in-house as in
-  `design/app.js`.
+  `design/app.js`. Every appliance in the contract gets its drawing in the app: the prototype
+  lacks the microwave and the Thermomix.
 - Every animation has a `prefers-reduced-motion` answer, every glass surface a
   `prefers-reduced-transparency` one, and blur stays on floating chrome and top-level cards.
 

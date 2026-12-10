@@ -16,7 +16,9 @@ His decisions so far:
 - Cook mode follows the system light/dark setting.
 - The app uses Liquid Glass UI components, no bare HTML controls; animation and icons follow the
   skills named in `CLAUDE.md` › UI work (2026-12-10).
-- Microwave and Thermomix drawings are not needed now.
+- Microwave and Thermomix drawings: not needed in the prototype, required in the app (phase 4).
+- Liquid Glass UI is vendored in `src/shared/liquid-glass/` (2026-12-10). Two of its buttons
+  were rendered in the built app in Chromium and WebKit: glass drawn, no page errors.
 
 Round 3 (2026-12-10), from his list: a pantry tab; batch tag on one line; a send-off when a
 recipe ends; a servings selector; the recipe as a header plus four folding sections (dish,
