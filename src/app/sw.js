@@ -5,12 +5,9 @@ const CACHE = "tanda-app-__VERSION__";
 const FILES = __FILES__;
 
 self.addEventListener("install", (event) => {
-	event.waitUntil(
-		caches
-			.open(CACHE)
-			.then((cache) => cache.addAll(FILES))
-			.then(() => self.skipWaiting()),
-	);
+	// No skipWaiting: a new version takes over when the app is next opened, so an open page
+	// never loses the files of the version it is running.
+	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
 });
 
 self.addEventListener("activate", (event) => {

@@ -8,14 +8,14 @@ link and a check that showed it working.
 Phase 1 is closed by the owner: direction **Cristal**, prototype in `design/`. Phases 2 to 7 run
 in one autonomous build from `~/dev/app-recetas/loop-prompt.md`.
 
-| Phase                        | State       | Evidence                                                |
-| ---------------------------- | ----------- | ------------------------------------------------------- |
-| 2 · API and D1               | in review   | section below                                           |
-| 3 · Coach side               | in progress | branch `feat/tanda-publish` in the coach repo           |
-| 4 · Screens                  | not started |                                                         |
-| 5 · Kitchen features and PWA | not started |                                                         |
-| 6 · Deploy                   | blocked     | see Blockers: the account needs a workers.dev subdomain |
-| 7 · Offline                  | not started |                                                         |
+| Phase                        | State       | Evidence                                                                                                                                                                                     |
+| ---------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2 · API and D1               | in review   | section below                                                                                                                                                                                |
+| 3 · Coach side               | in review   | built and pushed on `feat/tanda-publish` (coach repo), 1607 tests pass; its review is running; it sits on the owner's unmerged `feat/supermarket-catalogue`, so its PR waits for that branch |
+| 4 · Screens                  | in progress | foundation on `feat/screens`; four agents on the screens                                                                                                                                     |
+| 5 · Kitchen features and PWA | in progress | service worker, manifest and icons are in; the rest comes with the screens                                                                                                                   |
+| 6 · Deploy                   | blocked     | see Blockers: the account needs a workers.dev subdomain                                                                                                                                      |
+| 7 · Offline                  | in progress | queue, kept reads and rules are in (`docs/offline.md`); the offline e2e test is missing                                                                                                      |
 
 ## Phase 2 · API and D1
 

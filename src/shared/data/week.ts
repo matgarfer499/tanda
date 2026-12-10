@@ -161,12 +161,12 @@ export function useTanda(weekId?: string) {
 	useQuery({ ...weekQuery(other ?? id), enabled: Boolean(other) });
 	useQuery({ ...writeBacksQuery(other ?? id), enabled: Boolean(other) });
 	useEffect(() => {
-		const keep = [ids.current, ids.next].filter((kept) => kept !== undefined);
+		const keep = [id, ids.current, ids.next].filter((kept) => kept !== undefined);
 		forget(
 			"/weeks/",
 			keep.map((kept) => `/weeks/${kept}`),
 		);
-	}, [ids]);
+	}, [id, ids]);
 
 	const queue = useQueue();
 	const sent = useSent();

@@ -27,8 +27,9 @@ export async function api(path: string, init: RequestInit = {}): Promise<Respons
 }
 
 /**
- * GET as JSON. Each answer is kept, and given back when the connection fails, so the week reads
- * the same offline. A refusal (401, 404) is the server's answer and is never papered over.
+ * GET as JSON. Each answer is kept, and given back when the connection fails or the server
+ * breaks (5xx), so the week reads the same offline. A refusal (401, 404) is the server's answer
+ * and is never papered over.
  */
 export async function read<T>(path: string): Promise<T> {
 	const key = READ_PREFIX + path;
@@ -42,7 +43,8 @@ export async function read<T>(path: string): Promise<T> {
 		return JSON.parse(text) as T;
 	} catch (error) {
 		const kept = localStorage.getItem(key);
-		if (error instanceof ApiError || kept === null) throw error;
+		const refused = error instanceof ApiError && error.status < 500;
+		if (refused || kept === null) throw error;
 		return JSON.parse(kept) as T;
 	}
 }

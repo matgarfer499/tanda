@@ -17,11 +17,16 @@ const photosQuery = queryOptions({
 
 async function load(recipe: string, at: string): Promise<Blob> {
 	// `at` changes with every upload, so a new photo never shows the old copy.
-	const key = `/api/photos/${recipe}?at=${encodeURIComponent(at)}`;
+	const path = `/api/photos/${encodeURIComponent(recipe)}`;
+	const key = `${path}?at=${encodeURIComponent(at)}`;
 	const cache = await caches.open(CACHE);
 	const kept = await cache.match(key);
 	if (kept) return kept.blob();
-	const response = await api(`/photos/${recipe}`);
+	const response = await api(`/photos/${encodeURIComponent(recipe)}`);
+	// The photo this one replaces goes, or every upload would stay on the phone for good.
+	for (const old of await cache.keys()) {
+		if (new URL(old.url).pathname === path) await cache.delete(old);
+	}
 	await cache.put(key, response.clone());
 	return response.blob();
 }
@@ -77,7 +82,7 @@ async function resize(file: Blob): Promise<Blob> {
 export function useUploadPhoto() {
 	const client = useQueryClient();
 	return async (recipe: string, file: Blob): Promise<void> => {
-		await api(`/photos/${recipe}`, { method: "PUT", body: await resize(file) });
+		await api(`/photos/${encodeURIComponent(recipe)}`, { method: "PUT", body: await resize(file) });
 		await client.invalidateQueries({ queryKey: photosQuery.queryKey });
 	};
 }

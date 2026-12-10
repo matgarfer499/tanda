@@ -20,7 +20,8 @@ const count = (value: unknown) => {
 /** Reads the params from the URL, dropping what is not of the right kind. */
 export function dishSearch(search: Record<string, unknown>): DishSearch {
 	const found = {
-		week: text(search.week),
+		// It goes into an API path: a date or nothing.
+		week: /^\d{4}-\d{2}-\d{2}$/.test(String(search.week)) ? String(search.week) : undefined,
 		meal: text(search.meal),
 		servings: count(search.servings) || undefined,
 		method: text(search.method),

@@ -98,6 +98,8 @@ describe("read", () => {
 		fetched.mockRejectedValue(new TypeError("offline"));
 		expect(await read("/weeks")).toEqual({ weeks: [] });
 		await expect(read("/pantry")).rejects.toThrow(TypeError);
+		fetched.mockImplementation(async () => new Response(null, { status: 503 }));
+		expect(await read("/weeks")).toEqual({ weeks: [] });
 		fetched.mockImplementation(async () => new Response(null, { status: 401 }));
 		await expect(read("/weeks")).rejects.toMatchObject({ status: 401 });
 	});

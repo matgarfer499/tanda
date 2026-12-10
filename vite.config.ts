@@ -22,7 +22,10 @@ function serviceWorker(): Plugin {
 			];
 			const list = JSON.stringify(files.sort());
 			// A new build has new file names, so a new cache name: the old cache goes on activate.
-			const version = createHash("sha256").update(list).digest("hex").slice(0, 12);
+			// public/ files keep their name when they change, so their content counts too.
+			const hash = createHash("sha256").update(list);
+			for (const f of readdirSync("public").sort()) hash.update(readFileSync(`public/${f}`));
+			const version = hash.digest("hex").slice(0, 12);
 			const source = readFileSync("src/app/sw.js", "utf8")
 				.replace("__FILES__", list)
 				.replace("__VERSION__", version);
