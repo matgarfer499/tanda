@@ -172,7 +172,7 @@ describe("writes", () => {
 				{
 					week_id: WEEK,
 					recipe: "pollo-al-limon",
-					rating: "loved",
+					stars: 5,
 					note: "Más limón",
 					date: WEEK,
 					at,
@@ -232,6 +232,22 @@ describe("writes", () => {
 		const response = await send("POST", "/api/writes", { ticks: [{ item: "x" }] });
 		expect(response.status).toBe(400);
 		expect((await send("POST", "/api/writes", { deletes: [] })).status).toBe(400);
+	});
+
+	it("refuses a rating that is not one to five whole stars", async () => {
+		const rating = {
+			week_id: WEEK,
+			recipe: "pollo-al-limon",
+			date: WEEK,
+			at: "2026-01-05T14:00:00Z",
+		};
+		for (const bad of [{ stars: 0 }, { stars: 6 }, { stars: 2.5 }, { rating: "loved" }]) {
+			const response = await send("POST", "/api/writes", { ratings: [{ ...rating, ...bad }] });
+			expect(response.status).toBe(400);
+		}
+		expect((await send("POST", "/api/writes", { ratings: [{ ...rating, stars: 4 }] })).status).toBe(
+			204,
+		);
 	});
 });
 

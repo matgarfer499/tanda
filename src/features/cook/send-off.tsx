@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
-import { type CSSProperties, createContext, useContext, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { Recipe } from "@/contract/week";
 import type { Tanda } from "@/shared/data/week";
-import { Icon, type IconName } from "@/shared/icons";
+import { Icon } from "@/shared/icons";
 import { GlassButton } from "@/shared/liquid-glass";
 import { Ambient, DishPhoto } from "@/shared/ui/dish-photo";
-import { RATINGS, type Rating } from "@/shared/ui/ratings";
+import { Stars } from "@/shared/ui/stars";
 import { servingsLabel } from "@/shared/ui/words";
 
 const KEEP: Record<string, string> = {
@@ -14,19 +14,6 @@ const KEEP: Record<string, string> = {
 	freeze: "En el congelador",
 	"fridge-or-freeze": "En la nevera o el congelador",
 };
-
-const Chosen = createContext<Rating | undefined>(undefined);
-
-/** Constant props, so the glass around it does not blur in again when the choice changes. */
-function RatingFace({ value, label, icon }: { value: Rating; label: string; icon: IconName }) {
-	const chosen = useContext(Chosen);
-	return (
-		<>
-			<Icon name={icon} play={chosen === value} size={22} />
-			<span>{label}</span>
-		</>
-	);
-}
 
 const SPARKS = Array.from({ length: 14 }, (_, k) => ({
 	angle: k * (360 / 14),
@@ -86,7 +73,7 @@ export function SendOff({
 	const reduce = useReducedMotion();
 	const marked = useRef(false);
 	const [hat, setHat] = useState(false);
-	const chosen = tanda.rating(recipeId)?.rating;
+	const stars = tanda.rating(recipeId)?.stars;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: marks once, when the send-off opens
 	useEffect(() => {
@@ -102,13 +89,13 @@ export function SendOff({
 		return () => clearTimeout(wait);
 	}, []);
 
-	const rate = (rating: Rating) => {
+	const rate = (stars: number) => {
 		tanda.write({
 			ratings: [
 				{
 					...tanda.stamp(),
 					recipe: recipeId,
-					rating,
+					stars,
 					note: tanda.rating(recipeId)?.note ?? "",
 					date: tanda.today,
 				},
@@ -191,23 +178,7 @@ export function SendOff({
 					<h2 className="mb-2.5 text-center font-semibold text-ink2 text-base" id="cook-rate">
 						¿Qué tal ha salido?
 					</h2>
-					<Chosen value={chosen}>
-						<div className="grid grid-cols-2 gap-2.5">
-							{RATINGS.map((rating) => (
-								<GlassButton
-									aria-pressed={chosen === rating.value}
-									className="h-14! gap-2 bg-fill px-3 text-base text-ink aria-pressed:bg-(--cook-accent) aria-pressed:text-white"
-									key={rating.value}
-									material="tinted"
-									onClick={() => rate(rating.value)}
-									pull={false}
-									size="lg"
-								>
-									<RatingFace icon={rating.icon} label={rating.label} value={rating.value} />
-								</GlassButton>
-							))}
-						</div>
-					</Chosen>
+					<Stars onChange={rate} value={stars} />
 				</motion.section>
 
 				{recipe.storage && recipe.storage.keep !== "no" ? (

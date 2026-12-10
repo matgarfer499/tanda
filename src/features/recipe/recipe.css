@@ -37,3 +37,13 @@
 		transform: scale(1.04);
 	}
 }
+
+/* A folding section's header: a soft highlight inside its own box, only under a mouse. */
+.recipe-fold {
+	transition: background-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+	.recipe-fold:hover {
+		background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+	}
+}
