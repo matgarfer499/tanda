@@ -58,6 +58,10 @@ describe("the bearer token", () => {
 		["PUT", "/api/photos/pollo-al-limon"],
 		["GET", "/api/photos/pollo-al-limon"],
 		["DELETE", "/api/photos/pollo-al-limon"],
+		["GET", "/api/images"],
+		["PUT", "/api/images/pollo-al-limon"],
+		["GET", "/api/images/pollo-al-limon"],
+		["DELETE", "/api/images/pollo-al-limon"],
 		["GET", "/api/nothing"],
 		["GET", "/api/weeks/2026-01-05/write-backs/more"],
 	])("%s %s answers 401 without it and with a wrong one", async (method, path) => {
@@ -243,5 +247,87 @@ describe("photos", () => {
 		huge.set(jpeg);
 		expect((await put(huge)).status).toBe(413);
 		expect((await api("/api/photos/Not_An_Id", { method: "PUT", body: jpeg })).status).toBe(404);
+	});
+});
+
+describe("images", () => {
+	const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+	const preview = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 9, 9]);
+	const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+	const put = (bytes: Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}) =>
+		api("/api/images/pollo-al-limon", { method: "PUT", body: bytes, headers });
+	const bytesOf = async (response: Awaited<ReturnType<typeof api>>) =>
+		new Uint8Array(await response.arrayBuffer());
+
+	it("stores a JPEG per recipe and gives it back, forever only for the upload asked for", async () => {
+		const { at } = (await (await put(jpeg)).json()) as { recipe: string; at: string };
+		expect(at).toMatch(/^\d{4}-\d\d-\d\dT.*Z$/);
+
+		const exact = await api(`/api/images/pollo-al-limon?at=${encodeURIComponent(at)}`);
+		expect(exact.headers.get("content-type")).toBe("image/jpeg");
+		expect(exact.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+		expect(exact.headers.get("x-content-type-options")).toBe("nosniff");
+		expect(await bytesOf(exact)).toEqual(jpeg);
+
+		for (const path of [
+			"/api/images/pollo-al-limon",
+			"/api/images/pollo-al-limon?at=2020-01-01T00%3A00%3A00.000Z",
+		]) {
+			const loose = await api(path);
+			expect(loose.headers.get("cache-control")).toBe("no-cache");
+			expect(await bytesOf(loose)).toEqual(jpeg);
+		}
+	});
+
+	it("gives a new upload a new `at`, and the old URL stops being immutable", async () => {
+		const first = (await (await put(jpeg)).json()) as { at: string };
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		const second = (await (await put(new Uint8Array([0xff, 0xd8, 0xff, 7]))).json()) as {
+			at: string;
+		};
+		expect(second.at > first.at).toBe(true);
+		const stale = await api(`/api/images/pollo-al-limon?at=${encodeURIComponent(first.at)}`);
+		expect(stale.headers.get("cache-control")).toBe("no-cache");
+		expect(await bytesOf(stale)).toEqual(new Uint8Array([0xff, 0xd8, 0xff, 7]));
+	});
+
+	it("lists the pictures with their preview as a data URL, and without one when none was sent", async () => {
+		await put(jpeg, { "x-preview": base64(preview) });
+		await api("/api/images/arroz-con-leche", { method: "PUT", body: jpeg });
+		const { images } = (await (await api("/api/images")).json()) as {
+			images: { recipe: string; at: string; preview?: string }[];
+		};
+		expect(images.map((image) => image.recipe)).toEqual(["arroz-con-leche", "pollo-al-limon"]);
+		expect(images[0]).not.toHaveProperty("preview");
+		expect(images[1]?.preview).toBe(`data:image/jpeg;base64,${base64(preview)}`);
+		// Replacing the picture without a preview must not keep the old preview.
+		await put(jpeg);
+		const again = (await (await api("/api/images")).json()) as { images: object[] };
+		expect(again.images[1]).not.toHaveProperty("preview");
+	});
+
+	it("deletes a picture, and answers 404 for what is not there", async () => {
+		await put(jpeg);
+		expect((await api("/api/images/pollo-al-limon", { method: "DELETE" })).status).toBe(204);
+		expect((await api("/api/images/pollo-al-limon")).status).toBe(404);
+		expect(await (await api("/api/images")).json()).toEqual({ images: [] });
+	});
+
+	it("refuses what is not a JPEG, what is too large, a bad preview and a bad id", async () => {
+		const html = new TextEncoder().encode("<script>alert(1)</script>");
+		const lying = await put(html, { "content-type": "image/jpeg" });
+		expect(lying.status).toBe(415);
+		const huge = new Uint8Array(500_001);
+		huge.set(jpeg);
+		expect((await put(huge)).status).toBe(413);
+		expect((await put(jpeg, { "x-preview": "***" })).status).toBe(400);
+		expect((await put(jpeg, { "x-preview": base64(html) })).status).toBe(415);
+		const bigPreview = new Uint8Array(2049);
+		bigPreview.set(preview);
+		expect((await put(jpeg, { "x-preview": base64(bigPreview) })).status).toBe(413);
+		expect((await api("/api/images/Not_An_Id", { method: "PUT", body: jpeg })).status).toBe(404);
+		expect((await api("/api/images/pollo-al-limon/more")).status).toBe(404);
+		// Nothing was stored by the refusals.
+		expect(await (await api("/api/images")).json()).toEqual({ images: [] });
 	});
 });
