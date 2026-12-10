@@ -8,14 +8,14 @@ link and a check that showed it working.
 Phase 1 is closed by the owner: direction **Cristal**, prototype in `design/`. Phases 2 to 7 run
 in one autonomous build from `~/dev/app-recetas/loop-prompt.md`.
 
-| Phase                        | State       | Evidence                                                                                                                                                                                     |
-| ---------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2 · API and D1               | in review   | section below                                                                                                                                                                                |
-| 3 · Coach side               | in review   | built and pushed on `feat/tanda-publish` (coach repo), 1607 tests pass; its review is running; it sits on the owner's unmerged `feat/supermarket-catalogue`, so its PR waits for that branch |
-| 4 · Screens                  | in progress | foundation on `feat/screens`; four agents on the screens                                                                                                                                     |
-| 5 · Kitchen features and PWA | in progress | service worker, manifest and icons are in; the rest comes with the screens                                                                                                                   |
-| 6 · Deploy                   | blocked     | see Blockers: the account needs a workers.dev subdomain                                                                                                                                      |
-| 7 · Offline                  | in progress | queue, kept reads and rules are in (`docs/offline.md`); the offline e2e test is missing                                                                                                      |
+| Phase                        | State             | Evidence                                                                                               |
+| ---------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| 2 · API and D1               | done              | [#14](https://github.com/matgarfer499/tanda/pull/14) merged with CI green; section below               |
+| 3 · Coach side               | built, not merged | branch `feat/tanda-publish` in the coach repo, reviewed, 1612 tests pass; no PR: see "Needs the owner" |
+| 4 · Screens                  | in review         | [#15](https://github.com/matgarfer499/tanda/pull/15); section below                                    |
+| 5 · Kitchen features and PWA | in review         | in #15; section below                                                                                  |
+| 6 · Deploy                   | in progress       | `https://tanda.matgarfer499.workers.dev` answers; the full suite and the real week come after #15      |
+| 7 · Offline                  | in review         | in #15; `docs/offline.md`, `e2e/offline.spec.ts`                                                       |
 
 ## Phase 2 · API and D1
 
@@ -60,6 +60,61 @@ Playwright at 393×852 on 2026-12-10; the page was not kept):
 - For the owner: on a phone without WebGL2 the checkbox and the switch do not draw. Every iPhone
   since iOS 15 has WebGL2, so the app keeps the library; the screens show the state of a row
   in the row itself too (dimmed, struck through), so nothing depends on the canvas alone.
+
+### What was built (PR #15)
+
+| Screen                      | Where                                | Proof (`pnpm e2e`, WebKit 393×852, real Worker on a local D1)                                                                                                          |
+| --------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Today, Week, the swap sheet | `src/features/today`, `week`, `swap` | `e2e/today.spec.ts` (8), `e2e/week.spec.ts` (6): hero and rows, swap written to the API and undone, next week                                                          |
+| Shopping, Pantry            | `src/features/shopping`, `pantry`    | `e2e/shopping.spec.ts` (9), `e2e/pantry.spec.ts` (6): ticks, hide ticked, "Finalizar compra" into the pantry, plus and minus, add a product, what tonight's dish lacks |
+| Recipe                      | `src/features/recipe`                | `e2e/recipe.spec.ts` (19): servings scale every amount, methods, ratings, cooked, photo upload                                                                         |
+| Cook mode                   | `src/features/cook`                  | `e2e/cook.spec.ts` (23): pager, vessel and heat, timers across steps and reloads, Shortcuts link, wake lock, send-off                                                  |
+| Settings                    | `src/features/settings`              | `e2e/smoke.spec.ts` (3): token entry, a wrong token says so                                                                                                            |
+
+Each screen's screenshots (light and dark, WebKit and Chromium for the blur) were compared with
+the prototype's in `design/`.
+
+Review of the whole branch (`/code-review medium --fix`, 2026-12-10): 14 findings, 13 fixed.
+Left as it is: Today and Week show only the first dish of a meal; the contract allows several,
+the coach publishes one. Security review of the diff: no findings.
+
+Known limits:
+
+- The `review-animations` skill can only be started by the owner; the agents reviewed their
+  motion by hand against the same rules. Run `/review-animations` on the app once.
+- The e2e suite has one retry: this machine's clock (WSL2) steps back at times, and "the later
+  write wins" reads it. On a full run here one or two tests pass on the retry.
+- The sample week's pictures do not load in the test browser, so screenshots show the tinted
+  initial instead of a photo.
+- Steps the coach publishes without a title get ids `paso-N`: inserting a step moves the ids
+  after it, and a timer running on the phone would lose its step. No write-back keys on them.
+
+## Phase 5 · Kitchen features and PWA
+
+| Item                                                                                                    | Where                                                                   | Proof                                                                   |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Timers kept as end times, running across steps, ringing on any screen                                   | `src/features/cook/timers.ts`, `timer-store.ts`, `timer-alarms.ts`      | unit tests; e2e "a timer is its end time…", "pause keeps what is left…" |
+| "Temporizador del sistema" (`shortcuts://run-shortcut?name=Temporizador%20Tanda&input=text&text=<min>`) | `timers.ts` `systemTimerUrl`                                            | e2e "the system timer is a link…"                                       |
+| Wake lock, asked again when the page comes back                                                         | `src/features/cook/wake-lock.ts`                                        | e2e "wake lock" (with a stand-in for the API)                           |
+| Servings and method selectors, in the URL                                                               | `src/features/recipe`                                                   | e2e "servings scale every amount…", "a recipe with two methods…"        |
+| Ratings, "cooked", own photo (resized to 1280 px JPEG)                                                  | `recipe/after-eating.tsx`, `cook/send-off.tsx`, `shared/data/photos.ts` | e2e in `recipe.spec.ts` and `cook.spec.ts`                              |
+| Manifest, icons, service worker that keeps the app's files                                              | `public/`, `src/app/sw.js`, `vite.config.ts`                            | `e2e/offline.spec.ts` opens routes never loaded, with no connection     |
+
+## Phase 6 · Deploy
+
+- One Worker `tanda` on the free plan, D1 `tanda` (migration applied 2026-12-10), secret
+  `API_TOKEN` set at the first deploy. The owner registered the account's subdomain:
+  `https://tanda.matgarfer499.workers.dev`.
+- The token is in `~/.config/tanda/secrets.env` on the owner's machine (mode 600), outside
+  every repo.
+- Photos are in D1: R2 asks for a payment method.
+
+## Phase 7 · Offline
+
+`docs/offline.md` has what is kept on the phone, how the queue behaves and the conflict rules.
+`e2e/offline.spec.ts`: with no connection, this week and the next read, the recipe and cook
+mode open, a tick waits in the queue, and it goes out by itself when the connection is back.
+Photos are not queued: an upload needs a connection.
 
 ## Phase 1 · Design (closed)
 
@@ -108,13 +163,6 @@ What round 2 must show (my reading of the above):
 
 ## Blockers
 
-- **The Cloudflare account has no workers.dev subdomain** (2026-12-10). `wrangler deploy` uploads
-  nothing until one is registered: "You need to register a workers.dev subdomain before
-  publishing to workers.dev". Wrangler tried the name `tanda` by itself and it is taken; choosing
-  another name is the owner's: at
-  `https://dash.cloudflare.com/?to=/:account/workers/onboarding`, or by running
-  `pnpm exec wrangler deploy` in his own terminal and answering its question. Phase 6 waits for
-  this. Done already: the D1 database `tanda` exists and has migration `0001_init.sql` applied.
 - **No sudo here**, so `playwright install --with-deps webkit` cannot run. Worked around without
   touching the system: the libraries are unpacked under `~/.cache/tanda-webkit-libs/` and the
   suite runs with
@@ -123,8 +171,29 @@ What round 2 must show (my reading of the above):
   system fonts: prototypes and the app must ship their own font files to be judged from
   screenshots.
 
+## Needs the owner
+
+- **The coach PR.** `feat/tanda-publish` is built on `feat/supermarket-catalogue`, his own
+  branch, which is not in `main` (and was not on the remote: its 39 commits went up inside
+  `feat/tanda-publish`). A PR to `main` would carry them, so none is open. Once that branch is
+  merged, open the PR; it touches `coach/cli.py`, so that repo's gate will ask for `human-ok`.
+- **The Shortcut.** Create a shortcut named "Temporizador Tanda" that starts a timer for the
+  minutes it receives as input.
+
 ## Needs the owner's check on the iPhone
 
+- Install to the home screen from `https://tanda.matgarfer499.workers.dev`, paste the token in
+  Ajustes.
+- The glass (WebGL) on the real phone: frame rate while scrolling Shopping (about 15 glass
+  checkboxes) and swiping in cook mode, and battery over a cooking session.
+- Wake lock keeps the screen on in cook mode; a timer that ends with the app in the background
+  rings when it comes back (iOS may want a tap first).
+- The "Sistema" button opens Shortcuts and starts the timer.
+- VoiceOver: the swap sheet closes, ticks and ratings say their state, the tab bar reads as four
+  choices.
+- The swipe between steps and the drag of the swap sheet, by feel.
+- Text size set larger in iOS: nothing cut off.
+- White text on the blue buttons in dark mode is about 3:1: fine for its size, check it reads.
 - The prototypes with the real system font: every screenshot here used Inter as a stand-in,
   because this machine's WebKit has no Apple fonts.
 
