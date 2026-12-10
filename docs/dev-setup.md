@@ -18,7 +18,8 @@ pnpm exec playwright install --with-deps webkit
 
 `--with-deps` needs root. Without it, unpack the packages Playwright lists into a folder you own,
 write a small script that sets `LD_LIBRARY_PATH` to that folder plus WebKit's own `lib` and
-`sys/lib`, and runs `minibrowser-wpe/bin/MiniBrowser`, then point the suite at it:
+`sys/lib`, sets `GIO_MODULE_DIR` to the unpacked `gio/modules` (TLS, for an https URL), and runs
+`minibrowser-wpe/bin/MiniBrowser`, then point the suite at it:
 
 ```sh
 PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 TANDA_WEBKIT=/path/to/webkit-run.sh pnpm e2e
