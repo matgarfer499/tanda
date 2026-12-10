@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 	<title>Tanda</title>
-	<defs>
-		<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-			<stop offset="0" stop-color="#ffb07a"/>
-			<stop offset="0.55" stop-color="#ff6a3d"/>
-			<stop offset="1" stop-color="#c2412d"/>
-		</linearGradient>
-	</defs>
-	<rect width="512" height="512" fill="url(#g)"/>
-	<g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M200 150c-18-18 18-30 0-54M256 138c-18-18 18-36 0-60M312 150c-18-18 18-30 0-54"/>
-		<path d="M136 220h240v92a48 48 0 0 1-48 48H184a48 48 0 0 1-48-48z"/>
-		<path d="M112 220h288M96 262h40M376 262h40M232 190h48"/>
-	</g>
-	<g fill="#fff">
-		<path d="M190 440c-30-20-20-45 0-75 20 30 30 55 0 75zM256 440c-30-20-20-45 0-75 20 30 30 55 0 75zM322 440c-30-20-20-45 0-75 20 30 30 55 0 75z"/>
+	<defs><radialGradient id="g" cx=".5" cy=".25" r=".95"><stop offset="0" stop-color="#2b3a5c"/><stop offset="1" stop-color="#0b0d12"/></radialGradient></defs>
+	<rect id="bg" width="1024" height="1024" fill="url(#g)"/>
+	<g id="mark">
+		<rect x="60" y="430" width="904" height="164" rx="66" fill="#fff"/>
+		<circle cx="512" cy="512" r="346" fill="#fff"/>
+		<circle cx="512" cy="512" r="306" fill="#121a2b"/>
+		<g stroke-width="24" stroke-linejoin="round">
+			<path d="M512.1 450.0L423.3 265.5A262 262 0 0 1 600.7 265.5L511.9 450.0z" fill="#ff5a1f" stroke="#ff5a1f" transform="translate(0 -62)"/>
+			<path d="M560.5 473.4L649.4 288.9A262 262 0 0 1 760.1 427.7L560.4 473.3z" fill="#ffc42e" stroke="#ffc42e"/>
+			<path d="M572.4 525.9L772.1 480.3A262 262 0 0 1 732.6 653.4L572.5 525.7z" fill="#f4ecdc" stroke="#f4ecdc"/>
+			<path d="M538.8 567.9L698.9 695.6A262 262 0 0 1 539.0 772.6L539.0 567.8z" fill="#58b368" stroke="#58b368"/>
+			<path d="M485.0 567.8L485.0 772.6A262 262 0 0 1 325.1 695.6L485.2 567.9z" fill="#e0393e" stroke="#e0393e"/>
+			<path d="M451.5 525.7L291.4 653.4A262 262 0 0 1 251.9 480.3L451.6 525.9z" fill="#f4ecdc" stroke="#f4ecdc"/>
+			<path d="M463.6 473.3L263.9 427.7A262 262 0 0 1 374.6 288.9L463.5 473.4z" fill="#58b368" stroke="#58b368"/>
+		</g>
 	</g>
 </svg>
