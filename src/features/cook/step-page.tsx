@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Step } from "@/contract/week";
 import { Icon } from "@/shared/icons";
 import { GlassButton } from "@/shared/liquid-glass";
+import { lowerFirst } from "@/shared/ui/words";
 import { stepTitle, type UseRow } from "./step-view.ts";
 import { TimerCard, type TimerSpec } from "./timer-ui.tsx";
 import type { TimerRecord } from "./timers.ts";
@@ -62,8 +63,6 @@ function Note({
 		</p>
 	);
 }
-
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 type StepPageProps = {
 	step: Step;

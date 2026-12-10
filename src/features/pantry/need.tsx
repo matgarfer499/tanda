@@ -1,14 +1,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Icon } from "@/shared/icons";
 import { DishPhoto } from "@/shared/ui/dish-photo";
-import { Roll } from "./roll";
+import { Roll } from "@/shared/ui/roll";
+import { lowerFirst } from "@/shared/ui/words";
 import { missingFor } from "./stock";
 import type { Tonight } from "./tonight";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
-/** "Lentejas estofadas" read after "de hoy,": the dish's name starts lowercase. */
-const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /**
  * Today's dish against what is at home: "Tienes todo", or what is missing, ingredient by
@@ -30,7 +28,7 @@ export function Need({ tonight, has }: { tonight: Tonight; has: (foodId: string)
 				/>
 				<div className="min-w-0 flex-1">
 					<p className="text-ink2 text-sm">
-						Para la {meal.meal.toLowerCase()} de hoy, {lower(recipe.title)}
+						Para la {meal.meal.toLowerCase()} de hoy, {lowerFirst(recipe.title)}
 					</p>
 					<h2 id="need-title" className="font-bold text-xl leading-snug">
 						<Roll className="block" text={headline} value={missing.length} />

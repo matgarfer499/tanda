@@ -23,7 +23,7 @@ export type Phase = "idle" | "running" | "paused" | "done";
  * a timer for as many minutes as its text input says. Tanda hands a timer to it so it rings
  * with the phone locked.
  */
-export const SYSTEM_TIMER_SHORTCUT = "Temporizador Tanda";
+const SYSTEM_TIMER_SHORTCUT = "Temporizador Tanda";
 
 /** Timers of one cooking: week, recipe, method and the timer's id. */
 export const timerKey = (week: string, recipe: string, method: string, timer: string) =>

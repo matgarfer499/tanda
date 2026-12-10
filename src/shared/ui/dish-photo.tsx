@@ -8,7 +8,7 @@ export function useDishImage(recipeId: string, recipe: Recipe | undefined): stri
 }
 
 /** A stable hue per dish, for the tile and the backdrop of a dish with no picture. */
-export function dishHue(recipeId: string): number {
+function dishHue(recipeId: string): number {
 	let hash = 0;
 	for (const char of recipeId) hash = (hash * 31 + char.charCodeAt(0)) % 360;
 	return hash;

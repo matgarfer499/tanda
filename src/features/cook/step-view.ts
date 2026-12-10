@@ -26,7 +26,7 @@ const HEAT_WORDS: Record<NonNullable<Step["heat"]>, string> = {
 	high: "Fuego alto",
 };
 
-export const UTENSIL_NAMES: Record<Utensil, string> = {
+const UTENSIL_NAMES: Record<Utensil, string> = {
 	pot: "Olla",
 	pan: "Sartén",
 	oven: "Horno",
@@ -113,6 +113,3 @@ export function stepRows(
 		return [{ id: ingredient.id, food: ingredient.food, hint: fractionHint(use.fraction), amount }];
 	});
 }
-
-/** "1 ración", "6 raciones". */
-export const servingsLabel = (n: number) => `${n}${NBSP}${n === 1 ? "ración" : "raciones"}`;

@@ -14,7 +14,6 @@ import {
 	minutes,
 	originOf,
 	routineMeals,
-	servings,
 	weekRange,
 } from "@/features/week/meals";
 import { type Tanda, useTanda } from "@/shared/data/week";
@@ -22,6 +21,7 @@ import { Icon } from "@/shared/icons";
 import { GlassButton, GlassCard } from "@/shared/liquid-glass";
 import { Ambient, DishPhoto } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
+import { servingsLabel } from "@/shared/ui/words";
 
 /** "lentejas" for "Lentejas estofadas con verduras": how a cook names the dish in passing. */
 const shortName = (title: string) => (title.split(" ")[0] ?? title).toLowerCase();
@@ -122,7 +122,7 @@ export function Today() {
 									{hero.recipe ? (
 										<span className="inline-flex items-center gap-1.5">
 											<Icon name="box" size={18} />
-											{servings(hero.recipe.yields)}
+											{servingsLabel(hero.recipe.yields)}
 										</span>
 									) : null}
 								</p>

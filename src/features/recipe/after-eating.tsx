@@ -1,22 +1,13 @@
 /** What the cook writes back once the dish is eaten: a rating, "cooked", the dish's photo. */
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useRef, useState } from "react";
-import type { WriteBacks } from "@/contract/write-back";
 import { useUploadPhoto } from "@/shared/data/photos";
 import type { Tanda } from "@/shared/data/week";
-import { Icon, type IconName } from "@/shared/icons";
+import { Icon } from "@/shared/icons";
 import { GlassButton, GlassCard } from "@/shared/liquid-glass";
 import { GlassInput } from "@/shared/liquid-glass/glass-input";
 import { toast } from "@/shared/liquid-glass/glass-toast";
-
-type RatingValue = WriteBacks["ratings"][number]["rating"];
-
-const RATINGS: { value: RatingValue; label: string; icon: IconName }[] = [
-	{ value: "loved", label: "Me encantó", icon: "loved" },
-	{ value: "liked", label: "Me gustó", icon: "liked" },
-	{ value: "disliked", label: "No me gustó", icon: "disliked" },
-	{ value: "never_again", label: "Nunca más", icon: "never-again" },
-];
+import { RATINGS, type Rating } from "@/shared/ui/ratings";
 
 /** A chosen control: the inverse of the page, readable in light and dark at any size. */
 const CHOSEN = "bg-accent-ink text-page";
@@ -51,7 +42,7 @@ export function AfterEating({
 	const cooked = meal ? isCooked(meal, recipeId) : false;
 	const [note, setNote] = useState(current?.note ?? "");
 
-	const rate = (value: RatingValue, text = note, date = today) =>
+	const rate = (value: Rating, text = note, date = today) =>
 		write({
 			ratings: [{ ...stamp(), recipe: recipeId, rating: value, note: text.trim(), date }],
 		});

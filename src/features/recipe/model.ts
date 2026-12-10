@@ -16,9 +16,6 @@ export function pickMethod(recipe: Recipe, id: string | undefined): Method {
 	return recipe.methods.find((method) => method.id === id) ?? first;
 }
 
-export const plural = (n: number, one: string, many: string) =>
-	`${n}${NBSP}${n === 1 ? one : many}`;
-
 /** "55 min, 20 de trabajo", or "Se monta en 10 min" for a dish that is assembled. */
 export function timeLine(method: Method): string {
 	return method.appliance === "none"

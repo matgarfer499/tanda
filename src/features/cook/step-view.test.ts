@@ -6,7 +6,6 @@ import {
 	heatLevel,
 	heatWords,
 	isHot,
-	servingsLabel,
 	stepRows,
 	stepTitle,
 	utensilName,
@@ -92,10 +91,5 @@ describe("names", () => {
 		expect(utensilName({ ...sofrito, utensil_name: "Cazo de 2 l" })).toBe("Cazo de 2 l");
 		expect(utensilName(sofrito)).toBe("Olla");
 		expect(utensilName({ ...sofrito, utensil: "thermomix" })).toBe("Thermomix");
-	});
-
-	it("counts servings with the right plural", () => {
-		expect(servingsLabel(1)).toBe("1 ración");
-		expect(servingsLabel(6)).toBe("6 raciones");
 	});
 });

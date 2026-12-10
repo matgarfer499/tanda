@@ -1,14 +1,9 @@
 import type { ShoppingItem } from "@/contract/week";
 import { formatAmount } from "@/shared/amounts";
-
-const NBSP = "\u00a0";
+import { plural } from "@/shared/ui/words";
 
 export type Aisle = { section: string; lines: ShoppingItem[] };
 export type Chain = { chain: string; aisles: Aisle[] };
-
-/** "3 productos", "1 producto": the number and its noun held together. */
-export const plural = (n: number, one: string, many: string) =>
-	`${n}${NBSP}${n === 1 ? one : many}`;
 
 /** The lines by shop and by section, each in the order the publisher wrote them. */
 export function groupShopping(lines: ShoppingItem[]): Chain[] {

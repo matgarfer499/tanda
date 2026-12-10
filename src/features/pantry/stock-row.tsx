@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { formatAmount } from "@/shared/amounts";
 import { Icon } from "@/shared/icons";
 import { GlassButton } from "@/shared/liquid-glass";
-import { Roll } from "./roll";
+import { Roll } from "@/shared/ui/roll";
 import { STEP, type Stock } from "./stock";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;

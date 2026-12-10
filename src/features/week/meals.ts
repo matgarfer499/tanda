@@ -111,10 +111,10 @@ const monthDay = new Intl.DateTimeFormat("es-ES", {
 /** "Miércoles" */
 export const dayName = (date: string) => capital(longDay.format(utc(date)));
 /** "dom", without the dot Intl adds to short names. */
-export const dayShort = (date: string) => shortDay.format(utc(date)).replace(".", "");
+const dayShort = (date: string) => shortDay.format(utc(date)).replace(".", "");
 export const dayNumber = (date: string) => String(utc(date).getUTCDate());
 /** "7 de enero" */
-export const dayAndMonth = (date: string) => monthDay.format(utc(date));
+const dayAndMonth = (date: string) => monthDay.format(utc(date));
 /** "Del 5 al 11 de enero" */
 export const weekRange = (days: Day[]) => {
 	const first = days[0]?.date;
@@ -128,4 +128,3 @@ export const minutes = (value: number) => `${value} min`;
 export const cookedOn = (date: string) => `del ${dayShort(date)} ${dayNumber(date)}`;
 /** Spanish does not group four-digit numbers: 2395, not 2.395. */
 export const plain = (value: number) => value.toLocaleString("es-ES", { useGrouping: false });
-export const servings = (count: number) => `${count} ${count === 1 ? "ración" : "raciones"}`;

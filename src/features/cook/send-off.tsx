@@ -2,21 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, createContext, useContext, useEffect, useRef, useState } from "react";
 import type { Recipe } from "@/contract/week";
-import type { WriteBacks } from "@/contract/write-back";
 import type { Tanda } from "@/shared/data/week";
 import { Icon, type IconName } from "@/shared/icons";
 import { GlassButton } from "@/shared/liquid-glass";
 import { Ambient, DishPhoto } from "@/shared/ui/dish-photo";
-import { servingsLabel } from "./step-view.ts";
-
-type Rating = WriteBacks["ratings"][number]["rating"];
-
-const RATINGS: { value: Rating; label: string; icon: IconName }[] = [
-	{ value: "loved", label: "Me encantó", icon: "loved" },
-	{ value: "liked", label: "Me gustó", icon: "liked" },
-	{ value: "disliked", label: "No me gustó", icon: "disliked" },
-	{ value: "never_again", label: "Nunca más", icon: "never-again" },
-];
+import { RATINGS, type Rating } from "@/shared/ui/ratings";
+import { servingsLabel } from "@/shared/ui/words";
 
 const KEEP: Record<string, string> = {
 	fridge: "En la nevera",

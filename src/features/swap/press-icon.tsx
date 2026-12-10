@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/shared/icons";
  * host itself, so the glass button holding it sees the same element every render (a changed
  * `icon` would make the glass swap it for a new one, and nothing would play).
  */
-export function PressIcon({ name, size = 22 }: { name: IconName; size?: number }) {
+export function PressIcon({ name }: { name: IconName }) {
 	const ref = useRef<HTMLSpanElement>(null);
 	const [presses, setPresses] = useState(0);
 	useEffect(() => {
@@ -18,7 +18,7 @@ export function PressIcon({ name, size = 22 }: { name: IconName; size?: number }
 	}, []);
 	return (
 		<span ref={ref} className="inline-flex">
-			<Icon name={name} size={size} play={presses} />
+			<Icon name={name} size={22} play={presses} />
 		</span>
 	);
 }

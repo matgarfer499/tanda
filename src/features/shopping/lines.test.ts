@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShoppingItem } from "@/contract/week";
-import { countLeft, groupShopping, lineAmount, plural } from "./lines";
+import { countLeft, groupShopping, lineAmount } from "./lines";
 
 const line = (id: string, chain: string, section: string, extra: Partial<ShoppingItem> = {}) =>
 	({ id, chain, section, line: id, food_id: id, recipes: [], ...extra }) as ShoppingItem;
@@ -39,9 +39,4 @@ describe("lineAmount", () => {
 it("counts what is left", () => {
 	const lines = [line("a", "x", "y"), line("b", "x", "y"), line("c", "x", "y")];
 	expect(countLeft(lines, (id) => id === "b")).toBe(2);
-});
-
-it("pluralises with a no-break space", () => {
-	expect(plural(1, "producto", "productos")).toBe("1 producto");
-	expect(plural(3, "producto", "productos")).toBe("3 productos");
 });

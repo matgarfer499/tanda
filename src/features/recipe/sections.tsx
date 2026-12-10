@@ -4,13 +4,13 @@ import type { Method, Recipe } from "@/contract/week";
 import { Icon, Vessel } from "@/shared/icons";
 import { GlassButton } from "@/shared/liquid-glass";
 import type { DishSearch } from "@/shared/ui/search";
+import { plural } from "@/shared/ui/words";
 import {
 	grams,
 	groupIngredients,
 	HEAT_LEVEL,
 	ingredientAmount,
 	KEEP,
-	plural,
 	stepDetail,
 	vesselOf,
 } from "./model";

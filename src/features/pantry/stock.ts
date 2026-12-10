@@ -29,7 +29,7 @@ export function foodId(name: string): string {
 }
 
 /** The section of a product put in by hand, and of any item the shop did not name. */
-export const BY_HAND = "Añadido a mano";
+const BY_HAND = "Añadido a mano";
 export const OTHER = "Otros";
 
 export type Section = { section: string; items: Stock[] };
