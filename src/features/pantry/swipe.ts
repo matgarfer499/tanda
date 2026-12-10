@@ -1,0 +1,25 @@
+/** The physics of swiping a pantry row: what a release means, and the pull past the edge. */
+
+/** Where an open row rests, in px: the width of the "Eliminar" action it uncovers. */
+export const ACTION_WIDTH = 112;
+/** Finger travel before a touch counts as a swipe and not a tap or a scroll, in px. */
+export const SLOP = 10;
+
+/** Apple's projection of where a release at this velocity (px/s) would come to rest. */
+export const project = (velocity: number, deceleration = 0.998) =>
+	((velocity / 1000) * deceleration) / (1 - deceleration);
+
+/** Past the edge the row follows less and less: there is nothing on that side. */
+export const rubberBand = (overshoot: number, dimension: number, constant = 0.55) =>
+	(overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+
+/**
+ * What letting go means, from where the row is (`x`, px to the right), how fast it moves
+ * (px/s) and how wide it is. A long drag or a flick that would carry it most of the way
+ * deletes; one that would rest past half of the action leaves it open; anything else closes.
+ */
+export function swipeEnd(x: number, velocity: number, width: number): "delete" | "open" | "closed" {
+	const rest = x + project(velocity);
+	if (x > width * 0.55 || (x > SLOP && velocity > 500 && rest > width * 0.75)) return "delete";
+	return rest > ACTION_WIDTH / 2 ? "open" : "closed";
+}

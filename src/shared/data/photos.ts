@@ -57,9 +57,9 @@ export function usePhoto(recipe: string): string | null {
 }
 
 /** Scales the picture down on the phone: the free plan has nothing to do it on the server. */
-async function resize(file: Blob): Promise<Blob> {
+export async function resize(file: Blob, maxSide = MAX_SIDE, quality = 0.82): Promise<Blob> {
 	const image = await createImageBitmap(file);
-	const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+	const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
 	const canvas = document.createElement("canvas");
 	canvas.width = Math.round(image.width * scale);
 	canvas.height = Math.round(image.height * scale);
@@ -69,7 +69,7 @@ async function resize(file: Blob): Promise<Blob> {
 		canvas.toBlob(
 			(blob) => (blob ? resolve(blob) : reject(new Error("no JPEG"))),
 			"image/jpeg",
-			0.82,
+			quality,
 		),
 	);
 }

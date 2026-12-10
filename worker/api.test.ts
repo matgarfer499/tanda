@@ -3,10 +3,18 @@ import { mkdirSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestHarness } from "wrangler";
 import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
+import { Receipt } from "../src/contract/receipt.ts";
 
 const TOKEN = "test-token";
 const server = createTestHarness({
-	workers: [{ configPath: "./wrangler.jsonc", secrets: { API_TOKEN: TOKEN } }],
+	workers: [
+		{
+			configPath: "./wrangler.jsonc",
+			secrets: { API_TOKEN: TOKEN },
+			// The stand-in reader: the tests never call Workers AI.
+			vars: { RECEIPT_READER: "sample" },
+		},
+	],
 });
 
 type Init = Omit<NonNullable<Parameters<typeof server.fetch>[1]>, "headers"> & {
@@ -58,6 +66,10 @@ describe("the bearer token", () => {
 		["PUT", "/api/photos/pollo-al-limon"],
 		["GET", "/api/photos/pollo-al-limon"],
 		["DELETE", "/api/photos/pollo-al-limon"],
+		["POST", "/api/receipts"],
+		["GET", "/api/receipt-aliases"],
+		["POST", "/api/receipt-aliases"],
+		["DELETE", "/api/receipt-aliases"],
 		["GET", "/api/nothing"],
 		["GET", "/api/weeks/2026-01-05/write-backs/more"],
 	])("%s %s answers 401 without it and with a wrong one", async (method, path) => {
@@ -243,5 +255,91 @@ describe("photos", () => {
 		huge.set(jpeg);
 		expect((await put(huge)).status).toBe(413);
 		expect((await api("/api/photos/Not_An_Id", { method: "PUT", body: jpeg })).status).toBe(404);
+	});
+});
+
+describe("receipts", () => {
+	const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+	const scan = (bytes: Uint8Array<ArrayBuffer>) =>
+		api("/api/receipts", { method: "POST", body: bytes });
+
+	it("answers what the reader made of a JPEG, in the contract's shape", async () => {
+		const response = await scan(jpeg);
+		expect(response.status).toBe(200);
+		const receipt = Receipt.parse(await response.json());
+		expect(receipt.chain).toBe("MERCADONA, S.A.");
+		expect(receipt.date).toBe("2026-01-07");
+		expect(receipt.lines[1]).toEqual({
+			raw: "LENTEJA PARD",
+			name: "Lenteja pardina",
+			quantity: 2,
+			amount: { value: 500, unit: "g" },
+			food: true,
+		});
+		expect(receipt.lines.filter((line) => !line.food).map((line) => line.raw)).toEqual([
+			"LAVAVAJILLAS LIMON",
+			"BOLSA PLASTICO",
+		]);
+	});
+
+	it("refuses what is not a JPEG, what is too large, and other methods and paths", async () => {
+		const html = new TextEncoder().encode("<script>alert(1)</script>");
+		const lying = await api("/api/receipts", {
+			method: "POST",
+			body: html,
+			headers: { "content-type": "image/jpeg" },
+		});
+		expect(lying.status).toBe(415);
+		const huge = new Uint8Array(1_000_001);
+		huge.set(jpeg);
+		expect((await scan(huge)).status).toBe(413);
+		expect((await api("/api/receipts")).status).toBe(405);
+		expect((await api("/api/receipts/1", { method: "POST", body: jpeg })).status).toBe(404);
+	});
+
+	it("stores nothing of the photo", async () => {
+		await scan(jpeg);
+		expect(await (await api("/api/photos")).json()).toEqual({ photos: [] });
+		expect(await (await api("/api/pantry")).json()).toEqual({ items: [] });
+	});
+});
+
+describe("receipt aliases", () => {
+	const alias = (name: string | null, at: string, chain = "Mercadona") => ({
+		chain,
+		raw: "jamon curado lonch",
+		product: name && { food_id: "jamon", name, section: "Charcutería", unit: "g", amount: 120 },
+		at,
+	});
+	const post = (...aliases: unknown[]) => send("POST", "/api/receipt-aliases", { aliases });
+	const stored = async () =>
+		((await (await api("/api/receipt-aliases")).json()) as { aliases: unknown[] }).aliases;
+
+	it("keeps one meaning per shop and line, the latest written", async () => {
+		expect(await stored()).toEqual([]);
+		expect((await post(alias("Jamón serrano", "2026-01-06T10:00:00Z"))).status).toBe(204);
+		// An older correction arriving late, and the shop's name in another case: the same key.
+		await post(alias("Jamón york", "2026-01-05T10:00:00Z", "MERCADONA"));
+		expect(await stored()).toMatchObject([{ product: { name: "Jamón serrano", amount: 120 } }]);
+		// Later the cook leaves the line out: remembered as skipped.
+		await post(alias(null, "2026-01-07T10:00:00Z"));
+		expect(await stored()).toEqual([alias(null, "2026-01-07T10:00:00.000Z")]);
+		// Another shop prints the same text: its own alias.
+		await post(alias("Jamón serrano", "2026-01-07T10:00:00Z", "Lidl"));
+		expect(await stored()).toHaveLength(2);
+	});
+
+	it("leaves the pantry and the weeks' state alone, and forgets on DELETE", async () => {
+		await post(alias("Jamón serrano", "2026-01-06T10:00:00Z"));
+		expect(await (await api("/api/pantry")).json()).toEqual({ items: [] });
+		expect((await api("/api/receipt-aliases", { method: "DELETE" })).status).toBe(204);
+		expect(await stored()).toEqual([]);
+	});
+
+	it("refuses an alias that is not in the contract", async () => {
+		expect((await post({ chain: "Lidl", raw: "x" })).status).toBe(400);
+		expect((await send("POST", "/api/receipt-aliases", {})).status).toBe(400);
+		expect((await api("/api/receipt-aliases", { method: "PUT" })).status).toBe(405);
+		expect((await api("/api/receipt-aliases/x")).status).toBe(404);
 	});
 });

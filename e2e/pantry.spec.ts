@@ -203,3 +203,128 @@ test.describe("dark", () => {
 		await shot(page, "pantry-dark");
 	});
 });
+
+/** How far to the right a row's content has slid, in px. */
+const slid = async (page: Page, name: string) => {
+	const row = page.locator("[data-stock]").filter({ hasText: name });
+	const [li, content] = await Promise.all([
+		row.boundingBox(),
+		row.locator("> div").first().boundingBox(),
+	]);
+	return Math.round((content?.x ?? 0) - (li?.x ?? 0));
+};
+/** Drags a row sideways by its name, as a finger would: down, a few moves, up. */
+const swipe = async (page: Page, name: string, by: number) => {
+	const box = await page.locator("[data-stock]").filter({ hasText: name }).boundingBox();
+	if (!box) throw new Error(`no row for ${name}`);
+	const [x, y] = [box.x + 40, box.y + box.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	for (let step = 1; step <= 8; step++) {
+		await page.mouse.move(x + (by * step) / 8, y);
+		await page.clock.runFor(16);
+	}
+	// A pause before letting go: no flick, only the distance counts.
+	await page.clock.runFor(200);
+	await page.mouse.move(x + by, y);
+	await page.mouse.up();
+	await page.clock.runFor(600);
+};
+
+test.describe("swiping a row", () => {
+	test("a swipe to the right uncovers Eliminar, one row at a time, and a scroll closes it", async ({
+		page,
+		server,
+	}) => {
+		await server.write(seed());
+		await page.goto("/despensa");
+		await expect(page.getByRole("listitem").filter({ hasText: "Cebolla" })).toBeVisible();
+		expect(await slid(page, "Cebolla")).toBe(0);
+
+		await swipe(page, "Cebolla", 90);
+		await expect.poll(() => slid(page, "Cebolla")).toBe(112);
+		await shot(page, "pantry-swiped");
+		await expectNoSidewaysScroll(page);
+
+		// A short pull leaves it closed, and the other way there is nothing: it springs back.
+		await swipe(page, "Ajo", 30);
+		await expect.poll(() => slid(page, "Ajo")).toBe(0);
+		// Touching another row closed the first.
+		await expect.poll(() => slid(page, "Cebolla")).toBe(0);
+		await swipe(page, "Ajo", -120);
+		await expect.poll(() => slid(page, "Ajo")).toBe(0);
+
+		await swipe(page, "Ajo", 90);
+		await expect.poll(() => slid(page, "Ajo")).toBe(112);
+		await page.evaluate(() => window.scrollBy(0, 200));
+		await page.clock.runFor(600);
+		await expect.poll(() => slid(page, "Ajo")).toBe(0);
+		// Nothing was removed by any of it.
+		expect((await server.pantry()).items.filter((item) => item.amount.value > 0)).toHaveLength(3);
+	});
+
+	test("Eliminar removes the product, and Deshacer puts it back", async ({ page, server }) => {
+		await server.write(seed());
+		await page.goto("/despensa");
+		await swipe(page, "Cebolla", 90);
+		await page.getByRole("button", { name: "Eliminar Cebolla" }).click();
+		await expect(page.locator("[data-stock]").filter({ hasText: "Cebolla" })).toHaveCount(0);
+		await expect
+			.poll(() => stored(server, "cebolla"))
+			.toEqual([expect.objectContaining({ amount: { value: 0, unit: "g" } })]);
+		await expect(page.getByText("Cebolla, fuera de la despensa").first()).toBeVisible();
+		await page.getByRole("button", { name: "Deshacer" }).click();
+		await expect(
+			page.locator("[data-stock]").filter({ hasText: "Cebolla" }).filter({ hasText: "150 g" }),
+		).toBeVisible();
+		await expect
+			.poll(() => stored(server, "cebolla"))
+			.toEqual([expect.objectContaining({ amount: { value: 150, unit: "g" } })]);
+		await page.reload();
+		await expect(page.locator("[data-stock]").filter({ hasText: "Cebolla" })).toBeVisible();
+	});
+
+	test("a swipe all the way removes it without a second tap", async ({ page, server }) => {
+		await server.write(seed());
+		await page.goto("/despensa");
+		await swipe(page, "Ajo", 260);
+		await expect(page.locator("[data-stock]").filter({ hasText: "Ajo" })).toHaveCount(0);
+		await expect
+			.poll(() => stored(server, "ajo"))
+			.toEqual([expect.objectContaining({ amount: { value: 0, unit: "unit" } })]);
+		await expect(page.locator("[data-stock]")).toHaveCount(2);
+	});
+
+	test("without a gesture, the keyboard reaches Eliminar and it shows itself", async ({
+		page,
+		server,
+	}) => {
+		await server.write(seed());
+		await page.goto("/despensa");
+		await page.getByRole("button", { name: "Más Ajo" }).focus();
+		await page.keyboard.press("Tab");
+		await expect(page.getByRole("button", { name: "Eliminar Ajo" })).toBeFocused();
+		await page.clock.runFor(600);
+		await expect.poll(() => slid(page, "Ajo")).toBe(112);
+		await page.keyboard.press("Enter");
+		await expect(page.locator("[data-stock]").filter({ hasText: "Ajo" })).toHaveCount(0);
+		await expect
+			.poll(() => stored(server, "ajo"))
+			.toEqual([expect.objectContaining({ amount: { value: 0, unit: "unit" } })]);
+	});
+
+	test.describe("with reduced motion", () => {
+		test.use({ reducedMotion: "reduce" });
+		test("the row opens and deletes without sliding animations", async ({ page, server }) => {
+			await server.write(seed());
+			await page.goto("/despensa");
+			await swipe(page, "Cebolla", 90);
+			expect(await slid(page, "Cebolla")).toBe(112);
+			await page.getByRole("button", { name: "Eliminar Cebolla" }).click();
+			await expect(page.locator("[data-stock]").filter({ hasText: "Cebolla" })).toHaveCount(0);
+			await expect
+				.poll(() => stored(server, "cebolla"))
+				.toEqual([expect.objectContaining({ amount: { value: 0, unit: "g" } })]);
+		});
+	});
+});

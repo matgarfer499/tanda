@@ -7,6 +7,7 @@ import type { z } from "zod";
 import { id, isoDate, Week } from "../src/contract/week.ts";
 import { type Pantry, type WriteBacks, WriteBatch } from "../src/contract/write-back.ts";
 import { authorised } from "./auth.ts";
+import { type Api, receiptAliases, receipts } from "./receipts.ts";
 
 /** A week of recipes is around 100 KB; a D1 row holds 2 MB. */
 const MAX_JSON_BYTES = 1_500_000;
@@ -70,7 +71,7 @@ const utc = (at: string) => new Date(at).toISOString();
  */
 const moment = (at: string) => new Date(Math.min(Date.parse(at), Date.now())).toISOString();
 
-type StateRow = [kind: string, scope: string, key: string, at: string, body: string];
+export type StateRow = [kind: string, scope: string, key: string, at: string, body: string];
 
 function stateRows(batch: z.output<typeof WriteBatch>): StateRow[] {
 	const row = <W extends { at: string }>(kind: string, scope: string, key: string, write: W) =>
@@ -216,6 +217,9 @@ async function photos(request: Request, db: D1Database, recipeId?: string) {
 	}
 }
 
+/** What the handlers in other files borrow. */
+const tools: Api = { body, parsed, write, state, moment, json, fail, done };
+
 async function route(request: Request, env: Env): Promise<Response> {
 	const [, api, resource, first, second, ...rest] = new URL(request.url).pathname.split("/");
 	// Before any look at the path: without the token every path answers the same.
@@ -239,6 +243,10 @@ async function route(request: Request, env: Env): Promise<Response> {
 			if (request.method !== "GET") return fail(405, "method not allowed");
 			return json({ items: (await state(env.DB, "")).pantry ?? [] } as Pantry);
 		}
+		case "receipts":
+			return receipts(request, env, tools, first);
+		case "receipt-aliases":
+			return receiptAliases(request, env.DB, tools, first);
 		default:
 			return fail(404, "not found");
 	}
