@@ -6,6 +6,6 @@
 
 ## Risk
 
-<!-- Low, or which paths of .github/risk-paths it touches -->
+<!-- Low, or what could break (auth, data, migrations, CI) -->
 
 ## How to revert
