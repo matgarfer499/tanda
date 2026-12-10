@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectNoSidewaysScroll, test, WEEK_ID, week } from "./fixtures.ts";
+import { expect, expectNoSidewaysScroll, test } from "./fixtures.ts";
 
 /** Set SHOTS=<dir> to keep a screenshot of each state, to look at. */
 const shot = async (page: Page, name: string) => {
@@ -10,10 +10,6 @@ const line = (page: Page, name: string) =>
 	page.getByRole("checkbox", { name: new RegExp(`^${name}`) });
 /** The row a tap lands on: anywhere on it ticks. */
 const row = (page: Page, name: string) => page.locator("li", { has: line(page, name) });
-/** What is at home: what ran out is still stored, with 0. */
-const held = async (server: {
-	pantry: () => Promise<{ items: { food_id: string; amount: { value: number; unit: string } }[] }>;
-}) => (await server.pantry()).items.filter((item) => item.amount.value > 0);
 /** Only this line's tick: one another spec made stays stored, unticked, after the state is cleared. */
 const calabacin = <T extends { item: string }>(ticks: T[]) =>
 	ticks.filter((tick) => tick.item === "super-calabacin");
@@ -92,10 +88,11 @@ test("with everything ticked and hidden the page says so", async ({ page }) => {
 	await shot(page, "shopping-all-ticked");
 });
 
-test("Finalizar compra takes the ticked lines off the list for good and into the pantry", async ({
+test("Finalizar compra takes the ticked lines off the list for good and leaves the pantry as it was", async ({
 	page,
 	server,
 }) => {
+	const pantryBefore = await server.pantry();
 	await expect(page.getByRole("button", { name: /Finalizar compra/ })).toHaveCount(0);
 	await row(page, "Cebolla").click();
 	await row(page, "Zanahoria").click();
@@ -105,92 +102,126 @@ test("Finalizar compra takes the ticked lines off the list for good and into the
 	await shot(page, "shopping-dock");
 	await finish.click();
 
-	await expect(page.getByText("3 productos a la despensa").first()).toBeVisible();
+	await expect(page.getByText("Compra cerrada: 3 productos").first()).toBeVisible();
 	await expect(line(page, "Cebolla")).toHaveCount(0);
 	await expect(line(page, "Huevos")).toHaveCount(0);
 	await left(page, 12, 12);
 	await expect(page.getByRole("button", { name: /Finalizar compra/ })).toHaveCount(0);
 
+	// The purchase is closed: three ticks bought, and nothing written to the pantry.
 	await expect
-		.poll(async () => (await held(server)).map(({ food_id, amount }) => [food_id, amount]).sort())
-		.toEqual([
-			["cebolla", { value: 150, unit: "g" }],
-			["huevo", { value: 1, unit: "unit" }],
-			["zanahoria", { value: 200, unit: "g" }],
-		]);
-	const items = await held(server);
-	expect(items.find((item) => item.food_id === "cebolla")).toMatchObject({
-		name: "Cebolla",
-		section: "Fruta y verdura",
-	});
-	expect((await server.writeBacks()).ticks.filter((tick) => tick.bought)).toHaveLength(3);
+		.poll(async () => (await server.writeBacks()).ticks.filter((tick) => tick.bought))
+		.toHaveLength(3);
+	expect((await server.writeBacks()).ticks.filter((tick) => tick.bought)).toEqual(
+		expect.arrayContaining([
+			expect.objectContaining({ item: "super-cebolla", checked: true, bought: true }),
+		]),
+	);
+	expect(await server.pantry()).toEqual(pantryBefore);
 
-	// For good: a reload does not bring them back.
+	// For good: a reload does not bring them back, and the pantry is still as it was.
 	await page.reload();
 	await left(page, 12, 12);
 	await expect(line(page, "Cebolla")).toHaveCount(0);
+	expect(await server.pantry()).toEqual(pantryBefore);
 });
 
-test("pressing Finalizar compra twice quickly takes the lines home once", async ({
-	page,
-	server,
-}) => {
+test("pressing Finalizar compra twice quickly closes the lines once", async ({ page, server }) => {
+	const pantryBefore = await server.pantry();
 	await row(page, "Cebolla").click();
 	await page.getByRole("button", { name: "Finalizar compra (1)" }).dblclick({ delay: 0 });
 	await expect(line(page, "Cebolla")).toHaveCount(0);
 	await expect
-		.poll(async () => (await held(server)).find((item) => item.food_id === "cebolla"))
-		.toMatchObject({ amount: { value: 150, unit: "g" } });
+		.poll(async () => (await server.writeBacks()).ticks.filter((tick) => tick.bought))
+		.toEqual([expect.objectContaining({ item: "super-cebolla", bought: true })]);
 	await page.waitForTimeout(1500);
-	expect((await held(server)).find((item) => item.food_id === "cebolla")).toMatchObject({
-		amount: { value: 150, unit: "g" },
-	});
+	expect((await server.writeBacks()).ticks.filter((tick) => tick.bought)).toHaveLength(1);
+	expect(await server.pantry()).toEqual(pantryBefore);
 	// The toast of the one purchase, not two.
-	await expect(page.getByText("1 producto a la despensa")).not.toHaveCount(0);
+	await expect(page.getByText("Compra cerrada: 1 producto")).not.toHaveCount(0);
 });
 
-test("a second purchase of the same food adds up in the pantry", async ({ page, server }) => {
-	// Two lines buy onions: 150 g now, 100 g from a line the coach added.
-	await server.publish({
-		...week,
-		shopping: [
-			...week.shopping,
-			{
-				id: "super-cebolla-extra",
-				chain: "Supermercado",
-				section: "Fruta y verdura",
-				line: "Cebolla morada",
-				food_id: "cebolla",
-				amount: { value: 100, unit: "g" },
-				recipes: [],
+test("the button's words come in once and a tick only rolls the count", async ({ page }) => {
+	// Every start of the kit's letter effect from here on.
+	await page.evaluate(() => {
+		const seen = { letters: 0 };
+		Object.assign(window, { seen });
+		document.addEventListener(
+			"animationstart",
+			(event) => {
+				if (event.animationName.includes("glass-letter")) seen.letters++;
 			},
-		],
+			true,
+		);
 	});
-	await page.reload();
-	await row(page, "Cebolla,").click();
-	await page.getByRole("button", { name: "Finalizar compra (1)" }).click();
-	await expect(page.getByText("1 producto a la despensa").first()).toBeVisible();
-	await expect
-		.poll(async () => (await held(server)).find((item) => item.food_id === "cebolla"))
-		.toMatchObject({ amount: { value: 150, unit: "g" } });
+	const seen = () => page.evaluate(() => (window as unknown as { seen: { letters: number } }).seen);
 
-	await row(page, "Cebolla morada").click();
-	await page.getByRole("button", { name: "Finalizar compra (1)" }).click();
-	await expect
-		.poll(async () => (await held(server)).filter((item) => item.food_id === "cebolla"))
-		.toEqual([expect.objectContaining({ amount: { value: 250, unit: "g" } })]);
-	expect(WEEK_ID).toBeTruthy();
+	await row(page, "Cebolla").click();
+	const finish = page.getByRole("button", { name: /Finalizar compra/ });
+	await expect(finish).toBeVisible();
+	// It appears with the full-label effect: every letter of "Finalizar compra" plays.
+	await expect.poll(async () => (await seen()).letters).toBeGreaterThanOrEqual(16);
+	await page.waitForTimeout(1000);
+
+	// Tag the first letter, then tick two more: the words stay still, only the count changes.
+	await finish
+		.locator("[data-glass-letter]")
+		.first()
+		.evaluate((node) => {
+			node.setAttribute("data-probe", "same-node");
+		});
+	const before = await seen();
+	await row(page, "Zanahoria").click();
+	await expect(page.getByRole("button", { name: "Finalizar compra (2)" })).toBeVisible();
+	await row(page, "Huevos").click();
+	await expect(page.getByRole("button", { name: "Finalizar compra (3)" })).toBeVisible();
+	await page.waitForTimeout(800);
+	expect((await seen()).letters).toBe(before.letters);
+	await expect(finish.locator('[data-probe="same-node"]')).toHaveCount(1);
+	await expect(finish.locator("[data-glass-letter]")).toHaveCount(16);
+	await shot(page, "shopping-dock-3");
+
+	// Untick back to none: the button leaves; one tick again brings the words back in.
+	for (const name of ["Cebolla", "Zanahoria", "Huevos"]) await row(page, name).click();
+	await expect(page.getByRole("button", { name: /Finalizar compra/ })).toHaveCount(0);
+	await row(page, "Cebolla").click();
+	await expect(page.getByRole("button", { name: "Finalizar compra (1)" })).toBeVisible();
+	await expect.poll(async () => (await seen()).letters).toBeGreaterThan(before.letters);
 });
 
-test("buying everything ends the list and points to the pantry", async ({ page }) => {
+test("ticking and unticking quickly while the dock comes and goes ends in the last state", async ({
+	page,
+}) => {
+	// Five taps in a row, faster than the dock's spring: it turns round, it is never stuck.
+	for (let tap = 0; tap < 5; tap++) await row(page, "Cebolla").click({ delay: 0 });
+	await expect(line(page, "Cebolla")).toBeChecked();
+	await expect(page.getByRole("button", { name: "Finalizar compra (1)" })).toBeVisible();
+	await left(page, 14);
+	// Six taps: unticked, and the dock leaves for good.
+	await row(page, "Cebolla").click({ delay: 0 });
+	await expect(line(page, "Cebolla")).not.toBeChecked();
+	await expect(page.getByRole("button", { name: /Finalizar compra/ })).toHaveCount(0);
+	await left(page, 15);
+});
+
+test("buying everything ends the list and does not point to the pantry", async ({
+	page,
+	server,
+}) => {
+	const pantryBefore = await server.pantry();
 	for (const box of await page.getByRole("checkbox").all()) await box.click();
 	await page.getByRole("button", { name: "Finalizar compra (15)" }).click();
 	await expect(page.getByRole("heading", { name: "Compra terminada", level: 2 })).toBeVisible();
-	await expect(page.getByRole("checkbox")).toHaveCount(0);
+	await expect(page.getByRole("checkbox")).toHaveCount(0, { timeout: 15_000 });
+	await expect(page.getByText("Todo lo de la lista está comprado.")).toBeVisible();
+	await expect(page.getByRole("main").getByText(/despensa/i)).toHaveCount(0);
+	await expect(page.getByRole("link", { name: "Ver la despensa" })).toHaveCount(0);
 	await expectNoSidewaysScroll(page);
 	await shot(page, "shopping-done");
-	await page.getByRole("link", { name: "Ver la despensa" }).click();
-	await expect(page.getByRole("heading", { name: "Despensa", level: 1 })).toBeVisible();
+	await expect
+		.poll(async () => (await server.writeBacks()).ticks.filter((tick) => tick.bought))
+		.toHaveLength(15);
+	expect(await server.pantry()).toEqual(pantryBefore);
 });
 
 test.describe("dark", () => {

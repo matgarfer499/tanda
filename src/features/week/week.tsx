@@ -3,19 +3,10 @@ import { type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from "
 import { SwapSheet } from "@/features/swap/swap-sheet";
 import { useTanda } from "@/shared/data/week";
 import { GlassCard, GlassTabs } from "@/shared/liquid-glass";
-import { Ambient } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
 import { DayTotals } from "./day-totals";
 import { MealRow } from "./meal-row";
-import {
-	dayName,
-	dayNumber,
-	describeMeal,
-	mealToCook,
-	originOf,
-	routineMeals,
-	weekRange,
-} from "./meals";
+import { dayName, dayNumber, describeMeal, originOf, routineMeals, weekRange } from "./meals";
 
 type View = "current" | "next";
 const DELAYS = [0.04, 0.09, 0.13, 0.16, 0.18, 0.2];
@@ -70,18 +61,8 @@ function WeekBody({ weekId, tabs }: { weekId: string | undefined; tabs: ReactNod
 		return meal ? [`${name} toda la semana: ${describeMeal(meal, week.recipes).title}.`] : [];
 	});
 
-	// The backdrop is tonight's dish; failing that, the first dish of the week.
-	const lines = days.flatMap((day) => day.meals.map((meal) => describeMeal(meal, week.recipes)));
-	const backdrop =
-		mealToCook(
-			days
-				.find((day) => day.date === today)
-				?.meals.map((meal) => describeMeal(meal, week.recipes)) ?? [],
-		) ?? lines.find((line) => line.recipeId);
-
 	return (
 		<>
-			<Ambient recipeId={backdrop?.recipeId ?? ""} recipe={backdrop?.recipe} />
 			<header>
 				<p className="font-semibold text-ink2">{weekRange(week.days)}</p>
 				<h1 className="font-bold text-[2rem] leading-tight tracking-tight">Semana</h1>
