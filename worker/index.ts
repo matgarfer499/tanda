@@ -10,8 +10,11 @@ import { authorised } from "./auth.ts";
 
 /** A week of recipes is around 100 KB; a D1 row holds 2 MB. */
 const MAX_JSON_BYTES = 1_500_000;
-/** The phone resizes to about 1600 px, some 300 KB. Under D1's 2 MB per value. */
-const MAX_PHOTO_BYTES = 1_000_000;
+/**
+ * The phone resizes to 1280 px, some 200 KB. D1 would hold 2 MB, but it hands a BLOB back as an
+ * array of numbers, and turning a large one into bytes costs CPU time the free plan does not give.
+ */
+const MAX_PHOTO_BYTES = 500_000;
 /** D1 takes 100 bound parameters per statement, and a state row is 5. */
 const ROWS_PER_STATEMENT = 20;
 
@@ -61,12 +64,23 @@ function param<T extends z.ZodType>(schema: T, value: string | undefined): z.out
 
 /** Offsets differ between writers; one form makes text order the time order. */
 const utc = (at: string) => new Date(at).toISOString();
+/**
+ * When a write happened. Never later than now: a phone with its clock ahead would otherwise
+ * own the key until real time caught up, and every later write would be dropped in silence.
+ */
+const moment = (at: string) => new Date(Math.min(Date.parse(at), Date.now())).toISOString();
 
 type StateRow = [kind: string, scope: string, key: string, at: string, body: string];
 
 function stateRows(batch: z.output<typeof WriteBatch>): StateRow[] {
 	const row = <W extends { at: string }>(kind: string, scope: string, key: string, write: W) =>
-		[kind, scope, key, utc(write.at), JSON.stringify({ ...write, at: utc(write.at) })] as StateRow;
+		[
+			kind,
+			scope,
+			key,
+			moment(write.at),
+			JSON.stringify({ ...write, at: moment(write.at) }),
+		] as StateRow;
 	return [
 		...batch.ticks.map((w) => row("tick", w.week_id, w.item, w)),
 		...batch.cooked.map((w) => row("cooked", w.week_id, `${w.meal}/${w.recipe}`, w)),
@@ -180,7 +194,7 @@ async function photos(request: Request, db: D1Database, recipeId?: string) {
 			const row = await db
 				.prepare("SELECT jpeg FROM photos WHERE recipe = ?")
 				.bind(recipe)
-				.first<{ jpeg: ArrayBuffer }>();
+				.first<{ jpeg: number[] }>();
 			if (!row) return fail(404, "not found");
 			return new Response(new Uint8Array(row.jpeg), {
 				headers: { ...headers, "content-type": "image/jpeg" },
@@ -196,10 +210,11 @@ async function photos(request: Request, db: D1Database, recipeId?: string) {
 
 async function route(request: Request, env: Env): Promise<Response> {
 	const [, api, resource, first, second, ...rest] = new URL(request.url).pathname.split("/");
-	if (api !== "api" || rest.length) return fail(404, "not found");
+	// Before any look at the path: without the token every path answers the same.
 	if (!(await authorised(request, env.API_TOKEN))) {
 		return fail(401, "unauthorised");
 	}
+	if (api !== "api" || rest.length) return fail(404, "not found");
 	switch (resource) {
 		case "weeks":
 			return weeks(request, env.DB, first, second);

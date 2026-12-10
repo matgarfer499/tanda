@@ -58,6 +58,7 @@ describe("the bearer token", () => {
 		["GET", "/api/photos/pollo-al-limon"],
 		["DELETE", "/api/photos/pollo-al-limon"],
 		["GET", "/api/nothing"],
+		["GET", "/api/weeks/2026-01-05/write-backs/more"],
 	])("%s %s answers 401 without it and with a wrong one", async (method, path) => {
 		expect((await api(path, { method }, null)).status).toBe(401);
 		expect((await api(path, { method }, "test-tokem")).status).toBe(401);
@@ -155,6 +156,13 @@ describe("writes", () => {
 		expect(await writeBacks()).toMatchObject({ ticks: [{ checked: true }] });
 	});
 
+	it("does not let a phone with its clock ahead own a line", async () => {
+		await send("POST", "/api/writes", { ticks: [tick(true, "2099-01-01T00:00:00Z")] });
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		await send("POST", "/api/writes", { ticks: [tick(false, new Date().toISOString())] });
+		expect(await writeBacks()).toMatchObject({ ticks: [{ checked: false }] });
+	});
+
 	it("takes more writes than one statement holds", async () => {
 		const ticks = Array.from({ length: 45 }, (_, n) => ({
 			...tick(true, "2026-01-05T10:00:00Z"),
@@ -222,7 +230,7 @@ describe("photos", () => {
 			headers: { "content-type": "image/jpeg" },
 		});
 		expect(lying.status).toBe(415);
-		const huge = new Uint8Array(1_000_001);
+		const huge = new Uint8Array(500_001);
 		huge.set(jpeg);
 		expect((await put(huge)).status).toBe(413);
 		expect((await api("/api/photos/Not_An_Id", { method: "PUT", body: jpeg })).status).toBe(404);
