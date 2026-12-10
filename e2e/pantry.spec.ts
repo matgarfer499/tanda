@@ -164,6 +164,8 @@ test("a product nobody knows is added under an id made from its name", async ({ 
 });
 
 test("the card counts down as the missing ingredients are added", async ({ page }) => {
+	// Seven products typed in, one by one, on software WebGL.
+	test.slow();
 	await page.goto("/despensa");
 	await missing(page, 7);
 	await add(page, "Lentejas pardinas", "320");

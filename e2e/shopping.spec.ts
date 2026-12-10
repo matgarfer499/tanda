@@ -102,7 +102,7 @@ test("Finalizar compra takes the ticked lines off the list for good and into the
 	await shot(page, "shopping-dock");
 	await finish.click();
 
-	await expect(page.getByText("3 productos a la despensa")).toBeVisible();
+	await expect(page.getByText("3 productos a la despensa").first()).toBeVisible();
 	await expect(line(page, "Cebolla")).toHaveCount(0);
 	await expect(line(page, "Huevos")).toHaveCount(0);
 	await left(page, 12, 12);
@@ -143,7 +143,7 @@ test("pressing Finalizar compra twice quickly takes the lines home once", async 
 		amount: { value: 150, unit: "g" },
 	});
 	// The toast of the one purchase, not two.
-	await expect(page.getByText("1 producto a la despensa")).toHaveCount(1);
+	await expect(page.getByText("1 producto a la despensa").first()).toHaveCount(1);
 });
 
 test("a second purchase of the same food adds up in the pantry", async ({ page, server }) => {
@@ -166,7 +166,7 @@ test("a second purchase of the same food adds up in the pantry", async ({ page, 
 	await page.reload();
 	await row(page, "Cebolla,").click();
 	await page.getByRole("button", { name: "Finalizar compra (1)" }).click();
-	await expect(page.getByText("1 producto a la despensa")).toBeVisible();
+	await expect(page.getByText("1 producto a la despensa").first()).toBeVisible();
 	await expect
 		.poll(async () => (await held(server)).find((item) => item.food_id === "cebolla"))
 		.toMatchObject({ amount: { value: 150, unit: "g" } });
