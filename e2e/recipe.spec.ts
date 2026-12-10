@@ -657,6 +657,8 @@ test("opening and closing a section quickly, over and over, ends where the last 
 	await page.goto(`/receta/${LENTEJAS}`);
 	const pasos = page.getByRole("button", { name: "Pasos" });
 	await expect(pasos).toBeVisible();
+	// Clear of the floating "Cocinar": with other fonts the header can come to rest under it.
+	await pasos.evaluate((element) => element.scrollIntoView({ block: "center" }));
 	await watchFold(page, "Pasos");
 	for (let n = 0; n < 7; n++) {
 		await pasos.click();
