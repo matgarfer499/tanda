@@ -99,7 +99,7 @@ function tag(meal) {
 const servingsOf = (id) => state.servings[id] ?? recipe(id).yields;
 /** An amount that follows the servings selector: every option is in the markup, none computed. */
 const amount = (item, id) =>
-	`<b data-amounts="${esc(item.amounts.join("|"))}">${item.amounts[servingsOf(id) - 1] || "al gusto"}</b>`;
+	`<b data-amounts="${esc(item.amounts.join("|"))}">${esc(item.amounts[servingsOf(id) - 1] || "al gusto")}</b>`;
 const plural = (n, one, many) => `${n}\u00a0${n === 1 ? one : many}`;
 
 // ── What the food is in, drawn: pot, pan, oven, air fryer or a bowl, with fire and steam. ──
@@ -130,7 +130,7 @@ const UTENSIL = [
 ];
 /** A utensil chip, with the vessel's drawing when the name says which one it is. */
 function utensil(name) {
-	const kind = UTENSIL.find(([word]) => name.toLowerCase().includes(word))?.[1];
+	const kind = UTENSIL.find(([word]) => new RegExp(`(?<!\\p{L})${word}`, "iu").test(name))?.[1];
 	return `<li>${kind ? `<svg class="ic" viewBox="0 18 96 54" width="34" height="20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VESSEL[kind].replace(STEAM, "").replace(FIRE, "")}</svg>` : ICON.box}${esc(name)}</li>`;
 }
 
@@ -186,16 +186,17 @@ function compra() {
 		return `${top}</header><div class="empty">${ICON.check}<b>Compra terminada</b><p>Todo lo que compraste está en la despensa.</p><button class="btn quiet" data-tab="despensa">${ICON.despensa}Ver la despensa</button></div>`;
 	return `${top}
 <div class="progress" role="img" aria-label="${done} de ${all.length} en el carro"><i style="transform:scaleX(${done / all.length})"></i></div>
-<div class="count-row"><p class="count"><b>${done}</b> de ${all.length} en el carro</p><button class="chip" data-hide aria-pressed="${state.hideTicked}">Ocultar lo tachado</button></div></header>
+<p class="count"><b>${done}</b> de ${all.length} en el carro</p>
+<button class="toggle" data-hide role="switch" aria-checked="${state.hideTicked}"><span>Ocultar lo tachado</span><i></i></button></header>
 <div class="aisles${state.hideTicked ? " hide-ticked" : ""}">${sections
 		.map(
 			(
 				section,
 			) => `<section class="aisle"><h2>${esc(section.section)}<span>${section.items.filter((i) => !state.ticked.has(i.id)).length || "Hecho"}</span></h2>
-<div class="rows">${section.items.map((item) => `<button class="pick${state.ticked.has(item.id) ? " on" : ""}" data-tick="${item.id}" aria-pressed="${state.ticked.has(item.id)}"><span class="box">${ICON.check}</span><span class="pick-name">${esc(item.line)}</span><span class="pick-qty">${item.amount}</span></button>`).join("")}</div></section>`,
+<div class="rows">${section.items.map((item) => `<button class="pick${state.ticked.has(item.id) ? " on" : ""}" data-tick="${item.id}" aria-pressed="${state.ticked.has(item.id)}"><span class="box">${ICON.check}</span><span class="pick-name">${esc(item.line)}</span><span class="pick-qty">${esc(item.amount)}</span></button>`).join("")}</div></section>`,
 		)
 		.join("")}</div>
-<div class="finish"${done ? "" : " hidden"}><button class="btn primary" data-finish>${ICON.despensa}<span>${finishLabel(done)}</span></button></div>`;
+<div class="dock finish"${done ? "" : " hidden"}><button class="btn primary" data-finish>${ICON.despensa}<span>${finishLabel(done)}</span></button></div>`;
 }
 const finishLabel = (n) => `Finalizar compra (${n})`;
 /** Takes home what is ticked: off the list and into the pantry. */
@@ -203,14 +204,12 @@ function finishShopping() {
 	const taken = DATA.shopping.sections.flatMap((s) =>
 		s.items
 			.filter((i) => state.ticked.has(i.id) && !state.bought.has(i.id))
-			.map((i) => ({ id: i.id, name: i.line, amount: i.amount, section: s.section })),
+			.map((i) => ({ name: i.line, value: i.value, unit: i.unit, section: s.section })),
 	);
 	for (const item of taken) {
 		state.bought.add(item.id);
 		state.ticked.delete(item.id);
-		// A product already at home takes the new amount: the prototype adds no quantities up.
-		state.pantry = state.pantry.filter((p) => differs(p.name, item.name));
-		state.pantry.push(item);
+		stock(item);
 	}
 	render();
 	toast(`${plural(taken.length, "producto", "productos")} a la despensa`);
@@ -225,7 +224,31 @@ const norm = (name) =>
 		.replace(/\s*\(.*\)/, "")
 		.replace(/s$/, "");
 const differs = (a, b) => norm(a) !== norm(b);
+/** Adds to the pantry: on top of what is there when name and unit match, as a new line if not. */
+function stock(item) {
+	const there = state.pantry.find((p) => !differs(p.name, item.name) && p.unit === item.unit);
+	if (there) there.value += item.value;
+	else state.pantry.push(item);
+}
+// shortcut: three units and one rule each, enough for a mock-up; the app formats with
+// src/shared/amounts.ts.
+const STEP = { g: 50, ml: 50, ud: 1 };
+function quantity(p) {
+	if (!p.value) return "";
+	if (p.unit === "ud") return String(p.value);
+	const big = p.value >= 1000;
+	return `${String(big ? p.value / 1000 : p.value).replace(".", ",")}\u00a0${big ? (p.unit === "g" ? "kg" : "l") : p.unit}`;
+}
 const has = (food) => state.pantry.some((p) => !differs(p.name, food));
+/** Every product the app has seen: the pantry, the shopping list and the week's ingredients. */
+const known = () =>
+	[
+		...new Set([
+			...state.pantry.map((p) => p.name),
+			...DATA.shopping.sections.flatMap((s) => s.items.map((i) => i.line)),
+			...Object.values(DATA.recipes).flatMap((r) => r.ingredients.map((i) => i.food)),
+		]),
+	].sort((a, b) => a.localeCompare(b, "es"));
 function despensa() {
 	const cook = state.days[todayIndex].meals.find((meal) => meal.kind === "cook");
 	const r = cook && recipe(cook.recipe);
@@ -245,13 +268,16 @@ ${groups
 			`<section class="aisle"><h2>${esc(group)}<span>${state.pantry.filter((p) => p.section === group).length}</span></h2><div class="rows">${state.pantry
 				.map((p, index) =>
 					p.section === group
-						? `<div class="stock"><span class="pick-name">${esc(p.name)}</span><span class="pick-qty">${p.amount}</span><button class="btn quiet icon small" data-gone="${index}" aria-label="Se acabó: ${esc(p.name)}">${ICON.minus}</button></div>`
+						? `<div class="stock"><span class="pick-name">${esc(p.name)}</span><span class="pick-qty">${esc(quantity(p))}</span><button class="btn quiet icon small" data-less="${index}" aria-label="${p.value > (STEP[p.unit] ?? 0) ? `Menos ${esc(p.name)}` : `Se acabó: ${esc(p.name)}`}">${ICON.minus}</button>${p.value ? `<button class="btn quiet icon small" data-more="${index}" aria-label="Más ${esc(p.name)}">${ICON.plus}</button>` : ""}</div>`
 						: "",
 				)
 				.join("")}</div></section>`,
 	)
 	.join("")}
-<form class="add" data-add><input name="name" aria-label="Añadir un producto a la despensa" placeholder="Añadir un producto" autocomplete="off" enterkeyhint="done"><button class="btn quiet icon" aria-label="Añadir">${ICON.plus}</button></form>
+<form class="add" data-add><input name="name" list="known" required aria-label="Producto" placeholder="Añadir un producto" autocomplete="off"><datalist id="known">${known()
+		.map((name) => `<option value="${esc(name)}">`)
+		.join("")}</datalist>
+<input name="value" type="number" inputmode="decimal" min="0" step="any" aria-label="Cantidad" placeholder="Cantidad"><select name="unit" aria-label="Unidad"><option value="g">g</option><option value="ml">ml</option><option value="ud">uds</option></select><button class="btn primary icon" aria-label="Añadir a la despensa">${ICON.plus}</button></form>
 <p class="foot">El coach ve esta lista al preparar la semana y puede proponerte recetas con lo que tienes.</p>`;
 }
 const SCREENS = { hoy, semana, compra, despensa };
@@ -324,10 +350,11 @@ ${s.tip ? `<p class="note tip">${ICON.bulb}<span>${esc(s.tip)}</span></p>` : ""}
 	show("cook");
 	const pages = $("#cook .pages");
 	pages.scrollTo({ left: at * pages.clientWidth, behavior: "instant" });
-	// A touch takes over from a button's scroll, which may then never reach its target.
-	pages.addEventListener("pointerdown", () => {
-		if (cooking) cooking.target = undefined;
-	});
+	// A touch or the wheel takes over from a button's scroll, which may then never reach its target.
+	for (const type of ["pointerdown", "wheel"])
+		pages.addEventListener(type, () => {
+			if (cooking) cooking.target = undefined;
+		});
 	pages.addEventListener("scroll", () => {
 		// The scroll can outlive cook mode: closed while a button's scroll is in flight.
 		if (!cooking) return;
@@ -470,12 +497,19 @@ document.addEventListener("click", (event) => {
 		);
 	else if ("hide" in d) {
 		state.hideTicked = !state.hideTicked;
-		el.setAttribute("aria-pressed", String(state.hideTicked));
+		el.setAttribute("aria-checked", String(state.hideTicked));
 		$(".aisles").classList.toggle("hide-ticked", state.hideTicked);
 	} else if ("finish" in d) finishShopping();
-	else if (d.gone) {
-		state.pantry.splice(Number(d.gone), 1);
+	else if (d.less || d.more) {
+		const index = Number(d.less ?? d.more);
+		const p = state.pantry[index];
+		const step = STEP[p.unit] ?? 0;
+		p.value += d.more ? step : -step;
+		// Counting down to nothing, or a product kept without an amount: it is gone.
+		if (p.value <= 0) state.pantry.splice(index, 1);
+		const top = $("#screen").scrollTop;
 		render();
+		$("#screen").scrollTop = top;
 	} else if (d.cook) openCook(d.cook, Number(d.step ?? 0));
 	else if (d.open) openRecipe(d.open);
 	else if (d.close) hide(d.close);
@@ -528,10 +562,13 @@ document.addEventListener("click", (event) => {
 $("#scrim").addEventListener("click", () => hide("sheet"));
 document.addEventListener("submit", (event) => {
 	event.preventDefault();
-	const name = new FormData(event.target).get("name").trim();
+	const form = new FormData(event.target);
+	const name = form.get("name").trim();
 	if (!name) return;
-	state.pantry.push({ name, amount: "", section: "Añadido a mano" });
+	const value = Number(form.get("value")) || 0;
+	stock({ name, value, unit: value ? form.get("unit") : "", section: "Añadido a mano" });
 	render();
+	toast(`${name}, en la despensa`);
 });
 // "Cristal" needs colour behind its glass: tonight's dish, far out of focus.
 const tonight = state.days[todayIndex].meals.find((meal) => meal.kind === "cook");

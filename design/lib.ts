@@ -148,14 +148,16 @@ type Measured = Recipe["methods"][number]["ingredients"][number];
  */
 function amounts(ingredient: Measured, fraction: number, yields: number): string[] {
 	if (!ingredient.amount && !ingredient.household) return [];
-	return Array.from({ length: MAX_SERVINGS }, (_, index) => {
+	// A recipe that yields more than the selector offers still prints its own amounts.
+	return Array.from({ length: Math.max(MAX_SERVINGS, yields) }, (_, index) => {
 		const servings = index + 1;
 		if (ingredient.amount)
 			return formatAmount(scaleAmount(ingredient.amount, fraction, servings, yields));
 		const household = ingredient.household;
 		if (!household) return "";
 		// Spoons and leaves go by quarters: "0,5 hojas" reads, "0,4375" does not.
-		const value = Math.round(((household.value * fraction * servings) / yields) * 4) / 4;
+		const quarters = Math.round(((household.value * fraction * servings) / yields) * 4);
+		const value = Math.max(1, quarters) / 4;
 		return `${thousands.format(value)}\u00a0${household.unit}`;
 	});
 }
@@ -172,7 +174,9 @@ function vessel(method: Recipe["methods"][number], step: Step) {
 	if (appliance === "oven") return { kind: "oven", label: "Horno" };
 	if (appliance === "air-fryer") return { kind: "fryer", label: "Freidora de aire" };
 	if (appliance === "none") return { kind: "bowl", label: "Sin fuego" };
-	const named = (text: string) => VESSELS.find(([word]) => text.toLowerCase().includes(word));
+	// From the start of a word: "cebolla" is not an "olla".
+	const named = (text: string) =>
+		VESSELS.find(([word]) => new RegExp(`(?<!\\p{L})${word}`, "iu").test(text));
 	const found = named(step.text) ?? named(method.equipment.join(" "));
 	return found ? { kind: found[1], label: found[2] } : { kind: "pan", label: "Sartén" };
 }
@@ -256,16 +260,18 @@ export function model(photos: Record<string, { file: string; credit: string }>) 
 			}),
 		),
 		// The contract has no pantry yet: these staples are the prototype's own, to show the screen.
-		pantry: [
-			["Aceite de oliva", "500\u00a0ml"],
-			["Sal", ""],
-			["Ajo", "1 cabeza"],
-			["Arroz redondo", "1\u00a0kg"],
-			["Pimentón dulce", "1 bote"],
-			["Laurel", ""],
-			["Vinagre de Jerez", "250\u00a0ml"],
-			["Huevos", "4"],
-		].map(([name, amount]) => ({ name, amount, section: "Básicos" })),
+		pantry: (
+			[
+				["Aceite de oliva", 500, "ml"],
+				["Sal", 0, ""],
+				["Ajo", 6, "ud"],
+				["Arroz redondo", 1000, "g"],
+				["Pimentón dulce", 1, "ud"],
+				["Laurel", 0, ""],
+				["Vinagre de Jerez", 250, "ml"],
+				["Huevos", 4, "ud"],
+			] as const
+		).map(([name, value, unit]) => ({ name, value, unit, section: "Básicos" })),
 		shopping: {
 			chain: week.shopping[0]?.chain ?? "",
 			sections: [...new Set(week.shopping.map((item) => item.section))].map((section) => ({
@@ -276,6 +282,9 @@ export function model(photos: Record<string, { file: string; credit: string }>) 
 						id: item.id,
 						line: item.line,
 						amount: item.amount ? formatAmount(item.amount) : "",
+						// The pantry keeps numbers, to add up and count down.
+						value: item.amount?.value ?? 0,
+						unit: item.amount ? (item.amount.unit === "unit" ? "ud" : item.amount.unit) : "",
 						checked: TICKED.has(item.id),
 					})),
 			})),
