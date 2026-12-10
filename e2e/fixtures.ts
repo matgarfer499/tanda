@@ -6,7 +6,7 @@
  * database, and a real phone never shows it (the app only looks at this week and the next).
  */
 import { type APIRequestContext, test as base, expect } from "@playwright/test";
-import { LOCAL_TOKEN } from "../playwright.config.ts";
+import { LOCAL_TOKEN, port } from "../playwright.config.ts";
 import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
 import type { WeekInput } from "../src/contract/week.ts";
 import type { Pantry, WriteBacks, WriteBatchInput } from "../src/contract/write-back.ts";
@@ -89,6 +89,12 @@ async function clear(request: APIRequestContext) {
 }
 
 export const test = base.extend<{ server: ReturnType<typeof api> }>({
+	// Each Playwright worker has a local Worker and a database to itself; a deployed app is one.
+	baseURL: async ({ baseURL }, use, testInfo) => {
+		await use(
+			process.env.E2E_BASE_URL ? baseURL : `http://localhost:${port + testInfo.parallelIndex}`,
+		);
+	},
 	server: async ({ request }, use) => {
 		await use(api(request));
 	},

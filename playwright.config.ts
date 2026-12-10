@@ -1,6 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
-const port = Number(process.env.E2E_PORT) || 4173;
+/** The first local Worker's port: Playwright worker n talks to the Worker on `port + n`. */
+export const port = Number(process.env.E2E_PORT) || 4173;
+/**
+ * How many tests run at once, each against a Worker and a database of its own. A deployed app
+ * is one database, so there they go one at a time.
+ */
+const workers = process.env.E2E_BASE_URL ? 1 : Number(process.env.E2E_WORKERS) || 4;
+/** Says the build of this run is ready: the other Workers wait for it before they start. */
+const built = `.wrangler/e2e-built-${Date.now()}`;
 /** The token of the local Worker; a deployed one takes its own from E2E_TOKEN. */
 export const LOCAL_TOKEN = "e2e-token";
 /**
@@ -13,8 +21,10 @@ const TEST_VAPID_PUBLIC_KEY =
 export default defineConfig({
 	testDir: "e2e",
 	forbidOnly: Boolean(process.env.CI),
-	// One at a time: the tests share one database and each starts by clearing its state.
-	workers: 1,
+	// Each test starts by clearing its state, so any of them can run beside any other as long
+	// as each Playwright worker has a database of its own (e2e/fixtures.ts picks its Worker).
+	workers,
+	fullyParallel: true,
 	// "The later write wins" reads the machine's clock, and WSL2 steps it back now and then: one
 	// retry keeps a clock jump from failing the run. A real failure fails twice.
 	retries: 1,
@@ -46,18 +56,21 @@ export default defineConfig({
 	...(process.env.E2E_BASE_URL
 		? {}
 		: {
-				webServer: {
-					// The real Worker over a local D1, started empty: the app and the API as deployed.
+				// The real Worker over a local D1, started empty: the app and the API as deployed.
+				// The first one builds the app; the others wait for that build.
+				webServer: Array.from({ length: workers }, (_, n) => ({
 					command: [
-						"pnpm build",
-						"rm -rf .wrangler/e2e",
-						"wrangler d1 migrations apply tanda --local --persist-to .wrangler/e2e",
-						`wrangler dev --local --var RECEIPT_READER:sample --port ${port} --inspector-port ${port + 1000} --persist-to .wrangler/e2e --var API_TOKEN:${LOCAL_TOKEN} --var VAPID_PUBLIC_KEY:${TEST_VAPID_PUBLIC_KEY} --show-interactive-dev-session=false`,
+						n === 0
+							? `pnpm build && mkdir -p .wrangler && touch ${built}`
+							: `until [ -f ${built} ]; do sleep 0.2; done`,
+						`rm -rf .wrangler/e2e-${n}`,
+						`wrangler d1 migrations apply tanda --local --persist-to .wrangler/e2e-${n}`,
+						`wrangler dev --local --var RECEIPT_READER:sample --port ${port + n} --inspector-port ${port + 1000 + n} --persist-to .wrangler/e2e-${n} --var API_TOKEN:${LOCAL_TOKEN} --var VAPID_PUBLIC_KEY:${TEST_VAPID_PUBLIC_KEY} --show-interactive-dev-session=false`,
 					].join(" && "),
-					port,
+					port: port + n,
 					// Never reuse: a server left running would serve an old build and pass.
 					reuseExistingServer: false,
-					timeout: 120_000,
-				},
+					timeout: 180_000,
+				})),
 			}),
 });
