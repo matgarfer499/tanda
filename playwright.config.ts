@@ -37,7 +37,9 @@ export default defineConfig({
 		baseURL: process.env.E2E_BASE_URL || `http://localhost:${port}`,
 		// The phone this app is built for, in points.
 		viewport: { width: 393, height: 852 },
-		deviceScaleFactor: 3,
+		// The phone has three pixels per point; CI draws one, which software WebGL does nine times
+		// faster. Layout, the thing the tests assert on, is in points either way.
+		deviceScaleFactor: process.env.CI ? 1 : 3,
 		isMobile: true,
 		hasTouch: true,
 		locale: "es-ES",
