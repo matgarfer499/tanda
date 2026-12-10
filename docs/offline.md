@@ -20,7 +20,7 @@ fails. A refusal from the server (401, 404) is shown as it is, never replaced by
 
 Every write goes to the queue first and the screen shows it at once. The queue is sent as one
 batch when the write is made, when the app comes back to the front and when the connection
-returns. Writes made while a batch travels wait for the next one.
+returns. Writes made while a batch travels go in the next batch, sent as soon as the first one lands.
 
 | The server says                                                   | The queue                                                      |
 | ----------------------------------------------------------------- | -------------------------------------------------------------- |

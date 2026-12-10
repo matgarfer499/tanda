@@ -80,20 +80,22 @@ let flushing: Promise<void> | null = null;
  */
 export function flush(sent: Sent): Promise<void> {
 	flushing ??= (async () => {
-		const batch = queue;
-		if (!queued.size()) return;
-		try {
-			await api("/writes", { method: "POST", body: JSON.stringify(batch) });
-			sent(batch);
-		} catch (error) {
-			if (!(error instanceof ApiError && error.status === 400)) return;
+		// Writes made while a batch travels are sent in the next round, not left for the next open.
+		while (queued.size()) {
+			const batch = queue;
+			try {
+				await api("/writes", { method: "POST", body: JSON.stringify(batch) });
+				sent(batch);
+			} catch (error) {
+				if (!(error instanceof ApiError && error.status === 400)) return;
+			}
+			const gone = new Set(KINDS.flatMap((kind) => batch[kind] as object[]));
+			const left = empty();
+			for (const kind of KINDS) {
+				(left[kind] as object[]) = queue[kind].filter((write) => !gone.has(write));
+			}
+			set(left);
 		}
-		const gone = new Set(KINDS.flatMap((kind) => batch[kind] as object[]));
-		const left = empty();
-		for (const kind of KINDS) {
-			(left[kind] as object[]) = queue[kind].filter((write) => !gone.has(write));
-		}
-		set(left);
 	})().finally(() => {
 		flushing = null;
 	});
