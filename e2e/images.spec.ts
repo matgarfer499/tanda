@@ -56,7 +56,10 @@ async function publish(
 test.afterEach(async ({ request }) => {
 	const list = await request.get("/api/images", { headers });
 	const { images } = (await list.json()) as { images: { recipe: string }[] };
-	for (const { recipe } of images) await request.delete(`/api/images/${recipe}`, { headers });
+	// Only what these tests upload: against the deployed app the list also holds real pictures.
+	const ours = (recipe: string) => recipe in week.recipes || recipe.startsWith("plato-de-prueba-");
+	for (const { recipe } of images.filter(({ recipe }) => ours(recipe)))
+		await request.delete(`/api/images/${recipe}`, { headers });
 	await request.delete(`/api/photos/${LENTEJAS}`, { headers });
 });
 

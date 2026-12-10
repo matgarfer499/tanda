@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createTestHarness } from "wrangler";
+import { createTestHarness, experimental_readRawConfig } from "wrangler";
 import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
 import { Receipt } from "../src/contract/receipt.ts";
 import { fromBase64Url, toBase64Url } from "./webpush.ts";
@@ -29,19 +29,23 @@ const vapidPair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "
 	"verify",
 ]);
 
+// The Worker as configured, minus the AI binding: a harness with one would open a session with
+// Workers AI, which CI has no credentials for. The tests read receipts with the stand-in.
+const { rawConfig } = experimental_readRawConfig({ config: "./wrangler.jsonc" });
+const { ai: _ai, secrets: _secrets, env: _env, ...config } = rawConfig;
 const server = createTestHarness({
 	workers: [
 		{
-			configPath: "./wrangler.jsonc",
-			vars: {
-				// The stand-in reader: the tests never call Workers AI.
-				RECEIPT_READER: "sample",
-				PUSH_TEST_HOST: PUSH_HOST,
-				VAPID_PUBLIC_KEY: toBase64Url(await crypto.subtle.exportKey("raw", vapidPair.publicKey)),
-			},
-			secrets: {
-				API_TOKEN: TOKEN,
-				VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey("jwk", vapidPair.privateKey)).d ?? "",
+			config: {
+				...config,
+				vars: {
+					RECEIPT_READER: "sample",
+					PUSH_TEST_HOST: PUSH_HOST,
+					VAPID_PUBLIC_KEY: toBase64Url(await crypto.subtle.exportKey("raw", vapidPair.publicKey)),
+					// Secrets when deployed; a secret is a text binding like any var.
+					API_TOKEN: TOKEN,
+					VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey("jwk", vapidPair.privateKey)).d ?? "",
+				},
 			},
 		},
 	],

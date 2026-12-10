@@ -20,9 +20,8 @@
 			"migrations_dir": "migrations"
 		}
 	],
-	// Reads receipts (worker/receipts.ts). An AI binding is always the real one, under
-	// `wrangler dev` too: the Worker answers a sample receipt to any request for localhost, and
-	// with `--var RECEIPT_READER:sample`, so local runs and tests never spend the allocation.
+	// Reads receipts (worker/receipts.ts). An AI binding is always the real one: local runs go
+	// with `wrangler dev --local` and the tests drop it, and both read a sample receipt.
 	"ai": { "binding": "AI" },
 	// Timer notifications (worker/push.ts): the running timers, and the alarm for the next end.
 	"durable_objects": { "bindings": [{ "name": "PUSH_TIMERS", "class_name": "PushTimers" }] },

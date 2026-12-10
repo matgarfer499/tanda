@@ -66,9 +66,19 @@ export function api(request: APIRequestContext) {
 }
 
 /** Puts back everything a write can change: nothing ticked, cooked or swapped, an empty pantry. */
+let pantryChecked = false;
 async function clear(request: APIRequestContext) {
 	const server = api(request);
 	const [state, pantry] = await Promise.all([server.writeBacks(), server.pantry()]);
+	// The pantry belongs to no week: against the deployed app it is the cook's own, and this
+	// suite empties it. It runs there only while the pantry is empty.
+	if (
+		process.env.E2E_BASE_URL &&
+		!pantryChecked &&
+		pantry.items.some((item) => item.amount.value > 0)
+	)
+		throw new Error("The deployed pantry holds stock and this suite would empty it: not run.");
+	pantryChecked = true;
 	const at = new Date().toISOString();
 	await server.write({
 		ticks: state.ticks.map((tick) => ({ ...tick, checked: false, bought: false, at })),
