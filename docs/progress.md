@@ -24,7 +24,7 @@ in one autonomous build from `~/dev/app-recetas/loop-prompt.md`.
 | Contract: `food_id` on ingredients and shopping lines, `utensil` per step, `MealSwap`, `PantryItem`, one `WriteBatch` | `src/contract/`                                      | `pnpm test`: contract tests and schema drift test pass                                                         |
 | Worker API with the bearer check, D1 migration, write-backs kept apart from the week                                  | `worker/`, `migrations/0001_init.sql`, `docs/api.md` | `worker/api.test.ts`: 24 tests in workerd                                                                      |
 | Latest write per key wins, replays harmless (the base of phase 7)                                                     | `worker/index.ts` `write`                            | test "keeps the latest write, whatever order they arrive in"                                                   |
-| Photos in D1 as JPEG up to 500 KB                                                                                       | `worker/index.ts` `photos`                           | `wrangler r2 bucket list`: "Please enable R2 through the Cloudflare Dashboard" (needs a payment method), so D1 |
+| Photos in D1 as JPEG up to 500 KB                                                                                     | `worker/index.ts` `photos`                           | `wrangler r2 bucket list`: "Please enable R2 through the Cloudflare Dashboard" (needs a payment method), so D1 |
 
 Decisions:
 
