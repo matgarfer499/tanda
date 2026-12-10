@@ -1,0 +1,236 @@
+{
+	"title": "Tanda write batch",
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"ticks": {
+			"default": [],
+			"maxItems": 500,
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"week_id": {
+						"type": "string",
+						"format": "date",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+					},
+					"item": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
+					"checked": {
+						"type": "boolean"
+					},
+					"bought": {
+						"default": false,
+						"type": "boolean"
+					},
+					"at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+					}
+				},
+				"required": [
+					"week_id",
+					"item",
+					"checked",
+					"at"
+				],
+				"additionalProperties": false
+			}
+		},
+		"cooked": {
+			"default": [],
+			"maxItems": 500,
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"week_id": {
+						"type": "string",
+						"format": "date",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+					},
+					"meal": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
+					"recipe": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
+					"cooked": {
+						"type": "boolean"
+					},
+					"at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+					}
+				},
+				"required": [
+					"week_id",
+					"meal",
+					"recipe",
+					"cooked",
+					"at"
+				],
+				"additionalProperties": false
+			}
+		},
+		"ratings": {
+			"default": [],
+			"maxItems": 500,
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"week_id": {
+						"type": "string",
+						"format": "date",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+					},
+					"recipe": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
+					"rating": {
+						"type": "string",
+						"enum": [
+							"loved",
+							"liked",
+							"disliked",
+							"never_again"
+						]
+					},
+					"note": {
+						"default": "",
+						"type": "string",
+						"maxLength": 500
+					},
+					"date": {
+						"type": "string",
+						"format": "date",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+					},
+					"at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+					}
+				},
+				"required": [
+					"week_id",
+					"recipe",
+					"rating",
+					"date",
+					"at"
+				],
+				"additionalProperties": false
+			}
+		},
+		"swaps": {
+			"default": [],
+			"maxItems": 500,
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"week_id": {
+						"type": "string",
+						"format": "date",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+					},
+					"meal": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
+					"shows": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
+					"at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+					}
+				},
+				"required": [
+					"week_id",
+					"meal",
+					"shows",
+					"at"
+				],
+				"additionalProperties": false
+			}
+		},
+		"pantry": {
+			"default": [],
+			"maxItems": 500,
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"food_id": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 80
+					},
+					"section": {
+						"default": "",
+						"type": "string",
+						"maxLength": 80
+					},
+					"amount": {
+						"type": "object",
+						"properties": {
+							"value": {
+								"type": "number",
+								"minimum": 0
+							},
+							"unit": {
+								"type": "string",
+								"enum": [
+									"g",
+									"ml",
+									"unit"
+								]
+							}
+						},
+						"required": [
+							"value",
+							"unit"
+						],
+						"additionalProperties": false
+					},
+					"at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+					}
+				},
+				"required": [
+					"food_id",
+					"name",
+					"amount",
+					"at"
+				],
+				"additionalProperties": false
+			}
+		}
+	},
+	"additionalProperties": false
+}

@@ -405,6 +405,11 @@
 												"type": "string",
 												"minLength": 1
 											},
+											"food_id": {
+												"type": "string",
+												"maxLength": 64,
+												"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+											},
 											"amount": {
 												"anyOf": [
 													{
@@ -464,6 +469,7 @@
 										"required": [
 											"id",
 											"food",
+											"food_id",
 											"amount"
 										],
 										"additionalProperties": false
@@ -515,6 +521,22 @@
 													],
 													"additionalProperties": false
 												}
+											},
+											"utensil": {
+												"type": "string",
+												"enum": [
+													"pot",
+													"pan",
+													"oven",
+													"air-fryer",
+													"microwave",
+													"thermomix",
+													"bowl"
+												]
+											},
+											"utensil_name": {
+												"type": "string",
+												"minLength": 1
 											},
 											"heat": {
 												"type": "string",
@@ -596,7 +618,8 @@
 										},
 										"required": [
 											"id",
-											"text"
+											"text",
+											"utensil"
 										],
 										"additionalProperties": false
 									}
@@ -674,6 +697,11 @@
 						"type": "string",
 						"minLength": 1
 					},
+					"food_id": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
 					"amount": {
 						"type": "object",
 						"properties": {
@@ -715,7 +743,8 @@
 					"id",
 					"chain",
 					"section",
-					"line"
+					"line",
+					"food_id"
 				],
 				"additionalProperties": false
 			}

@@ -3,12 +3,47 @@
 Loop state for the Tanda build. One section per phase; an item is done only with a commit or PR
 link and a check that showed it working.
 
-## Current phase: 1 · Design (Cristal chosen, being polished with the owner)
+## State (2026-12-10)
 
-The owner chose **Cristal** on 2026-12-10 and wants the design polished before anything else:
-**do not start phase 2 until he says the design is done.** The other three directions are deleted.
+Phase 1 is closed by the owner: direction **Cristal**, prototype in `design/`. Phases 2 to 7 run
+in one autonomous build from `~/dev/app-recetas/loop-prompt.md`.
 
-His decisions so far:
+| Phase                        | State       | Evidence                                               |
+| ---------------------------- | ----------- | ------------------------------------------------------ |
+| 2 · API and D1               | in review   | section below                                          |
+| 3 · Coach side               | in progress | branch `feat/tanda-publish` in the coach repo          |
+| 4 · Screens                  | not started |                                                        |
+| 5 · Kitchen features and PWA | not started |                                                        |
+| 6 · Deploy                   | not started | D1 database `tanda` created (weur); wrangler logged in |
+| 7 · Offline                  | not started |                                                        |
+
+## Phase 2 · API and D1
+
+| Item                                                                                                                  | Where                                                | Evidence                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Contract: `food_id` on ingredients and shopping lines, `utensil` per step, `MealSwap`, `PantryItem`, one `WriteBatch` | `src/contract/`                                      | `pnpm test`: contract tests and schema drift test pass                                                         |
+| Worker API with the bearer check, D1 migration, write-backs kept apart from the week                                  | `worker/`, `migrations/0001_init.sql`, `docs/api.md` | `worker/api.test.ts`: 24 tests in workerd                                                                      |
+| Latest write per key wins, replays harmless (the base of phase 7)                                                     | `worker/index.ts` `write`                            | test "keeps the latest write, whatever order they arrive in"                                                   |
+| Photos in D1 as JPEG up to 500 KB                                                                                     | `worker/index.ts` `photos`                           | `wrangler r2 bucket list`: "Please enable R2 through the Cloudflare Dashboard" (needs a payment method), so D1 |
+
+Decisions:
+
+- **One generic `state` table** (kind, scope, key, at, body) for every write-back: one upsert,
+  one conflict rule, and a new kind of write needs no migration.
+- **A swap is two placements** (`meal` shows what was published for `shows`), not "swap A and B":
+  the second form undoes itself when replayed.
+- **The pantry holds absolute amounts** per food and unit; 0 means it ran out.
+- **The utensil is one enum** naming the drawing: pot, pan, oven, air-fryer, microwave,
+  thermomix, bowl.
+- **Tests in workerd without `@cloudflare/vitest-pool-workers`** (it wants Vitest 4): Wrangler's
+  `createTestHarness` runs the real `wrangler.jsonc` and applies the migrations.
+- **Photos are fetched with the header**, never `<img src>`: the token must not be in a URL.
+- The prototype in `design/` still guesses the vessel from the text; it is the visual reference
+  only and was not updated.
+
+## Phase 1 · Design (closed)
+
+His decisions:
 
 - Direction: Cristal, after Liquid Glass UI (his reference). The prototype is a CSS stand-in.
 - A meal swap is a plain swap between two days: no batch checks, no warnings.
@@ -17,34 +52,7 @@ His decisions so far:
 - The app uses Liquid Glass UI components, no bare HTML controls; animation and icons follow the
   skills named in `CLAUDE.md` › UI work (2026-12-10).
 - Microwave and Thermomix drawings: not needed in the prototype, required in the app (phase 4).
-- Liquid Glass UI is vendored in `src/shared/liquid-glass/` (2026-12-10). Two of its buttons
-  were rendered in the built app in Chromium and WebKit: glass drawn, no page errors.
-
-Round 3 (2026-12-10), from his list: a pantry tab; batch tag on one line; a send-off when a
-recipe ends; a servings selector; the recipe as a header plus four folding sections (dish,
-nutrition, ingredients, steps) with kcal and protein inside nutrition; vessels and appliances
-drawn and animated; in Shopping, hide what is ticked and "Finalizar compra", which moves it to
-the pantry.
-
-Evidence: `pnpm design:shots` drove every flow at 393×852 in WebKit and Chromium, light and dark,
-with no console errors and no sideways scroll. Not checked: a real iPhone, VoiceOver.
-
-Also asked on 2026-12-10: pantry products with a picker, quantity and unit, and counting down; a
-switch for "Ocultar lo tachado"; "Finalizar compra" docked on the tab bar; and the app to be far
-more spectacular in animation and icons. For that, `CLAUDE.md` › UI work names the skills to load
-(seven added from `emilkowalski/skills`, MIT, read in full before installing) and the two
-libraries to try in phase 4: Liquid Glass UI and lucide-animated.
-
-What this adds to later phases (none of it is in the contract yet):
-
-- **Pantry**: a table and API the phone writes (add, remove, shopping lines taken home) and the
-  coach reads to propose recipes from what is at home. Needs a food id shared by recipes,
-  shopping lines and pantry: the prototype matches by name.
-- **Meal swap**: a write-back, and what the day's totals show after one (open; the prototype
-  says the coach recalculates on the next publish).
-- **Vessel per step**: the contract names equipment per method only; the prototype reads the
-  vessel from the step's words. A `vessel` field on the step would make it exact.
-- **Servings**: amounts scale in the app (allowed: grams only); nutrition stays per serving.
+- Liquid Glass UI is vendored in `src/shared/liquid-glass/` (2026-12-10).
 
 Owner's feedback on round 1 (his words, translated):
 
@@ -78,16 +86,8 @@ What round 2 must show (my reading of the above):
 - Prototype (same link since round 1): <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
 - Source: `design/` (`pnpm design`, `pnpm design:shots`).
 
-## Open PRs waiting for `human-ok`
-
-None. #2 was labelled by the owner and merged on 2026-12-09; main now has CI and the risk
-gate. Branch protection and auto-merge are not applied (the owner has not asked for them).
-
 ## Blockers
 
-- **Wrangler is not logged in** on this machine (`wrangler whoami`: "You are not
-  authenticated"). Needed from phase 6 (deploy, secret, remote D1). Local Worker development and
-  tests in phase 2 do not need it. Only the owner can run `wrangler login`.
 - **No sudo here**, so `playwright install --with-deps webkit` cannot run. Worked around without
   touching the system: the libraries are unpacked under `~/.cache/tanda-webkit-libs/` and the
   suite runs with
@@ -95,16 +95,6 @@ gate. Branch protection and auto-merge are not applied (the owner has not asked 
   The clean fix is `sudo pnpm exec playwright install-deps webkit`. This WebKit has no Apple
   system fonts: prototypes and the app must ship their own font files to be judged from
   screenshots.
-
-## Notes for later phases
-
-- The coach repo has no JSON Schema validator (`pyproject.toml` depends on `pyyaml` only). Phase 3
-  must either add `jsonschema` to its dev group (a risk path there) or validate another way.
-- `coach tastes rate` takes `DISH RATING [--source] [--note] [--date]`, with ratings
-  `loved | liked | disliked | never_again`. The write-back uses the same scale and keys on the
-  recipe id; the publisher maps the id back to the dish name.
-- `@cloudflare/vitest-pool-workers` 0.23 wants Vitest 4; this repo is on Vitest 5. Check
-  `@cloudflare/vitest-plugin` (1.11) and its peer range before writing the phase 2 tests.
 
 ## Needs the owner's check on the iPhone
 

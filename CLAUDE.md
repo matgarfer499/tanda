@@ -29,6 +29,8 @@ a test.
 - `src/routes/`: TanStack Router file routes, kept thin: params, search and which feature renders.
 - `src/features/<name>/`: one folder per feature with its components, hooks and tests.
 - `src/shared/`: what two or more features use. `@/` is `src/`.
+- `worker/`: the API (`docs/api.md`), one Worker that also serves the built app. `migrations/`:
+  D1. Its tests run in workerd through Wrangler's test harness (`worker/api.test.ts`).
 - `src/contract/` imports with relative paths and `.ts` extensions, so Node runs it directly.
 - Styles: `tailwind-variants` in object style (`tv({ base, variants })`), one `tv` per component,
   as in `src/shared/ui/screen.tsx`.

@@ -20,5 +20,13 @@
 		"allowImportingTsExtensions": true,
 		"paths": { "@/*": ["./src/*"] }
 	},
-	"include": ["src", "design", "scripts", "e2e", "vite.config.ts", "playwright.config.ts"]
+	"include": [
+		"src",
+		"worker/**/*.test.ts",
+		"design",
+		"scripts",
+		"e2e",
+		"vite.config.ts",
+		"playwright.config.ts"
+	]
 }

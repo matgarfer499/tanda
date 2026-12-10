@@ -1,0 +1,68 @@
+{
+	"title": "Tanda pantry",
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"items": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"food_id": {
+						"type": "string",
+						"maxLength": 64,
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 80
+					},
+					"section": {
+						"default": "",
+						"type": "string",
+						"maxLength": 80
+					},
+					"amount": {
+						"type": "object",
+						"properties": {
+							"value": {
+								"type": "number",
+								"minimum": 0
+							},
+							"unit": {
+								"type": "string",
+								"enum": [
+									"g",
+									"ml",
+									"unit"
+								]
+							}
+						},
+						"required": [
+							"value",
+							"unit"
+						],
+						"additionalProperties": false
+					},
+					"at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+					}
+				},
+				"required": [
+					"food_id",
+					"name",
+					"amount",
+					"at"
+				],
+				"additionalProperties": false
+			}
+		}
+	},
+	"required": [
+		"items"
+	],
+	"additionalProperties": false
+}
