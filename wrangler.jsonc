@@ -20,6 +20,16 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// Timer notifications (worker/push.ts): the running timers, and the alarm for the next end.
+	"durable_objects": { "bindings": [{ "name": "PUSH_TIMERS", "class_name": "PushTimers" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["PushTimers"] }],
+	"vars": {
+		// The public half of the VAPID pair (docs/dev-setup.md); the private half is the secret
+		// VAPID_PRIVATE_KEY. Empty: no notifications.
+		"VAPID_PUBLIC_KEY": "",
+		// Tests only: one extra host, over plain http, that counts as a push service.
+		"PUSH_TEST_HOST": ""
+	},
 	// The bearer token. Locally in .dev.vars; deployed with `wrangler secret put API_TOKEN`.
 	"secrets": { "required": ["API_TOKEN"] },
 	"observability": {

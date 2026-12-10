@@ -7,6 +7,9 @@ import type { z } from "zod";
 import { id, isoDate, Week } from "../src/contract/week.ts";
 import { type Pantry, type WriteBacks, WriteBatch } from "../src/contract/write-back.ts";
 import { authorised } from "./auth.ts";
+import { push } from "./push.ts";
+
+export { PushTimers } from "./push.ts";
 
 /** A week of recipes is around 100 KB; a D1 row holds 2 MB. */
 const MAX_JSON_BYTES = 1_500_000;
@@ -239,6 +242,10 @@ async function route(request: Request, env: Env): Promise<Response> {
 			if (request.method !== "GET") return fail(405, "method not allowed");
 			return json({ items: (await state(env.DB, "")).pantry ?? [] } as Pantry);
 		}
+		case "push":
+			return second === undefined
+				? push(request, env, { parsed, json, fail, done }, first)
+				: fail(404, "not found");
 		default:
 			return fail(404, "not found");
 	}

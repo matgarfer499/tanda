@@ -5,18 +5,49 @@ needs `Authorization: Bearer <API_TOKEN>` and answers 401 without it. Bodies are
 shapes of `src/contract/` (JSON Schema in `schema/`); a body that does not match gets a 400 with
 `{ "error", "issues" }`.
 
-| Route                                 | Who   | What                                                                |
-| ------------------------------------- | ----- | ------------------------------------------------------------------- |
-| `GET /api/weeks`                      | both  | `{ weeks: [{ week_id, generated_at }] }`, newest first              |
-| `PUT /api/weeks/:week_id`             | coach | Publishes a week (`week.schema.json`). Replaces the document only   |
-| `GET /api/weeks/:week_id`             | both  | The week, with the contract's defaults filled in                    |
-| `DELETE /api/weeks/:week_id`          | coach | Withdraws the week and its ticks, marks, ratings and swaps, 204     |
-| `GET /api/weeks/:week_id/write-backs` | both  | Ticks, cooked marks, ratings and swaps (`write-backs.schema.json`)  |
-| `POST /api/writes`                    | phone | A batch of writes (`write-batch.schema.json`), 204                  |
-| `GET /api/pantry`                     | both  | `{ items }` (`pantry.schema.json`); an amount of 0 means it ran out |
-| `GET /api/photos`                     | both  | `{ photos: [{ recipe, at }] }`                                      |
-| `PUT /api/photos/:recipe`             | phone | A JPEG of at most 500 KB, resized on the phone                      |
-| `GET`, `DELETE /api/photos/:recipe`   | phone | The image; needs the header, so the app fetches it, no `<img src>`  |
+| Route                                 | Who   | What                                                                                               |
+| ------------------------------------- | ----- | -------------------------------------------------------------------------------------------------- |
+| `GET /api/weeks`                      | both  | `{ weeks: [{ week_id, generated_at }] }`, newest first                                             |
+| `PUT /api/weeks/:week_id`             | coach | Publishes a week (`week.schema.json`). Replaces the document only                                  |
+| `GET /api/weeks/:week_id`             | both  | The week, with the contract's defaults filled in                                                   |
+| `DELETE /api/weeks/:week_id`          | coach | Withdraws the week and its ticks, marks, ratings and swaps, 204                                    |
+| `GET /api/weeks/:week_id/write-backs` | both  | Ticks, cooked marks, ratings and swaps (`write-backs.schema.json`)                                 |
+| `POST /api/writes`                    | phone | A batch of writes (`write-batch.schema.json`), 204                                                 |
+| `GET /api/pantry`                     | both  | `{ items }` (`pantry.schema.json`); an amount of 0 means it ran out                                |
+| `GET /api/photos`                     | both  | `{ photos: [{ recipe, at }] }`                                                                     |
+| `PUT /api/photos/:recipe`             | phone | A JPEG of at most 500 KB, resized on the phone                                                     |
+| `GET`, `DELETE /api/photos/:recipe`   | phone | The image; needs the header, so the app fetches it, no `<img src>`                                 |
+| `GET /api/push`                       | phone | `{ public_key, timers: [{ id, ends_at }] }`: the VAPID key to subscribe with, the timers scheduled |
+| `PUT /api/push/subscription`          | phone | `{ endpoint, keys: { p256dh, auth } }`, what the browser's `PushSubscription` gives, 204           |
+| `DELETE /api/push/subscription`       | phone | `{ endpoint }`, 204                                                                                |
+| `PUT /api/push/timers`                | phone | `{ id, ends_at, title, url }`: a running timer and when it ends, 204                               |
+| `DELETE /api/push/timers`             | phone | `{ id }`: the timer was paused, reset, or rang with the app in sight, 204                          |
+
+## Timer notifications
+
+A cook-mode timer rings in the open app; for a phone that is locked the server sends a Web Push
+(`worker/push.ts`). The phone schedules each running timer and withdraws it when it stops
+running. Both set a state: scheduling an `id` again replaces its end, withdrawing twice is
+harmless. A Durable Object (`PushTimers`, SQLite-backed, so on the free plan) keeps the timers
+and one alarm for the first end; three seconds after a timer's end it is forgotten and one
+push goes to every subscription: title `title`, body "Temporizador terminado", `tag` the `id`,
+and a link to `url` on the app's own origin. The three seconds let an app that is open and in
+sight ring by itself and withdraw the timer, so the cook is not told twice and no push ever
+arrives that shows nothing (Safari takes the subscription away for those).
+
+- `endpoint` is user input the Worker posts to: https only, at most 1000 characters, and its host
+  one of `*.push.apple.com`, `fcm.googleapis.com`, `updates.push.services.mozilla.com`. The var
+  `PUSH_TEST_HOST` (empty when deployed) adds one plain-http host for the tests' fake service.
+  Redirects are not followed. At most 5 subscriptions and 30 timers are kept.
+- `url` must be a path under `/cocina/`; `title` at most 120 characters; `id` at most 200.
+- The body is encrypted for each subscription (RFC 8291, `aes128gcm`) and signed with the VAPID
+  key (RFC 8292, `worker/webpush.ts`); its `sub` is the app's own origin. Without the
+  `VAPID_PRIVATE_KEY` secret or the `VAPID_PUBLIC_KEY` var nothing is sent and `public_key` is
+  empty.
+- A push service answering 404 or 410 has that subscription deleted. Nothing of a subscription
+  or a key is logged, only the status of a push that was not accepted.
+- The message is declarative Web Push JSON (`web_push: 8030`): iOS 18.4 and later show it
+  without running the app; elsewhere the service worker shows the same fields.
 
 ## Writes and conflicts
 

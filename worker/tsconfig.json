@@ -4,5 +4,5 @@
 		"lib": ["es2024"],
 		"types": []
 	},
-	"include": ["index.ts", "auth.ts", "../worker-configuration.d.ts"]
+	"include": ["index.ts", "auth.ts", "push.ts", "webpush.ts", "../worker-configuration.d.ts"]
 }

@@ -1,12 +1,47 @@
 /** The API in workerd with a local D1, through Wrangler's test harness. */
 import { mkdirSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestHarness } from "wrangler";
 import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
+import { fromBase64Url, toBase64Url } from "./webpush.ts";
 
 const TOKEN = "test-token";
+
+/** A push service of our own: it keeps what the Worker posts and answers what the test says. */
+const pushed: { path: string; headers: Record<string, unknown>; body: Buffer }[] = [];
+let pushAnswer = 201;
+const pushService = createServer((request, response) => {
+	const chunks: Buffer[] = [];
+	request.on("data", (chunk: Buffer) => chunks.push(chunk));
+	request.on("end", () => {
+		pushed.push({ path: request.url ?? "", headers: request.headers, body: Buffer.concat(chunks) });
+		response.writeHead(pushAnswer).end();
+	});
+});
+await new Promise<void>((resolve) => pushService.listen(0, "127.0.0.1", resolve));
+const PUSH_HOST = `127.0.0.1:${(pushService.address() as AddressInfo).port}`;
+/** A VAPID pair made for this run and thrown away with it. */
+const vapidPair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+	"sign",
+	"verify",
+]);
+
 const server = createTestHarness({
-	workers: [{ configPath: "./wrangler.jsonc", secrets: { API_TOKEN: TOKEN } }],
+	workers: [
+		{
+			configPath: "./wrangler.jsonc",
+			vars: {
+				PUSH_TEST_HOST: PUSH_HOST,
+				VAPID_PUBLIC_KEY: toBase64Url(await crypto.subtle.exportKey("raw", vapidPair.publicKey)),
+			},
+			secrets: {
+				API_TOKEN: TOKEN,
+				VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey("jwk", vapidPair.privateKey)).d ?? "",
+			},
+		},
+	],
 });
 
 type Init = Omit<NonNullable<Parameters<typeof server.fetch>[1]>, "headers"> & {
@@ -37,12 +72,15 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
 	await server.getWorker().applyD1Migrations("DB");
+	pushed.length = 0;
+	pushAnswer = 201;
 });
 afterEach(async () => {
 	await server.reset();
 });
 afterAll(async () => {
 	await server.close();
+	pushService.close();
 });
 
 describe("the bearer token", () => {
@@ -58,6 +96,11 @@ describe("the bearer token", () => {
 		["PUT", "/api/photos/pollo-al-limon"],
 		["GET", "/api/photos/pollo-al-limon"],
 		["DELETE", "/api/photos/pollo-al-limon"],
+		["GET", "/api/push"],
+		["PUT", "/api/push/subscription"],
+		["DELETE", "/api/push/subscription"],
+		["PUT", "/api/push/timers"],
+		["DELETE", "/api/push/timers"],
 		["GET", "/api/nothing"],
 		["GET", "/api/weeks/2026-01-05/write-backs/more"],
 	])("%s %s answers 401 without it and with a wrong one", async (method, path) => {
@@ -243,5 +286,231 @@ describe("photos", () => {
 		huge.set(jpeg);
 		expect((await put(huge)).status).toBe(413);
 		expect((await api("/api/photos/Not_An_Id", { method: "PUT", body: jpeg })).status).toBe(404);
+	});
+});
+
+describe("push", () => {
+	/** What a browser hands over when it subscribes, and the private key only it has. */
+	async function subscriber(path = "/sub/1") {
+		const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+			"deriveBits",
+		]);
+		const p256dh = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+		const auth = crypto.getRandomValues(new Uint8Array(16));
+		const subscription = {
+			endpoint: `http://${PUSH_HOST}${path}`,
+			keys: { p256dh: toBase64Url(p256dh), auth: toBase64Url(auth) },
+		};
+		/** RFC 8291 from the receiving end: what the phone's browser does with a push. */
+		async function read(sent: Buffer = Buffer.alloc(0)): Promise<unknown> {
+			type Bytes = Uint8Array<ArrayBuffer>;
+			const body = new Uint8Array(sent);
+			const salt = body.slice(0, 16);
+			const theirs = body.slice(21, 21 + (body[20] ?? 0));
+			const hkdf = async (salt: Bytes, ikm: ArrayBuffer, info: Bytes, bytes: number) =>
+				crypto.subtle.deriveBits(
+					{ name: "HKDF", hash: "SHA-256", salt, info },
+					await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]),
+					bytes * 8,
+				);
+			const text = (value: string) => new TextEncoder().encode(value);
+			const sender = await crypto.subtle.importKey(
+				"raw",
+				theirs,
+				{ name: "ECDH", namedCurve: "P-256" },
+				false,
+				[],
+			);
+			const shared = await crypto.subtle.deriveBits(
+				{ name: "ECDH", public: sender },
+				pair.privateKey,
+				256,
+			);
+			const ikm = await hkdf(
+				auth,
+				shared,
+				new Uint8Array([...text("WebPush: info\0"), ...p256dh, ...theirs]),
+				32,
+			);
+			const key = await crypto.subtle.importKey(
+				"raw",
+				await hkdf(salt, ikm, text("Content-Encoding: aes128gcm\0"), 16),
+				"AES-GCM",
+				false,
+				["decrypt"],
+			);
+			const iv = await hkdf(salt, ikm, text("Content-Encoding: nonce\0"), 12);
+			const plain = new Uint8Array(
+				await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, body.slice(21 + theirs.length)),
+			);
+			expect(plain.at(-1)).toBe(2);
+			return JSON.parse(new TextDecoder().decode(plain.subarray(0, -1)));
+		}
+		return { subscription, read };
+	}
+	const TIMER = "2026-01-05/lentejas/olla/hervir";
+	/** A timer that ends `inMs` from now. The push leaves three seconds after the end. */
+	const timer = (inMs: number, title = "Hervir las lentejas", id = TIMER) => ({
+		id,
+		ends_at: new Date(Date.now() + inMs).toISOString(),
+		title,
+		url: "/cocina/lentejas?step=2",
+	});
+	/** Already three seconds past its end: its push leaves at once. */
+	const DUE = -3000;
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+	const arrived = (count: number) =>
+		expect.poll(() => pushed.length, { timeout: 5000 }).toBe(count);
+	const scheduled = async () =>
+		((await (await api("/api/push")).json()) as { timers: { id: string }[] }).timers;
+
+	it("sends one push when the timer ends, which only the subscriber can read", async () => {
+		const phone = await subscriber();
+		expect((await send("PUT", "/api/push/subscription", phone.subscription)).status).toBe(204);
+		expect((await send("PUT", "/api/push/timers", timer(DUE))).status).toBe(204);
+		await arrived(1);
+		const [request] = pushed;
+		expect(request?.path).toBe("/sub/1");
+		expect(request?.headers).toMatchObject({
+			"content-encoding": "aes128gcm",
+			ttl: "600",
+			urgency: "high",
+		});
+		expect(await phone.read(request?.body)).toEqual({
+			web_push: 8030,
+			notification: {
+				title: "Hervir las lentejas",
+				body: "Temporizador terminado",
+				tag: TIMER,
+				navigate: expect.stringMatching(/^http:\/\/[^/]+\/cocina\/lentejas\?step=2$/),
+			},
+		});
+		// Signed with the VAPID key for this push service, in the name of the app's own address.
+		const [, token = "", key] =
+			/^vapid t=(.+), k=(.+)$/.exec(String(request?.headers.authorization)) ?? [];
+		expect(key).toBe(toBase64Url(await crypto.subtle.exportKey("raw", vapidPair.publicKey)));
+		const [head = "", claims = "", signature = ""] = token.split(".");
+		expect(
+			await crypto.subtle.verify(
+				{ name: "ECDSA", hash: "SHA-256" },
+				vapidPair.publicKey,
+				fromBase64Url(signature),
+				new TextEncoder().encode(`${head}.${claims}`),
+			),
+		).toBe(true);
+		const { aud, sub } = JSON.parse(new TextDecoder().decode(fromBase64Url(claims)));
+		expect(aud).toBe(`http://${PUSH_HOST}`);
+		expect(sub).toMatch(/^http:\/\/[^/@]+$/);
+		// Once: the timer is gone and nothing else arrives.
+		await wait(500);
+		expect(pushed).toHaveLength(1);
+		expect(await scheduled()).toEqual([]);
+	});
+
+	it("waits for the end, and sends nothing for a timer withdrawn before it", async () => {
+		await send("PUT", "/api/push/subscription", (await subscriber()).subscription);
+		await send("PUT", "/api/push/timers", timer(DUE + 600));
+		await send("PUT", "/api/push/timers", timer(DUE + 600, "Reposar", "otro"));
+		expect(await scheduled()).toHaveLength(2);
+		expect(pushed).toHaveLength(0);
+		expect((await send("DELETE", "/api/push/timers", { id: TIMER })).status).toBe(204);
+		// Withdrawing again, or what was never scheduled, is harmless.
+		expect((await send("DELETE", "/api/push/timers", { id: TIMER })).status).toBe(204);
+		await arrived(1);
+		await wait(500);
+		expect(pushed).toHaveLength(1);
+	});
+
+	it("keeps the last schedule of a timer: one push, at the new end", async () => {
+		const phone = await subscriber();
+		await send("PUT", "/api/push/subscription", phone.subscription);
+		await send("PUT", "/api/push/timers", timer(DUE + 300, "Antes"));
+		await send("PUT", "/api/push/timers", timer(DUE + 1000, "Después"));
+		expect(await scheduled()).toHaveLength(1);
+		await wait(600);
+		expect(pushed).toHaveLength(0);
+		await arrived(1);
+		await wait(500);
+		expect(pushed).toHaveLength(1);
+		expect(await phone.read(pushed[0]?.body)).toMatchObject({
+			notification: { title: "Después" },
+		});
+	});
+
+	it("tells every subscribed phone, and forgets one that unsubscribed", async () => {
+		const [one, two] = [await subscriber("/sub/1"), await subscriber("/sub/2")];
+		await send("PUT", "/api/push/subscription", one.subscription);
+		await send("PUT", "/api/push/subscription", two.subscription);
+		// The same phone subscribing again is still one subscription.
+		await send("PUT", "/api/push/subscription", two.subscription);
+		await send("PUT", "/api/push/timers", timer(DUE));
+		await arrived(2);
+		const gone = { endpoint: one.subscription.endpoint };
+		expect((await send("DELETE", "/api/push/subscription", gone)).status).toBe(204);
+		await send("PUT", "/api/push/timers", timer(DUE));
+		await arrived(3);
+		expect(pushed[2]?.path).toBe("/sub/2");
+	});
+
+	it("drops a subscription the push service says is over", async () => {
+		await send("PUT", "/api/push/subscription", (await subscriber()).subscription);
+		pushAnswer = 410;
+		await send("PUT", "/api/push/timers", timer(DUE));
+		await arrived(1);
+		pushAnswer = 201;
+		await send("PUT", "/api/push/timers", timer(DUE));
+		await wait(800);
+		expect(pushed).toHaveLength(1);
+	});
+
+	it("takes only the push services of the browsers as an address to post to", async () => {
+		const { subscription } = await subscriber();
+		const put = async (endpoint: string) =>
+			(await send("PUT", "/api/push/subscription", { ...subscription, endpoint })).status;
+		for (const endpoint of [
+			"https://web.push.apple.com/QGk3",
+			"https://fcm.googleapis.com/fcm/send/abc",
+			"https://updates.push.services.mozilla.com/wpush/v2/abc",
+		]) {
+			expect(await put(endpoint), endpoint).toBe(204);
+		}
+		for (const endpoint of [
+			"https://example.com/push",
+			"http://web.push.apple.com/QGk3",
+			"https://push.apple.com.example.com/QGk3",
+			"https://notpush.apple.com/QGk3",
+			"https://web.push.apple.com:8443/QGk3",
+			"https://user:pass@web.push.apple.com/QGk3",
+			"https://fcm.googleapis.com.example.com/",
+			`https://${PUSH_HOST}/sub/1`,
+			"http://127.0.0.1:1/sub/1",
+			"http://localhost/sub/1",
+			"http://169.254.169.254/latest",
+			"file:///etc/passwd",
+			"not a url",
+			`https://web.push.apple.com/${"a".repeat(1000)}`,
+		]) {
+			expect(await put(endpoint), endpoint).toBe(400);
+		}
+		const keys = { ...subscription.keys, auth: "short" };
+		expect((await send("PUT", "/api/push/subscription", { ...subscription, keys })).status).toBe(
+			400,
+		);
+	});
+
+	it("refuses a timer that would link outside cook mode or say too much", async () => {
+		const put = async (change: object) =>
+			(await send("PUT", "/api/push/timers", { ...timer(60_000), ...change })).status;
+		expect(await put({ url: "https://example.com/cocina/x" })).toBe(400);
+		expect(await put({ url: "//example.com/cocina/x" })).toBe(400);
+		expect(await put({ url: "/ajustes" })).toBe(400);
+		expect(await put({ url: "/cocina/../api/weeks" })).toBe(400);
+		expect(await put({ title: "x".repeat(121) })).toBe(400);
+		expect(await put({ ends_at: "mañana" })).toBe(400);
+		expect(await put({ id: "" })).toBe(400);
+		expect(await scheduled()).toEqual([]);
+		expect((await api("/api/push/timers")).status).toBe(405);
+		expect((await api("/api/push/other")).status).toBe(404);
+		expect((await api("/api/push/timers/more")).status).toBe(404);
 	});
 });
