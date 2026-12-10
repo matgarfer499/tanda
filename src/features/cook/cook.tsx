@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Method, Recipe } from "@/contract/week";
 import { clampServings } from "@/features/recipe/model";
 import type { Tanda } from "@/shared/data/week";
