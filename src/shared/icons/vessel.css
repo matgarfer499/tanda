@@ -1,0 +1,271 @@
+/*
+ * The kitchen vessels, alive. Loops move only transform and opacity. A loop sits `paused` until
+ * `data-hot` and its wrapper fades in and out, so switching `hot` never pops. Colour of fire and
+ * glow comes from --hot.
+ */
+.vessel-svg {
+	--vessel-hot: var(--hot, #ff5a1f);
+	/* A spring as an easing: overshoots a little and settles. */
+	--vessel-spring: linear(
+		0,
+		0.009,
+		0.035 2.1%,
+		0.141,
+		0.281 6.7%,
+		0.723 12.9%,
+		0.938 16.7%,
+		1.017,
+		1.077,
+		1.121,
+		1.149 24.3%,
+		1.159,
+		1.163,
+		1.161,
+		1.154 29.9%,
+		1.129 32.8%,
+		1.051 39.6%,
+		1.017 43.1%,
+		0.991,
+		0.977 51%,
+		0.974 53.8%,
+		0.975 57.1%,
+		0.997 69.8%,
+		1.003 76.9%,
+		1.004 83.8%,
+		1
+	);
+	flex: none;
+	overflow: visible;
+}
+
+.vessel-flame,
+.vessel-flicker,
+.vessel-lid,
+.vessel-wisp,
+.vessel-fan,
+.vessel-blades {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+/* Fire: size and number of flames follow the level, and grow with a spring when it changes. */
+.vessel-svg {
+	--vessel-s: 0.3;
+	--vessel-w: 0.7;
+}
+.vessel-svg[data-level="1"] {
+	--vessel-s: 0.44;
+	--vessel-w: 0.76;
+}
+.vessel-svg[data-level="2"] {
+	--vessel-s: 0.58;
+	--vessel-w: 0.82;
+}
+.vessel-svg[data-level="3"] {
+	--vessel-s: 0.72;
+	--vessel-w: 0.88;
+}
+.vessel-svg[data-level="4"] {
+	--vessel-s: 0.86;
+	--vessel-w: 0.94;
+}
+.vessel-svg[data-level="5"] {
+	--vessel-s: 1;
+	--vessel-w: 1;
+}
+.vessel-flame {
+	fill: var(--vessel-hot);
+	stroke: none;
+	transform-origin: 50% 100%;
+	transform: scale(var(--vessel-w), var(--vessel-s));
+	transition:
+		transform 0.7s var(--vessel-spring),
+		opacity 0.25s ease;
+}
+.vessel-flicker {
+	transform-origin: 50% 100%;
+}
+.vessel-svg:not([data-level="0"]) .vessel-flicker {
+	animation: vessel-flicker 0.45s ease-in-out infinite alternate;
+}
+.vessel-flame:nth-child(2) .vessel-flicker {
+	animation-delay: -0.2s;
+}
+.vessel-flame:nth-child(3) .vessel-flicker {
+	animation-delay: -0.33s;
+}
+/* Level 1-2 burn one flame; the sides light up from level 3. */
+.vessel-svg[data-level="0"] .vessel-flame,
+.vessel-svg[data-level="1"] .vessel-flame:not(:nth-child(2)),
+.vessel-svg[data-level="2"] .vessel-flame:not(:nth-child(2)) {
+	opacity: 0;
+	transform: scale(0.5, 0.2);
+}
+.vessel-svg[data-level="0"] .vessel-flame:nth-child(2) {
+	transform: scale(0.6, 0.2);
+}
+@keyframes vessel-flicker {
+	to {
+		transform: scale(0.82, 0.78);
+	}
+}
+
+/* A pot at a high level shakes its lid. */
+.vessel-svg[data-hot][data-level="4"] .vessel-lid,
+.vessel-svg[data-hot][data-level="5"] .vessel-lid {
+	animation: vessel-tremble 0.16s ease-in-out infinite alternate;
+}
+@keyframes vessel-tremble {
+	from {
+		transform: translateY(0) rotate(-0.9deg);
+	}
+	to {
+		transform: translateY(-0.9px) rotate(0.9deg);
+	}
+}
+
+/* Steam: wisps rise and fade; the group fades with `hot`. */
+.vessel-steam {
+	opacity: 0;
+	transition: opacity 0.45s ease;
+}
+.vessel-svg[data-hot] .vessel-steam {
+	opacity: 1;
+}
+.vessel-wisp {
+	opacity: 0;
+	animation: vessel-rise 2.4s ease-out infinite paused;
+}
+.vessel-wisp:nth-child(2) {
+	animation-delay: 0.8s;
+}
+.vessel-wisp:nth-child(3) {
+	animation-delay: 1.6s;
+}
+.vessel-svg[data-hot] .vessel-wisp {
+	animation-play-state: running;
+}
+@keyframes vessel-rise {
+	0% {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	30% {
+		opacity: 0.75;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-7px);
+	}
+}
+
+/* Oven and microwave: a window that glows. The faint base stays; the pulse fades in with `hot`. */
+.vessel-glow {
+	fill: var(--vessel-hot);
+	stroke: none;
+	opacity: 0.2;
+}
+.vessel-pulse {
+	opacity: 0;
+	transition: opacity 0.45s ease;
+}
+.vessel-svg[data-hot] .vessel-pulse {
+	opacity: 1;
+}
+.vessel-pulse > * {
+	fill: var(--vessel-hot);
+	stroke: none;
+	opacity: 0.25;
+	animation: vessel-glow 1.5s ease-in-out infinite alternate paused;
+}
+.vessel-svg[data-hot] .vessel-pulse > * {
+	animation-play-state: running;
+}
+@keyframes vessel-glow {
+	to {
+		opacity: 0.85;
+	}
+}
+
+/* Air fryer fan, Thermomix blades and the microwave turntable turn only while hot. */
+.vessel-fan {
+	animation: vessel-spin 1.1s linear infinite paused;
+}
+.vessel-svg[data-hot] .vessel-fan {
+	animation-play-state: running;
+}
+@keyframes vessel-spin {
+	to {
+		transform: rotate(1turn);
+	}
+}
+/* Seen from the side a spinning blade narrows to a line and back: a flip in X. */
+.vessel-blades {
+	animation: vessel-flip 0.5s linear infinite paused;
+}
+.vessel-svg[data-hot] .vessel-blades {
+	animation-play-state: running;
+}
+@keyframes vessel-flip {
+	to {
+		transform: scaleX(-1);
+	}
+}
+.vessel-turntable {
+	stroke-dasharray: 4 5;
+	animation: vessel-turn 1.6s linear infinite paused;
+}
+.vessel-svg[data-hot] .vessel-turntable {
+	animation-play-state: running;
+}
+@keyframes vessel-turn {
+	to {
+		stroke-dashoffset: -9;
+	}
+}
+/* Microwaves: three lines that pulse one after the other. */
+.vessel-wave {
+	opacity: 0.25;
+	animation: vessel-pulse 1.2s ease-in-out infinite paused;
+}
+.vessel-wave:nth-child(2) {
+	animation-delay: 0.2s;
+}
+.vessel-wave:nth-child(3) {
+	animation-delay: 0.4s;
+}
+.vessel-svg[data-hot] .vessel-wave {
+	animation-play-state: running;
+}
+@keyframes vessel-pulse {
+	50% {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vessel-flame {
+		transition: opacity 0.25s ease;
+	}
+	.vessel-flicker,
+	.vessel-lid,
+	.vessel-wisp,
+	.vessel-pulse > *,
+	.vessel-fan,
+	.vessel-blades,
+	.vessel-turntable,
+	.vessel-wave {
+		/* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every state rule */
+		animation: none !important;
+	}
+	/* The state still reads: steam drawn static, glow lit, waves on. */
+	.vessel-wisp {
+		opacity: 0.5;
+	}
+	.vessel-pulse > * {
+		opacity: 0.6;
+	}
+	.vessel-wave {
+		opacity: 0.8;
+	}
+}
