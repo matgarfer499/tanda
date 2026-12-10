@@ -44,11 +44,14 @@ export function api(request: APIRequestContext) {
 			const response = await request.post("/api/writes", { headers, data: batch });
 			expect(response.status(), "POST /writes").toBe(204);
 		},
-		/** Takes back the weeks a test published after the sample one, with their state. */
+		/**
+		 * Takes back the sample week and any a test published after it, with their state: a
+		 * rating cannot be unwritten, so each test starts from a week nobody has touched.
+		 */
 		async withdrawLater() {
 			const { weeks } = await get<{ weeks: { week_id: string }[] }>("/weeks");
-			// Only weeks after the synthetic one: a real week is never that far ahead.
-			for (const { week_id } of weeks.filter((w) => w.week_id > WEEK_ID)) {
+			// Only the synthetic weeks: a real week is never that far ahead.
+			for (const { week_id } of weeks.filter((w) => w.week_id >= WEEK_ID)) {
 				await request.delete(`/api/weeks/${week_id}`, { headers });
 			}
 		},
