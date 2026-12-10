@@ -1,0 +1,211 @@
+import type { Page } from "@playwright/test";
+import type { WeekInput } from "../src/contract/week.ts";
+import { dayName, dayNumber } from "../src/features/week/meals.ts";
+import { day, expect, expectNoSidewaysScroll, test, week } from "./fixtures.ts";
+
+const WEDNESDAY = day(2);
+const FRIDAY = day(4);
+const DINNER = `${WEDNESDAY}-cena`;
+const FRIDAY_DINNER = `${FRIDAY}-cena`;
+const RECALCULATES = /El coach recalcula las calorías/;
+
+/** `SHOTS=/some/dir` saves what a test sees, to look at it. */
+async function shot(page: Page, name: string) {
+	if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+}
+
+const addDays = (date: string, days: number) => {
+	const moved = new Date(`${date}T12:00:00Z`);
+	moved.setUTCDate(moved.getUTCDate() + days);
+	return moved.toISOString().slice(0, 10);
+};
+/** The published week, a week later: what the coach publishes on Sunday for the week after. */
+const nextWeek = JSON.parse(
+	JSON.stringify(week).replace(/\d{4}-\d{2}-\d{2}(?!T)/g, (date) => addDays(date, 7)),
+) as WeekInput;
+const NEXT_ID = nextWeek.week_id;
+/**
+ * Opens the swap sheet and waits for it to come to rest: scrolling an option into view while the
+ * sheet is still rising would scroll the sheet itself back down and close it.
+ */
+async function openSwap(page: Page, name: string) {
+	await page.getByRole("button", { name }).click();
+	const sheet = page.getByRole("dialog", { name });
+	await expect(sheet.getByRole("button", { name: "Cancelar" })).toBeInViewport({
+		ratio: 1,
+		timeout: 20_000,
+	});
+	let last = Number.NaN;
+	await expect
+		.poll(
+			async () => {
+				const top = (await sheet.boundingBox())?.y;
+				const still = top === last;
+				last = top ?? Number.NaN;
+				return still;
+			},
+			{ intervals: [300] },
+		)
+		.toBe(true);
+	return sheet;
+}
+
+const section = (page: Page, date: string) =>
+	page.getByRole("region", { name: new RegExp(`^${dayName(date)} ${dayNumber(date)}`) });
+
+test("the seven days open on today, with office days marked and past days without swaps", async ({
+	page,
+}) => {
+	await page.goto("/semana");
+	await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+	for (let index = 0; index < 7; index++) {
+		await expect(
+			page.getByRole("heading", {
+				level: 2,
+				name: new RegExp(`^${dayName(day(index))} ${dayNumber(day(index))}`),
+			}),
+		).toBeAttached();
+	}
+
+	// It opens scrolled to today, which is marked.
+	const today = section(page, WEDNESDAY);
+	await expect(today.getByRole("heading")).toContainText("Hoy");
+	await expect(today.getByRole("heading")).toContainText("Oficina");
+	await expect(today.getByRole("heading")).toBeInViewport();
+	await expect(section(page, day(1)).getByRole("heading")).not.toContainText("Oficina");
+
+	// Past days have no swap, today and the days to come do.
+	await expect(page.getByRole("button", { name: /Cambiar .* del lunes/ })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /Cambiar .* del martes/ })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Cambiar cena del miércoles" })).toBeVisible();
+
+	// The breakfast that never changes is said once instead of a row a day.
+	await expect(page.getByText("Desayuno toda la semana: Yogur con fruta y nueces.")).toBeAttached();
+	await expect(page.getByRole("link", { name: /Desayuno/ })).toHaveCount(0);
+	// Eating out shows what to order; the day's numbers are the published ones.
+	await expect(page.getByText("Fuera: pide pescado a la plancha con ensalada.")).toBeAttached();
+	await expect(today.getByText(/2395 kcal de 2400/)).toBeVisible();
+	await expectNoSidewaysScroll(page);
+	await shot(page, "week-light");
+});
+
+test("a row opens its recipe", async ({ page }) => {
+	await page.goto("/semana");
+	await section(page, WEDNESDAY)
+		.getByRole("link", { name: /Cena: Lentejas/ })
+		.click();
+	await expect(page).toHaveURL(
+		new RegExp(`/receta/lentejas-con-verduras\\?meal=${encodeURIComponent(DINNER)}`),
+	);
+});
+
+test("swapping dinner with Friday's changes both days, reaches the API, survives a reload and swaps back", async ({
+	page,
+	server,
+}) => {
+	await page.goto("/semana");
+	const sheet = await openSwap(page, "Cambiar cena del miércoles");
+	await sheet.getByRole("button", { name: new RegExp(`Viernes ${dayNumber(FRIDAY)}`) }).click();
+	await expect(sheet).toBeHidden();
+	await expect(page.getByText("Cena intercambiada", { exact: true })).toBeVisible();
+
+	// Wednesday now holds the salad, Friday the lentils; both days lose their numbers.
+	await expect(
+		section(page, WEDNESDAY).getByRole("link", { name: /Cena: Ensalada/ }),
+	).toBeVisible();
+	await expect(section(page, FRIDAY).getByRole("link", { name: /Cena: Lentejas/ })).toBeVisible();
+	await expect(page.getByText(RECALCULATES)).toHaveCount(2);
+	await expect(section(page, WEDNESDAY).getByText(RECALCULATES)).toBeVisible();
+	await expect(section(page, FRIDAY).getByText(RECALCULATES)).toBeVisible();
+	await expect(section(page, day(3)).getByText(/kcal de 2400/)).toBeVisible();
+	await shot(page, "week-swapped-light");
+
+	await expect
+		.poll(async () => (await server.writeBacks()).swaps.map(({ meal, shows }) => ({ meal, shows })))
+		.toEqual(
+			expect.arrayContaining([
+				{ meal: DINNER, shows: FRIDAY_DINNER },
+				{ meal: FRIDAY_DINNER, shows: DINNER },
+			]),
+		);
+
+	await page.reload();
+	await expect(page.getByText(RECALCULATES)).toHaveCount(2);
+	await expect(
+		section(page, WEDNESDAY).getByRole("link", { name: /Cena: Ensalada/ }),
+	).toBeVisible();
+
+	// Swapping back puts both days as they were published.
+	const again = await openSwap(page, "Cambiar cena del miércoles");
+	await again.getByRole("button", { name: new RegExp(`Viernes ${dayNumber(FRIDAY)}`) }).click();
+	await expect(
+		section(page, WEDNESDAY).getByRole("link", { name: /Cena: Lentejas/ }),
+	).toBeVisible();
+	await expect(page.getByText(RECALCULATES)).toHaveCount(0);
+	await expect(section(page, FRIDAY).getByText(/kcal de 2400/)).toBeVisible();
+});
+
+test("the next week is one tab away, and only once it is published", async ({ page, server }) => {
+	// With nothing after the week on show there is no switch: the clock sits in the week that
+	// will be "next", which has no week after it.
+	await server.publish(nextWeek);
+	await page.clock.setSystemTime(new Date(`${addDays(day(2), 7)}T19:00:00+01:00`));
+	await page.goto("/semana");
+	await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+	await expect(page.getByRole("radiogroup", { name: "Semana en pantalla" })).toHaveCount(0);
+
+	// From this week, the published next week shows beside it.
+	await page.clock.setSystemTime(new Date(`${WEDNESDAY}T19:00:00+01:00`));
+	await page.goto("/semana");
+	const tabs = page.getByRole("radiogroup", { name: "Semana en pantalla" });
+	await expect(tabs).toBeVisible();
+	await expect(tabs.getByRole("radio", { name: "Esta semana" })).toBeChecked();
+
+	await tabs.getByRole("radio", { name: "La próxima" }).click();
+	await expect(tabs.getByRole("radio", { name: "La próxima" })).toBeChecked();
+	await expect(section(page, NEXT_ID)).toBeVisible();
+	await expect(section(page, day(0))).toHaveCount(0);
+	// None of its days is "today" or past, so every meal can be swapped.
+	await expect(page.getByRole("heading", { name: /Hoy$/ })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /Cambiar cena del lunes/ })).toBeVisible();
+	await expectNoSidewaysScroll(page);
+	await shot(page, "week-next-light");
+
+	// Its recipes open with the week in the URL.
+	await section(page, NEXT_ID).getByRole("link", { name: /Cena:/ }).click();
+	await expect(page).toHaveURL(new RegExp(`week=${NEXT_ID}`));
+});
+
+test("a swap in the next week is written against that week", async ({ page, server }) => {
+	await server.publish(nextWeek);
+	await page.goto("/semana");
+	await page.getByRole("radio", { name: "La próxima" }).click();
+	const sheet = await openSwap(page, "Cambiar cena del lunes");
+	await sheet
+		.getByRole("button", { name: new RegExp(`Martes ${dayNumber(addDays(NEXT_ID, 1))}`) })
+		.click();
+	await expect(page.getByText(RECALCULATES)).toHaveCount(2);
+	await expect
+		.poll(async () => {
+			const response = await page.request.get(`/api/weeks/${NEXT_ID}/write-backs`, {
+				headers: { authorization: `Bearer ${process.env.E2E_TOKEN || "e2e-token"}` },
+			});
+			return ((await response.json()) as { swaps: { week_id: string }[] }).swaps.filter(
+				(swap) => swap.week_id === NEXT_ID,
+			).length;
+		})
+		.toBeGreaterThanOrEqual(2);
+});
+
+test.describe("dark", () => {
+	test.use({ colorScheme: "dark" });
+
+	test("the week in dark mode", async ({ page }) => {
+		await page.goto("/semana");
+		await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+		await expectNoSidewaysScroll(page);
+		await shot(page, "week-dark");
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await shot(page, "week-dark-top");
+	});
+});
