@@ -1,37 +1,35 @@
-# Design directions
+# Design prototype
 
-Round 2: one working prototype of Tanda with four visual directions, built from the synthetic
-sample week so it cannot show what the contract does not carry. It is a mock-up: plain DOM, no
-framework, nothing from here ships.
-
-| Direction | Idea                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------- |
-| Plato     | The dish photo leads, full width; basil green; soft rounded cards.                             |
-| Fogón     | Round plate photos and egg-yolk yellow; in cook mode the timers come first and large.          |
-| Lista     | Compact rows with square thumbnails and cobalt blue; the most on one screen.                   |
-| Cristal   | Translucent floating bars and cards over tonight's dish out of focus; controls swell on press. |
+One working prototype of Tanda in the direction the owner chose, "Cristal", built from the
+synthetic sample week so it cannot show what the contract does not carry (the pantry is the one
+exception, marked in `lib.ts`). It is a mock-up: plain DOM, no framework, nothing from here ships.
 
 Cristal follows a reference the owner sent, [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs)
-(MIT, React components drawn in WebGL2). Here it is a CSS stand-in for the look. Whether the app
-can use the library itself is untested: it needs WebGL2 and a beta dependency.
+(MIT, React components drawn in WebGL2): translucent floating bars and cards over tonight's dish
+out of focus, and controls that swell on press. Here it is a CSS stand-in for the look. Whether
+the app can use the library itself is untested: it needs WebGL2 and a beta dependency.
 
-All four share the behaviour: a bottom tab bar, a recipe that slides in, cook mode with one step
-per page (swipe or the button under the thumb), a flame that fills with the heat level, timers
-that keep running across steps, ingredients and shopping lines that tick, and swapping a meal with
-the same meal of another day.
+What it does:
+
+- Four tabs under the thumb: Hoy, Semana, Compra, Despensa.
+- Recipe: photo and title on top, a servings selector, then four folding sections (the dish,
+  nutrition per serving, ingredients, steps). Every amount follows the servings.
+- Cook mode: one step per page, the vessel drawn and alive (fire by heat level, steam, an oven
+  that glows, a fan that turns), timers that keep running across steps, a send-off at the end.
+- Swapping a meal with the same meal of another day: a plain swap, no batch checks.
+- Shopping: tick, hide what is ticked, and "Finalizar compra" moves it to the pantry.
+- Pantry: what is at home, what tonight's dish still needs, add and remove by hand.
 
 ```sh
 pnpm design         # writes test-results/design/index.html and copies the photos next to it
-pnpm design:shots   # drives every direction in WebKit at 393×852 and saves a screenshot per state
-SCHEME=dark pnpm design:shots
+pnpm design:shots   # drives every flow in WebKit at 393×852 and saves a screenshot per state
+SCHEME=dark ENGINE=chromium pnpm design:shots   # dark; Chromium (CHROME_PATH) draws the blur
 ```
 
 - `lib.ts`: the view model, from the contract's sample week.
-- `app.js`, `app.css`: the prototype's runtime and styles; a direction is a block of tokens under
-  `:root[data-dir="N"]`.
+- `app.js`, `app.css`: the prototype's runtime and styles.
 - `photos/`: open-licence stand-ins for the dishes; `credits.json` holds author, licence and
   source of each, and the recipe screen prints the credit.
 - `shoot.ts` fails on a console error or sideways scroll.
 
-The owner picks one direction; the others are then deleted and the chosen one becomes the app's
-design tokens. See `docs/progress.md`.
+Once the owner signs the design off, it becomes the app's design tokens. See `docs/progress.md`.

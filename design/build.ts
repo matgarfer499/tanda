@@ -18,7 +18,6 @@ const photos = Object.fromEntries(
 		.map(([id, photo]) => [id, { file: `photos/${photo.file}`, credit: photo.credit }]),
 );
 
-const DIRECTIONS = ["Plato", "Fogón", "Lista", "Cristal"];
 const TABS = [
 	["hoy", "Hoy", '<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/>'],
 	[
@@ -31,19 +30,23 @@ const TABS = [
 		"Compra",
 		'<path d="M4 5h2.2l2 10.5h9.6L20 8H7.2"/><circle cx="9.5" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/>',
 	],
+	[
+		"despensa",
+		"Despensa",
+		'<path d="M3.5 20.5h17M3.5 11h17"/><rect x="6" y="5" width="4" height="6" rx="1"/><rect x="13" y="6.5" width="5" height="4.5" rx="1"/><rect x="5.5" y="14.5" width="6" height="6" rx="1"/><path d="M15 20.5v-4.5a1.5 1.5 0 0 1 3 0v4.5"/>',
+	],
 ] as const;
 
 export const page = () => `<!doctype html>
-<html lang="es" data-dir="1">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tanda: prototipo, ronda 2</title>
-<meta name="claude:search" content="Prototipo navegable de Tanda, una app de móvil con el menú de la semana, la compra y un modo cocina paso a paso. Se puede tocar: abrir una receta, cocinar deslizando los pasos con temporizadores, tachar la compra e intercambiar comidas entre días. Arriba se cambia entre tres direcciones de diseño con fotos de los platos y datos de ejemplo.">
+<title>Tanda: prototipo Cristal</title>
+<meta name="claude:search" content="Prototipo navegable de Tanda, una app de móvil con el menú de la semana, la compra, la despensa y un modo cocina paso a paso, en estilo de cristal translúcido. Se puede tocar: abrir una receta, elegir raciones, cocinar deslizando los pasos con temporizadores, tachar la compra, pasarla a la despensa e intercambiar comidas entre días. Fotos de los platos y datos de ejemplo.">
 <style>${readFileSync(here("./app.css"), "utf8")}</style>
 </head>
 <body>
-<div class="pick-dir" data-dir-pick><span>Maqueta. Dirección:</span>${DIRECTIONS.map((name, index) => `<button data-dir="${index + 1}" aria-pressed="${index === 0}">${name}</button>`).join("")}</div>
 <div class="phone">
 <div id="ambient" aria-hidden="true"></div>
 <main id="screen"></main>
@@ -52,6 +55,7 @@ export const page = () => `<!doctype html>
 <section id="cook" class="layer" aria-label="Modo cocina"></section>
 <div id="scrim"></div>
 <section id="sheet" class="layer" aria-label="Cambiar comida"></section>
+<section id="done" class="layer" aria-label="Receta terminada"></section>
 <div id="toast" role="status"></div>
 </div>
 <script type="application/json" id="data">${JSON.stringify(model(photos)).replace(/</g, "\\u003c")}</script>

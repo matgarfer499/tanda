@@ -139,11 +139,50 @@ export const targets = week.targets;
 /** "Del 5 al 11 de enero". */
 export const weekRange = `Del ${dayNumber(week.week_id)} al ${dayAndMonth(days.at(-1)?.date ?? week.week_id)}`;
 
+/** How many servings the selector offers. */
+const MAX_SERVINGS = 8;
+type Measured = Recipe["methods"][number]["ingredients"][number];
+/**
+ * The printed amount at 1, 2 … 8 servings, so the page scales by picking and computes nothing.
+ * Empty for an ingredient without an amount ("al gusto").
+ */
+function amounts(ingredient: Measured, fraction: number, yields: number): string[] {
+	if (!ingredient.amount && !ingredient.household) return [];
+	return Array.from({ length: MAX_SERVINGS }, (_, index) => {
+		const servings = index + 1;
+		if (ingredient.amount)
+			return formatAmount(scaleAmount(ingredient.amount, fraction, servings, yields));
+		const household = ingredient.household;
+		if (!household) return "";
+		// Spoons and leaves go by quarters: "0,5 hojas" reads, "0,4375" does not.
+		const value = Math.round(((household.value * fraction * servings) / yields) * 4) / 4;
+		return `${thousands.format(value)}\u00a0${household.unit}`;
+	});
+}
+
+/** The drawing a step shows: what the food is in. The contract names no vessel per step, so it
+ * is read from the step's own words, then from the method's equipment. */
+const VESSELS = [
+	["olla", "pot", "Olla"],
+	["cazo", "pot", "Cazo"],
+	["sartén", "pan", "Sartén"],
+] as const;
+function vessel(method: Recipe["methods"][number], step: Step) {
+	const appliance = step.appliance ?? method.appliance;
+	if (appliance === "oven") return { kind: "oven", label: "Horno" };
+	if (appliance === "air-fryer") return { kind: "fryer", label: "Freidora de aire" };
+	if (appliance === "none") return { kind: "bowl", label: "Sin fuego" };
+	const named = (text: string) => VESSELS.find(([word]) => text.toLowerCase().includes(word));
+	const found = named(step.text) ?? named(method.equipment.join(" "));
+	return found ? { kind: found[1], label: found[2] } : { kind: "pan", label: "Sartén" };
+}
+
 function stepView(recipe: Recipe, step: Step) {
 	const method = recipe.methods[0];
 	return {
 		title: step.title ?? "",
 		text: step.text,
+		vessel: method ? vessel(method, step) : { kind: "bowl", label: "" },
 		/** `level` null means the step uses no hob: an oven, or nothing. */
 		heat: step.heat
 			? { label: HEAT[step.heat][0], level: HEAT[step.heat][1] as number, oven: false }
@@ -171,13 +210,7 @@ function stepView(recipe: Recipe, step: Step) {
 					prep: ingredient.prep ?? "",
 					// Worded as "la mitad", so only an exact half counts.
 					half: use.fraction === 0.5,
-					amount: ingredient.amount
-						? formatAmount(
-								scaleAmount(ingredient.amount, use.fraction, recipe.yields, recipe.yields),
-							)
-						: ingredient.household
-							? `${thousands.format(ingredient.household.value * use.fraction)}\u00a0${ingredient.household.unit}`
-							: "",
+					amounts: amounts(ingredient, use.fraction, recipe.yields),
 				},
 			];
 		}),
@@ -212,19 +245,27 @@ export function model(photos: Record<string, { file: string; credit: string }>) 
 						active: method.minutes_active,
 						assembled: method.appliance === "none",
 						nutrition: method.nutrition_per_serving,
+						equipment: method.equipment,
 						ingredients: method.ingredients.map((ingredient) => ({
 							food: ingredient.food,
-							amount: ingredient.amount
-								? formatAmount(ingredient.amount)
-								: ingredient.household
-									? `${thousands.format(ingredient.household.value)}\u00a0${ingredient.household.unit}`
-									: "",
+							amounts: amounts(ingredient, 1, recipe.yields),
 						})),
 						steps: method.steps.map((step) => stepView(recipe, step)),
 					},
 				];
 			}),
 		),
+		// The contract has no pantry yet: these staples are the prototype's own, to show the screen.
+		pantry: [
+			["Aceite de oliva", "500\u00a0ml"],
+			["Sal", ""],
+			["Ajo", "1 cabeza"],
+			["Arroz redondo", "1\u00a0kg"],
+			["Pimentón dulce", "1 bote"],
+			["Laurel", ""],
+			["Vinagre de Jerez", "250\u00a0ml"],
+			["Huevos", "4"],
+		].map(([name, amount]) => ({ name, amount, section: "Básicos" })),
 		shopping: {
 			chain: week.shopping[0]?.chain ?? "",
 			sections: [...new Set(week.shopping.map((item) => item.section))].map((section) => ({

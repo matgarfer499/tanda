@@ -1,4 +1,4 @@
-/* Shared structure and behaviour. Each direction below sets tokens and a few layout choices. */
+/* Structure and behaviour first; the "Cristal" look (tokens, glass, swell) is the last block. */
 * {
 	box-sizing: border-box;
 	-webkit-tap-highlight-color: transparent;
@@ -55,34 +55,6 @@ p {
 	flex: none;
 }
 
-/* The strip above the phone is the mock-up's own chrome, not part of the app. */
-.pick-dir {
-	flex: none;
-	display: flex;
-	gap: 4px;
-	align-items: center;
-	padding: 6px 10px;
-	padding-top: max(6px, env(safe-area-inset-top));
-	background: #1c1c1e;
-	color: #fff;
-	font-size: 13px;
-}
-.pick-dir span {
-	flex: 1;
-	opacity: 0.7;
-}
-.pick-dir button {
-	min-height: 36px;
-	padding: 0 9px;
-	border-radius: 8px;
-	font-weight: 600;
-	color: #fff;
-}
-.pick-dir button[aria-pressed="true"] {
-	background: #fff;
-	color: #000;
-}
-
 .phone {
 	position: relative;
 	flex: 1;
@@ -97,11 +69,6 @@ p {
 		align-items: center;
 		background: #2c2c2e;
 	}
-	.pick-dir {
-		width: 393px;
-		border-radius: 12px;
-		margin: 10px 0;
-	}
 	.phone {
 		flex: none;
 		width: 393px;
@@ -114,10 +81,10 @@ p {
 	inset: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	padding: 14px var(--gutter) calc(var(--bar) + 20px);
+	padding: 14px var(--gutter) calc(var(--bar) + 20px + env(safe-area-inset-bottom));
 }
 
-/* Tab bar: three destinations, always under the thumb. */
+/* Tab bar: four destinations, always under the thumb. */
 .tabbar {
 	position: absolute;
 	left: 0;
@@ -126,7 +93,7 @@ p {
 	height: var(--bar);
 	padding-bottom: env(safe-area-inset-bottom);
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(4, 1fr);
 	background: var(--bar-bg);
 	border-top: 1px solid var(--line);
 }
@@ -566,9 +533,6 @@ h2 em {
 .option:disabled {
 	opacity: 0.55;
 }
-.why-not {
-	color: var(--ink2);
-}
 #toast {
 	position: absolute;
 	left: 50%;
@@ -648,18 +612,6 @@ h2 em {
 .outline .ic {
 	color: var(--ink2);
 }
-.mini .heat {
-	margin: 0;
-	padding: 0;
-	background: none;
-}
-.mini .heat > div {
-	display: none;
-}
-.mini .flame {
-	width: 28px;
-	height: 28px;
-}
 .credit {
 	margin-top: 18px;
 	font-size: 12px;
@@ -723,36 +675,6 @@ h2 em {
 .page h1 {
 	font-size: 24px;
 	margin-bottom: 12px;
-}
-.heat {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 8px 12px;
-	margin-bottom: 14px;
-	border-radius: 14px;
-	background: var(--fill);
-}
-.heat b {
-	display: block;
-	font-size: 16px;
-}
-.heat > .ic {
-	width: 30px;
-	height: 30px;
-	color: var(--hot);
-}
-.flame-line {
-	stroke: var(--hot);
-	stroke-width: 1.6;
-	stroke-linejoin: round;
-}
-.flame-fill {
-	fill: var(--hot);
-}
-.heat[data-level="0"] .flame-line {
-	stroke: var(--ink2);
-	stroke-dasharray: 2 2.5;
 }
 .pips {
 	display: flex;
@@ -963,286 +885,15 @@ h2 em {
 	}
 }
 
-/* ── Direction 1, "Plato": the photo is the screen. Big rounded cards, basil green. ── */
-:root[data-dir="1"] {
-	--gutter: 16px;
-	--bar: 62px;
-	--thumb: 60px;
-	--r-thumb: 16px;
-	--r-card: 22px;
-	--r-btn: 16px;
-	--r-box: 50%;
-	--page: #f3f4f1;
-	--bg: #f3f4f1;
-	--card: #fff;
-	--fill: #e6e9e3;
-	--line: #e1e4dd;
-	--ink: #141a15;
-	--ink2: #5b665d;
-	--accent: #1f7a48;
-	--accent-ink: #1f7a48;
-	--on-accent: #fff;
-	--hot: #e5601f;
-	--bar-bg: #fff;
-}
-[data-dir="1"] .hero-ph {
-	height: 260px;
-}
-[data-dir="1"] .hero-open {
-	color: #fff;
-}
-[data-dir="1"] .hero-text {
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	padding: 60px 16px 14px;
-	background: linear-gradient(transparent, rgb(0 0 0 / 0.78));
-}
-[data-dir="1"] .hero-text small,
-[data-dir="1"] .hero-text .facts {
-	color: rgb(255 255 255 / 0.86);
-}
-[data-dir="1"] .hero-text b {
-	font-size: 24px;
-}
-[data-dir="1"] .hero-actions {
-	padding-top: 12px;
-}
-@media (prefers-color-scheme: dark) {
-	:root[data-dir="1"] {
-		--page: #0f1310;
-		--bg: #0f1310;
-		--card: #1b211c;
-		--fill: #283029;
-		--line: #2a322b;
-		--ink: #f1f4ef;
-		--ink2: #a3ada4;
-		--accent: #3fae6e;
-		--accent-ink: #55c283;
-		--on-accent: #06200f;
-		--hot: #ff8a4c;
-		--bar-bg: #161b17;
-	}
-}
-
-/* ── Direction 2, "Fogón": round plates on a quiet ground, egg-yolk yellow, the timer leads. ── */
-:root[data-dir="2"] {
-	--gutter: 18px;
-	--bar: 60px;
-	--thumb: 58px;
-	--r-thumb: 50%;
-	--r-card: 16px;
-	--r-btn: 999px;
-	--r-box: 9px;
-	--page: #faf9f7;
-	--bg: #faf9f7;
-	--card: #fff;
-	--fill: #eeece8;
-	--line: #e6e3dd;
-	--ink: #1a1917;
-	--ink2: #66625b;
-	--accent: #ffc42e;
-	--accent-ink: #8a5d00;
-	--on-accent: #1a1400;
-	--hot: #e2491b;
-	--bar-bg: #fff;
-}
-[data-dir="2"] .hero {
-	background: none;
-	overflow: visible;
-	text-align: center;
-}
-[data-dir="2"] .hero-ph {
-	width: 210px;
-	height: 210px;
-	border-radius: 50%;
-	margin: 4px auto 0;
-	box-shadow: 0 0 0 8px var(--card);
-}
-[data-dir="2"] .hero-text {
-	padding: 14px 0 0;
-}
-[data-dir="2"] .hero-text b {
-	font-size: 22px;
-}
-[data-dir="2"] .facts {
-	justify-content: center;
-}
-[data-dir="2"] .hero-actions {
-	padding: 14px 0 0;
-}
-[data-dir="2"] .rows {
-	background: none;
-	border-radius: 0;
-}
-[data-dir="2"] .row,
-[data-dir="2"] .pick,
-[data-dir="2"] .option {
-	background: var(--card);
-	border-radius: var(--r-card);
-	border: 0;
-	margin-bottom: 6px;
-}
-[data-dir="2"] .cover {
-	height: 230px;
-}
-[data-dir="2"] .timers {
-	order: -1;
-	grid-template-columns: 1fr;
-}
-[data-dir="2"] .page {
-	display: flex;
-	flex-direction: column;
-}
-[data-dir="2"] .page > * {
-	flex: none;
-}
-[data-dir="2"] .page > .over {
-	order: -3;
-}
-[data-dir="2"] .page > h1 {
-	order: -2;
-}
-[data-dir="2"] .timer {
-	min-height: 92px;
-}
-[data-dir="2"] .ring {
-	width: 72px;
-	height: 72px;
-}
-[data-dir="2"] .ring > svg {
-	width: 72px;
-	height: 72px;
-}
-[data-dir="2"] .timer-text b {
-	font-size: 34px;
-}
-[data-dir="2"] .heat {
-	background: none;
-	padding: 0;
-}
-@media (prefers-color-scheme: dark) {
-	:root[data-dir="2"] {
-		--page: #121110;
-		--bg: #121110;
-		--card: #1e1d1b;
-		--fill: #2b2926;
-		--line: #302e2a;
-		--ink: #f4f2ee;
-		--ink2: #a8a49c;
-		--accent: #ffc42e;
-		--accent-ink: #ffc42e;
-		--on-accent: #1a1400;
-		--hot: #ff7a4d;
-		--bar-bg: #191816;
-	}
-}
-
-/* ── Direction 3, "Lista": compact and square, more of the week per screen, cobalt blue. ── */
-:root[data-dir="3"] {
-	--gutter: 16px;
-	--bar: 58px;
-	--thumb: 48px;
-	--r-thumb: 10px;
-	--r-card: 12px;
-	--r-btn: 12px;
-	--r-box: 7px;
-	--page: #fff;
-	--bg: #fff;
-	--card: #f4f5f8;
-	--fill: #e7e9ef;
-	--line: #dfe2ea;
-	--ink: #10131a;
-	--ink2: #596072;
-	--accent: #2148d4;
-	--accent-ink: #2148d4;
-	--on-accent: #fff;
-	--hot: #d9480f;
-	--bar-bg: #fff;
-}
-[data-dir="3"] h1 {
-	font-size: 26px;
-}
-[data-dir="3"] .hero-open {
-	display: flex;
-	gap: 12px;
-	align-items: center;
-	padding: 12px;
-}
-[data-dir="3"] .hero-ph {
-	width: 104px;
-	height: 104px;
-	border-radius: 12px;
-}
-[data-dir="3"] .hero-text {
-	padding: 0;
-}
-[data-dir="3"] .hero-actions {
-	padding: 0 12px 12px;
-}
-[data-dir="3"] .row-main {
-	min-height: 58px;
-	padding: 8px 12px;
-}
-[data-dir="3"] .cover {
-	height: 180px;
-}
-[data-dir="3"] .do {
-	font-size: 19px;
-}
-[data-dir="3"] .heat {
-	background: none;
-	padding: 0 0 10px;
-	border-bottom: 1px solid var(--line);
-	border-radius: 0;
-}
-[data-dir="3"] .timers {
-	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-}
-[data-dir="3"] .timer {
-	min-height: 60px;
-	padding: 6px 10px 6px 6px;
-	border-radius: 12px;
-	gap: 8px;
-}
-[data-dir="3"] .ring,
-[data-dir="3"] .ring > svg {
-	width: 40px;
-	height: 40px;
-}
-[data-dir="3"] .timer-text b {
-	font-size: 21px;
-}
-[data-dir="3"] .timer-text small {
-	font-size: 12px;
-}
-@media (prefers-color-scheme: dark) {
-	:root[data-dir="3"] {
-		--page: #0c0e13;
-		--bg: #0c0e13;
-		--card: #181b23;
-		--fill: #242834;
-		--line: #272b37;
-		--ink: #f0f2f7;
-		--ink2: #9ba3b6;
-		--accent: #5b7cff;
-		--accent-ink: #8ea5ff;
-		--on-accent: #fff;
-		--hot: #ff8a4c;
-		--bar-bg: #12141a;
-	}
-}
-
-/* ── Direction 4, "Cristal": the owner's reference, Liquid Glass UI (liquidglass.onemorethink.dev).
+/* ── "Cristal": the owner's reference, Liquid Glass UI (liquidglass.onemorethink.dev).
    That library draws its glass in WebGL2 inside React; this is a CSS stand-in for the look:
    translucent floating controls over the dish's own colours, and controls that swell on press. ── */
 #ambient {
 	display: none;
 }
-[data-dir="4"] #ambient,
-[data-dir="4"] #recipe::before,
-[data-dir="4"] #cook::before {
+#ambient,
+#recipe::before,
+#cook::before {
 	content: "";
 	display: block;
 	position: absolute;
@@ -1252,14 +903,14 @@ h2 em {
 	filter: blur(48px) saturate(1.5);
 	opacity: 0.55;
 }
-[data-dir="4"] :is(#recipe, #cook) {
+:is(#recipe, #cook) {
 	overflow: clip;
 	isolation: isolate;
 }
 .tabbar::before {
 	content: none;
 }
-:root[data-dir="4"] {
+:root {
 	--gutter: 16px;
 	--bar: 86px;
 	--thumb: 60px;
@@ -1285,42 +936,42 @@ h2 em {
 		0 8px 28px rgb(15 25 50 / 0.14);
 	--swell: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-[data-dir="4"] #ambient {
+#ambient {
 	display: block;
 }
 /* Blur only on top-level surfaces: nested glass costs frames and stacks translucent on translucent. */
-[data-dir="4"] :is(.rows, .hero, .uses, .timer, .heat, .tabbar, .dock, #sheet) {
+:is(.rows, .hero, .uses, .timer, .stage, details, .need, .tabbar, .dock, #sheet) {
 	-webkit-backdrop-filter: var(--glass);
 	backdrop-filter: var(--glass);
 	box-shadow: var(--edge);
 }
-[data-dir="4"] #sheet .rows {
+#sheet .rows {
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
 }
-[data-dir="4"] .layer {
+.layer {
 	background: var(--bg);
 }
 /* Bars carry text over scrolling content: thicker glass than the cards. */
-[data-dir="4"] :is(.tabbar, .dock) {
+:is(.tabbar, .dock) {
 	background: rgb(246 248 251 / 0.78);
 	-webkit-backdrop-filter: blur(30px) saturate(1.8);
 	backdrop-filter: blur(30px) saturate(1.8);
 }
-[data-dir="4"] #sheet {
+#sheet {
 	background: rgb(245 247 250 / 0.93);
 }
-[data-dir="4"] .hero-ph {
+.hero-ph {
 	height: 250px;
 	border-radius: 20px;
 	margin: 8px;
 	width: calc(100% - 16px);
 }
-[data-dir="4"] .hero-text b {
+.hero-text b {
 	font-size: 22px;
 }
 /* The tab bar floats; the selection is a lens that slides under the active tab. */
-[data-dir="4"] .tabbar {
+.tabbar {
 	left: 16px;
 	right: 16px;
 	bottom: calc(12px + env(safe-area-inset-bottom));
@@ -1329,13 +980,13 @@ h2 em {
 	border: 0;
 	border-radius: 999px;
 }
-[data-dir="4"] .tabbar::before {
+.tabbar::before {
 	content: "";
 	position: absolute;
 	top: 5px;
 	bottom: 5px;
 	left: 5px;
-	width: calc((100% - 10px) / 3);
+	width: calc((100% - 10px) / 4);
 	border-radius: 999px;
 	background: rgb(255 255 255 / 0.8);
 	box-shadow:
@@ -1344,10 +995,10 @@ h2 em {
 	transform: translateX(calc(var(--tab, 0) * 100%));
 	transition: transform 0.45s var(--swell);
 }
-[data-dir="4"] .tabbar button {
+.tabbar button {
 	position: relative;
 }
-[data-dir="4"] .dock {
+.dock {
 	position: absolute;
 	left: 12px;
 	right: 12px;
@@ -1356,10 +1007,10 @@ h2 em {
 	border: 0;
 	border-radius: 999px;
 }
-[data-dir="4"] :is(#recipe .pad, .page) {
+:is(#recipe .pad, .page) {
 	padding-bottom: 110px;
 }
-[data-dir="4"] .running {
+.running {
 	position: absolute;
 	left: 0;
 	right: 0;
@@ -1367,28 +1018,28 @@ h2 em {
 	z-index: 1;
 }
 /* Glass swells under the finger instead of shrinking. */
-[data-dir="4"] :is(.btn, .timer, .tabbar button):active {
+:is(.btn, .timer, .tabbar button):active {
 	transform: scale(1.05);
 }
-[data-dir="4"] :is(.btn, .timer) {
+:is(.btn, .timer) {
 	transition:
 		transform 0.35s var(--swell),
 		background 0.2s;
 }
-[data-dir="4"] .btn.primary {
+.btn.primary {
 	box-shadow:
 		inset 0 1px 0 rgb(255 255 255 / 0.45),
 		0 8px 22px rgb(10 132 255 / 0.35);
 }
-[data-dir="4"] .cover {
+.cover {
 	height: 300px;
 	border-radius: 0 0 32px 32px;
 }
-[data-dir="4"] .timer.on {
+.timer.on {
 	background: var(--accent);
 }
 @media (prefers-color-scheme: dark) {
-	:root[data-dir="4"] {
+	:root {
 		--page: #0b0d12;
 		--bg: #0b0d12;
 		--card: rgb(40 44 54 / 0.58);
@@ -1403,32 +1054,572 @@ h2 em {
 			inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.05),
 			0 8px 28px rgb(0 0 0 / 0.4);
 	}
-	[data-dir="4"] #ambient,
-	[data-dir="4"] #recipe::before,
-	[data-dir="4"] #cook::before {
+	#ambient,
+	#recipe::before,
+	#cook::before {
 		opacity: 0.4;
 	}
-	[data-dir="4"] :is(.tabbar, .dock) {
+	:is(.tabbar, .dock) {
 		background: rgb(28 31 38 / 0.8);
 	}
-	[data-dir="4"] #sheet {
+	#sheet {
 		background: rgb(24 27 34 / 0.94);
 	}
-	[data-dir="4"] .tabbar::before {
+	.tabbar::before {
 		background: rgb(255 255 255 / 0.16);
 		box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
 	}
 }
 @media (prefers-reduced-transparency: reduce) {
-	:root[data-dir="4"] {
+	:root {
 		--card: #fff;
 		--fill: #f1f3f6;
 		--bar-bg: #fff;
 		--glass: none;
 	}
-	[data-dir="4"] #ambient,
-	[data-dir="4"] #recipe::before,
-	[data-dir="4"] #cook::before {
+	#ambient,
+	#recipe::before,
+	#cook::before {
+		display: none;
+	}
+}
+/* The opaque surfaces above are light: dark needs its own, or light ink lands on white cards. */
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
+	:root {
+		--card: #1c1f27;
+		--fill: #2a2e39;
+		--bar-bg: #15181e;
+	}
+}
+
+/* One line under a dish name: the tag never wraps, the note beside it gives way. */
+.tag {
+	flex: none;
+	white-space: nowrap;
+}
+.row-text,
+.row-sub {
+	min-width: 0;
+}
+.row-sub > span:last-child {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* The vessel of a step, alive: fire by heat level, steam, an oven that glows, a fan that turns. */
+.stage {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 8px 16px 8px 10px;
+	margin-bottom: 14px;
+	border-radius: 20px;
+	background: var(--card);
+}
+.stage small {
+	display: block;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--ink2);
+}
+.stage b {
+	display: block;
+	font-size: 17px;
+}
+.vessel {
+	flex: none;
+}
+.fire path {
+	fill: var(--hot);
+	stroke: none;
+	transform-box: fill-box;
+	transform-origin: 50% 100%;
+}
+.stage .fire path {
+	transform: scaleY(calc(0.3 + var(--lvl) * 0.14));
+	animation: flicker 0.45s ease-in-out infinite alternate;
+}
+.stage .fire path:nth-child(2) {
+	animation-delay: -0.2s;
+}
+.stage .fire path:nth-child(3) {
+	animation-delay: -0.33s;
+}
+.stage[data-level="0"] .fire,
+.stage[data-level="0"] .steam,
+.stage:not([data-hot]) .steam {
+	display: none;
+}
+.stage[data-level="1"] {
+	--lvl: 1;
+}
+.stage[data-level="2"] {
+	--lvl: 2;
+}
+.stage[data-level="3"] {
+	--lvl: 3;
+}
+.stage[data-level="4"] {
+	--lvl: 4;
+}
+.stage[data-level="5"] {
+	--lvl: 5;
+}
+@keyframes flicker {
+	to {
+		transform: scaleY(calc(0.22 + var(--lvl) * 0.14)) scaleX(0.82);
+	}
+}
+.steam path {
+	stroke: var(--ink2);
+	stroke-width: 2;
+	opacity: 0;
+	animation: steam 2.4s ease-out infinite;
+}
+.steam path:nth-child(2) {
+	animation-delay: 0.8s;
+}
+.steam path:nth-child(3) {
+	animation-delay: 1.6s;
+}
+.stage[data-vessel="fryer"][data-hot] .steam {
+	display: block;
+}
+@keyframes steam {
+	0% {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	30% {
+		opacity: 0.75;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-7px);
+	}
+}
+.glow {
+	fill: var(--hot);
+	stroke: none;
+	opacity: 0.2;
+}
+[data-hot] .glow {
+	animation: glow 1.5s ease-in-out infinite alternate;
+}
+@keyframes glow {
+	from {
+		opacity: 0.35;
+	}
+	to {
+		opacity: 0.95;
+	}
+}
+.fan {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+[data-hot] .fan {
+	animation: spin 1.1s linear infinite;
+}
+@keyframes spin {
+	to {
+		transform: rotate(1turn);
+	}
+}
+.outline .mini {
+	flex: none;
+	color: var(--ink2);
+}
+
+/* Recipe: a header with the photo, then four sections that fold. */
+.servings {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 12px 0 6px;
+}
+.servings span {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 600;
+}
+.servings b {
+	min-width: 30px;
+	text-align: center;
+	font-size: 22px;
+	font-variant-numeric: tabular-nums;
+}
+details {
+	margin-top: 10px;
+	border-radius: var(--r-card);
+	background: var(--card);
+}
+summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 56px;
+	padding: 0 16px;
+	font-size: 17px;
+	font-weight: 650;
+	list-style: none;
+	cursor: pointer;
+}
+summary::-webkit-details-marker {
+	display: none;
+}
+summary .ic {
+	color: var(--ink2);
+	transition: transform 0.25s;
+}
+details[open] summary .ic {
+	transform: rotate(90deg);
+}
+.fold {
+	padding: 0 16px 14px;
+}
+.fold .why:first-child {
+	margin-top: 0;
+}
+.stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+	gap: 8px;
+}
+.stats li {
+	padding: 10px 6px;
+	border-radius: 14px;
+	background: var(--fill);
+	text-align: center;
+}
+.stats b {
+	display: block;
+	font-size: 20px;
+	font-variant-numeric: tabular-nums;
+}
+.stats span {
+	font-size: 13px;
+	color: var(--ink2);
+}
+.utensils {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+.utensils li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 0 12px 0 8px;
+	border-radius: 999px;
+	background: var(--fill);
+	font-size: 14px;
+	font-weight: 600;
+}
+.utensils .ic {
+	width: 30px;
+	height: 20px;
+}
+
+/* Shopping: hide what is ticked, then take it all home. */
+.count-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+.chip {
+	min-height: 40px;
+	padding: 0 14px;
+	border-radius: 999px;
+	background: var(--card);
+	font-size: 14px;
+	font-weight: 600;
+	transition:
+		background 0.2s,
+		color 0.2s;
+}
+.chip[aria-pressed="true"] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+.hide-ticked .pick.on,
+.hide-ticked .aisle:not(:has(.pick:not(.on))) {
+	overflow: hidden;
+	animation: gone 0.35s 0.45s forwards;
+}
+/* The fade is seen; the collapse on the last frame takes the row out of the list. */
+@keyframes gone {
+	99% {
+		opacity: 0;
+		max-height: 80px;
+	}
+	100% {
+		opacity: 0;
+		max-height: 0;
+		min-height: 0;
+		margin: 0;
+		padding-block: 0;
+		border-width: 0;
+	}
+}
+.finish {
+	position: sticky;
+	bottom: 90px;
+	display: flex;
+	margin-top: 18px;
+}
+.finish[hidden] {
+	display: none;
+}
+.finish .btn {
+	flex: 1;
+	font-size: 15px;
+}
+.empty {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	padding: 60px 20px;
+	text-align: center;
+}
+.empty > .ic {
+	width: 56px;
+	height: 56px;
+	padding: 12px;
+	border-radius: 50%;
+	background: var(--accent);
+	color: var(--on-accent);
+}
+.empty b {
+	font-size: 22px;
+}
+.empty p {
+	color: var(--ink2);
+	margin-bottom: 10px;
+}
+
+/* Pantry */
+.need {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 12px;
+	padding: 12px;
+	border-radius: var(--r-card);
+	background: var(--card);
+}
+.need .ph {
+	width: 52px;
+	height: 52px;
+}
+.need small {
+	display: block;
+	font-size: 13px;
+	color: var(--ink2);
+}
+.need b {
+	font-size: 17px;
+}
+.need.ok b {
+	color: var(--accent-ink);
+}
+.missing,
+.need > .btn {
+	grid-column: 1 / -1;
+}
+.missing {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.missing li {
+	padding: 4px 10px;
+	border-radius: 999px;
+	border: 1.5px solid var(--hot);
+	font-size: 14px;
+	font-weight: 600;
+}
+.stock {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 54px;
+	padding: 5px 8px 5px 16px;
+}
+.stock + .stock {
+	border-top: 1px solid var(--line);
+}
+.stock .pick-name {
+	flex: 1;
+}
+.add {
+	display: flex;
+	gap: 8px;
+	margin-top: 18px;
+}
+.add input {
+	flex: 1;
+	min-width: 0;
+	min-height: 48px;
+	padding: 0 18px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--card);
+	color: var(--ink);
+	/* 16px keeps iOS from zooming the page on focus. */
+	font: inherit;
+	font-size: 16px;
+}
+
+/* The end of a recipe: the dish pops onto its plate under a chef's hat. */
+#done {
+	z-index: 6;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 24px 24px 110px;
+	text-align: center;
+	overflow: clip;
+	isolation: isolate;
+	transition:
+		opacity 0.3s,
+		visibility 0s 0.3s;
+}
+#done:not(.open) {
+	opacity: 0;
+}
+#done::before {
+	content: "";
+	position: absolute;
+	inset: -60px;
+	z-index: -1;
+	background: var(--ambient) center / cover;
+	filter: blur(48px) saturate(1.5);
+	opacity: 0.55;
+}
+#done h1 {
+	font-size: 32px;
+}
+#done p {
+	font-size: 17px;
+	color: var(--ink2);
+}
+.plate {
+	position: relative;
+	width: 210px;
+	height: 210px;
+	margin-bottom: 22px;
+}
+.plate .ph {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	object-fit: cover;
+	box-shadow:
+		0 0 0 8px var(--card),
+		0 24px 50px rgb(0 0 0 / 0.3);
+}
+.plate .vessel {
+	position: absolute;
+	top: 34px;
+	left: 60px;
+	color: #fff;
+}
+.plate .steam path {
+	stroke: #fff;
+	stroke-width: 1.6;
+}
+.hat {
+	position: absolute;
+	top: -36px;
+	left: 50%;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 72px;
+	height: 72px;
+	margin-left: -36px;
+	border-radius: 50%;
+	background: var(--accent);
+	color: #fff;
+	box-shadow: 0 8px 22px rgb(10 132 255 / 0.4);
+}
+.hat .ic {
+	width: 40px;
+	height: 40px;
+}
+#done.open .plate {
+	animation: pop 0.7s var(--swell) both;
+}
+#done.open .hat {
+	animation: hat 0.8s 0.4s var(--swell) both;
+}
+@keyframes pop {
+	from {
+		opacity: 0;
+		transform: scale(0.4) rotate(-25deg);
+	}
+}
+@keyframes hat {
+	from {
+		opacity: 0;
+		transform: translateY(-90px) rotate(35deg);
+	}
+}
+.party {
+	position: absolute;
+	left: 50%;
+	top: 36%;
+}
+.party i {
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	border-radius: 3px;
+	background: var(--accent);
+	opacity: 0;
+}
+.party i:nth-child(3n) {
+	background: var(--hot);
+}
+.party i:nth-child(3n + 1) {
+	border-radius: 50%;
+	background: #ffc42e;
+}
+#done.open .party i {
+	animation: burst 1.2s calc(0.35s + var(--d)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes burst {
+	0% {
+		opacity: 1;
+		transform: rotate(var(--a)) translateY(-70px) scale(0.4);
+	}
+	100% {
+		opacity: 0;
+		transform: rotate(var(--a)) translateY(-210px) scale(1);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.stage .fire path,
+	.steam path,
+	[data-hot] .glow,
+	[data-hot] .fan,
+	#done.open .plate,
+	#done.open .hat,
+	#done.open .party i {
+		animation: none;
+	}
+	.steam path {
+		opacity: 0.5;
+	}
+	.hide-ticked .pick.on,
+	.hide-ticked .aisle:not(:has(.pick:not(.on))) {
 		display: none;
 	}
 }

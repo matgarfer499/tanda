@@ -3,26 +3,37 @@
 Loop state for the Tanda build. One section per phase; an item is done only with a commit or PR
 link and a check that showed it working.
 
-## Current phase: 1 · Design directions (round 2, waiting for the owner's choice)
+## Current phase: 1 · Design (Cristal chosen, being polished with the owner)
 
-The owner saw round 1 on 2026-12-09 and chose none of the three. Round 2 is one working prototype
-with four directions (Plato, Fogón, Lista, Cristal) built from his feedback; the fourth follows a
-reference he sent mid-round, Liquid Glass UI. **Still his choice: do not pick a direction, and do
-not start phase 2 until he answers.**
+The owner chose **Cristal** on 2026-12-10 and wants the design polished before anything else:
+**do not start phase 2 until he says the design is done.** The other three directions are deleted.
 
-Round 2 evidence (2026-12-09): `pnpm design:shots` drove all four directions through Today,
-recipe, cook mode (timer, tick, every step, done), Week, meal swap and Shopping in WebKit at
-393×852, light and dark, with no console errors and no sideways scroll. Not checked: a real
-iPhone, reduced motion, VoiceOver. `backdrop-filter` blur does not render in this headless WebKit,
-so Cristal's glass was judged from tint and edges only.
+His decisions so far:
 
-Open questions for him, raised with the direction question:
+- Direction: Cristal, after Liquid Glass UI (his reference). The prototype is a CSS stand-in.
+- A meal swap is a plain swap between two days: no batch checks, no warnings.
+- "Tupper" and "De tanda" are the same thing: one label, "De tanda".
+- Cook mode follows the system light/dark setting.
 
-- After a swap the day's totals no longer match the published ones. The prototype hides them and
-  says the coach recalculates on the next publish (the app computes no nutrition).
-- Swap rule, decided by the owner on 2026-12-09: a swap is just a swap, the two days trade that
-  meal, with no batch checks or warnings. Still open: what the day's totals show after one.
-- Cristal was also looked at in Chromium, which draws the blur, light and dark.
+Round 3 (2026-12-10), from his list: a pantry tab; batch tag on one line; a send-off when a
+recipe ends; a servings selector; the recipe as a header plus four folding sections (dish,
+nutrition, ingredients, steps) with kcal and protein inside nutrition; vessels and appliances
+drawn and animated; in Shopping, hide what is ticked and "Finalizar compra", which moves it to
+the pantry.
+
+Evidence: `pnpm design:shots` drove every flow at 393×852 in WebKit and Chromium, light and dark,
+with no console errors and no sideways scroll. Not checked: a real iPhone, VoiceOver.
+
+What this adds to later phases (none of it is in the contract yet):
+
+- **Pantry**: a table and API the phone writes (add, remove, shopping lines taken home) and the
+  coach reads to propose recipes from what is at home. Needs a food id shared by recipes,
+  shopping lines and pantry: the prototype matches by name.
+- **Meal swap**: a write-back, and what the day's totals show after one (open; the prototype
+  says the coach recalculates on the next publish).
+- **Vessel per step**: the contract names equipment per method only; the prototype reads the
+  vessel from the step's words. A `vessel` field on the step would make it exact.
+- **Servings**: amounts scale in the app (allowed: grams only); nutrition stays per serving.
 
 Owner's feedback on round 1 (his words, translated):
 
@@ -53,7 +64,7 @@ What round 2 must show (my reading of the above):
 - A type scale between A and C; fewer devices per screen than B.
 - Prototypes that move: tappable steps with transitions, timers that run, ticks that animate.
 
-- Prototypes (round 2 replaced round 1 at the same link): <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
+- Prototype (same link since round 1): <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
 - Source: `design/` (`pnpm design`, `pnpm design:shots`).
 
 ## Open PRs waiting for `human-ok`

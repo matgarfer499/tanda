@@ -1,5 +1,5 @@
 /**
- * Drives the prototype in WebKit at the phone viewport, through every flow in each direction,
+ * Drives the prototype in WebKit at the phone viewport, through every flow,
  * and screenshots each state into test-results/design/. Fails on any console error.
  *
  * This WebKit build has no Apple system fonts. STANDIN_FONT (a .woff2 path) replaces the system
@@ -7,7 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { type Page, webkit } from "@playwright/test";
+import { chromium, type Page, webkit } from "@playwright/test";
 
 const out = new URL("../test-results/design/", import.meta.url);
 const scheme = process.env.SCHEME === "dark" ? "dark" : "light";
@@ -15,9 +15,11 @@ const standIn = process.env.STANDIN_FONT
 	? `@font-face{font-family:StandIn;font-weight:100 900;src:url(data:font/woff2;base64,${readFileSync(process.env.STANDIN_FONT).toString("base64")})}body,button{font-family:StandIn,sans-serif!important}`
 	: "";
 
-const browser = await webkit.launch(
-	process.env.TANDA_WEBKIT ? { executablePath: process.env.TANDA_WEBKIT } : {},
-);
+// WebKit is the phone's engine; ENGINE=chromium is for a machine whose WebKit draws no blur.
+const engine = process.env.ENGINE === "chromium" ? chromium : webkit;
+const executablePath =
+	process.env.ENGINE === "chromium" ? process.env.CHROME_PATH : process.env.TANDA_WEBKIT;
+const browser = await engine.launch(executablePath ? { executablePath } : {});
 const errors: string[] = [];
 
 async function open(width: number, height: number): Promise<Page> {
@@ -41,51 +43,80 @@ const page = await open(393, 852);
 const shot = async (name: string) => {
 	// Let transitions settle so a screenshot never catches a layer mid-flight.
 	await page.waitForTimeout(900);
-	const sideways = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+	// The phone clips its content, so the document never overflows: ask each scroller inside it.
+	// Cook mode's pager is left out, it scrolls sideways by design.
+	const sideways = await page.evaluate(() =>
+		Math.max(
+			...[...document.querySelectorAll("html, #screen, .scroll, .page, #sheet")].map(
+				(el) => el.scrollWidth - el.clientWidth,
+			),
+		),
 	);
 	if (sideways) errors.push(`${name}: sideways overflow of ${sideways}px`);
 	await page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, out)) });
 };
 
-for (const dir of [1, 2, 3, 4]) {
-	const tag = `${scheme === "dark" ? "dark-" : ""}${dir}`;
-	await page.click(`button[data-dir="${dir}"]`);
-	await page.click('[data-tab="hoy"]');
-	await shot(`${tag}-1-hoy`);
+const tag = scheme === "dark" ? "dark-" : "";
+await shot(`${tag}01-hoy`);
 
-	await page.click(".hero-open");
-	await shot(`${tag}-2-receta`);
-	await page.locator("#recipe .scroll").evaluate((el) => el.scrollTo(0, el.scrollHeight));
-	await shot(`${tag}-3-receta-pasos`);
-
-	await page.click("#recipe .dock .primary");
-	await shot(`${tag}-4-cocina-paso-1`);
-	await page.click("#cook .timer");
-	await page.click("#cook .use");
-	await page.waitForTimeout(2100);
-	await shot(`${tag}-5-cocina-temporizador`);
-	await page.click('#cook [data-go="1"]');
-	await shot(`${tag}-6-cocina-paso-2`);
-	await page.click('#cook [data-go="1"]');
-	await page.click('#cook [data-go="1"]');
-	await shot(`${tag}-7-cocina-ultimo`);
-	await page.click('#cook [data-go="1"]');
-
-	await page.click('[data-tab="semana"]');
-	await shot(`${tag}-8-semana`);
-	await page.locator(".day.now + .day [data-swap]").last().click();
-	await shot(`${tag}-9-cambiar`);
-	await page.click("#sheet [data-do-swap]");
-	await shot(`${tag}-10-cambiada`);
-
-	await page.click('[data-tab="compra"]');
-	await page.click(".pick:not(.on)");
-	await shot(`${tag}-11-compra`);
-	// Every direction starts from the same week.
-	await page.reload();
-	if (standIn) await page.addStyleTag({ content: standIn });
+await page.click(".hero-open");
+await shot(`${tag}02-receta`);
+await page.click('#recipe [data-serv="1"]');
+await page.click('#recipe [data-serv="1"]');
+for (const fold of await page.locator("#recipe summary").all()) {
+	if (!(await fold.evaluate((el) => (el.parentElement as HTMLDetailsElement).open)))
+		await fold.click();
 }
+await page.locator("#recipe summary").first().scrollIntoViewIfNeeded();
+await shot(`${tag}03-receta-abierta`);
+await page.locator("#recipe .scroll").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+await shot(`${tag}04-receta-pasos`);
+
+await page.click("#recipe .dock .primary");
+await shot(`${tag}05-cocina-paso-1`);
+await page.click("#cook .timer");
+await page.click("#cook .use");
+await page.waitForTimeout(2100);
+await shot(`${tag}06-cocina-temporizador`);
+await page.click('#cook [data-go="1"]');
+await shot(`${tag}07-cocina-paso-2`);
+await page.click('#cook [data-go="1"]');
+await page.click('#cook [data-go="1"]');
+await page.click('#cook [data-go="1"]');
+await shot(`${tag}08-a-disfrutar`);
+await page.click('#done [data-close="done"]');
+
+// Before any swap: what tonight's dish still needs.
+await page.click('[data-tab="despensa"]');
+await shot(`${tag}13-despensa`);
+
+// A recipe in the oven, for its drawing.
+await page.click('[data-tab="semana"]');
+await shot(`${tag}09-semana`);
+await page.locator('.day [data-open="salmon-con-patatas"]').first().click();
+await page.click("#recipe .dock .primary");
+await page.click('#cook [data-go="1"]');
+await shot(`${tag}10-cocina-horno`);
+await page.click('#cook [data-close="cook"]');
+await page.click('#recipe [data-close="recipe"]');
+
+await page.locator(".day.now + .day [data-swap]").last().click();
+await shot(`${tag}11-cambiar`);
+await page.click("#sheet [data-do-swap]");
+await shot(`${tag}12-cambiada`);
+
+await page.click('[data-tab="compra"]');
+await page.click(".pick:not(.on)");
+await shot(`${tag}14-compra`);
+await page.click("[data-hide]");
+await shot(`${tag}15-compra-sin-tachados`);
+await page.click("[data-finish]");
+await shot(`${tag}16-compra-finalizada`);
+await page.click('[data-tab="despensa"]');
+await page.fill(".add input", "Garbanzos");
+await page.press(".add input", "Enter");
+await page.locator("#screen").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+await shot(`${tag}17-despensa-llena`);
 await page.close();
 
 // A wide screen shows one centred phone that works with a mouse.
@@ -98,4 +129,4 @@ if (errors.length) {
 	console.error(errors.join("\n"));
 	process.exit(1);
 }
-console.log(`drove 4 directions (${scheme}) with no console errors`);
+console.log(`drove the prototype (${scheme}, ${engine.name()}) with no console errors`);
