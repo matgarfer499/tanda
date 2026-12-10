@@ -10,6 +10,7 @@ shapes of `src/contract/` (JSON Schema in `schema/`); a body that does not match
 | `GET /api/weeks`                      | both  | `{ weeks: [{ week_id, generated_at }] }`, newest first              |
 | `PUT /api/weeks/:week_id`             | coach | Publishes a week (`week.schema.json`). Replaces the document only   |
 | `GET /api/weeks/:week_id`             | both  | The week, with the contract's defaults filled in                    |
+| `DELETE /api/weeks/:week_id`          | coach | Withdraws the week and its ticks, marks, ratings and swaps, 204     |
 | `GET /api/weeks/:week_id/write-backs` | both  | Ticks, cooked marks, ratings and swaps (`write-backs.schema.json`)  |
 | `POST /api/writes`                    | phone | A batch of writes (`write-batch.schema.json`), 204                  |
 | `GET /api/pantry`                     | both  | `{ items }` (`pantry.schema.json`); an amount of 0 means it ran out |

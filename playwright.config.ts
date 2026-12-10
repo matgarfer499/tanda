@@ -1,12 +1,21 @@
 import { defineConfig } from "@playwright/test";
 
-const port = 4173;
+const port = Number(process.env.E2E_PORT) || 4173;
+/** The token of the local Worker; a deployed one takes its own from E2E_TOKEN. */
+export const LOCAL_TOKEN = "e2e-token";
 
 export default defineConfig({
 	testDir: "e2e",
 	forbidOnly: Boolean(process.env.CI),
+	// One at a time: the tests share one database and each starts by clearing its state.
+	workers: 1,
+	// "The later write wins" reads the machine's clock, and WSL2 steps it back now and then: one
+	// retry keeps a clock jump from failing the run. A real failure fails twice.
+	retries: 1,
+	// The glass draws in WebGL, which is software here and in CI: a long screen needs the room.
+	timeout: 60_000,
 	use: {
-		// E2E_BASE_URL points the same suite at a deployed app.
+		// E2E_BASE_URL points the same suite at a deployed app (with E2E_TOKEN): see docs/dev-setup.md.
 		baseURL: process.env.E2E_BASE_URL || `http://localhost:${port}`,
 		// The phone this app is built for, in points.
 		viewport: { width: 393, height: 852 },
@@ -14,6 +23,7 @@ export default defineConfig({
 		isMobile: true,
 		hasTouch: true,
 		locale: "es-ES",
+		timezoneId: "Europe/Madrid",
 	},
 	projects: [
 		{
@@ -29,10 +39,17 @@ export default defineConfig({
 		? {}
 		: {
 				webServer: {
-					command: `pnpm build && pnpm preview --port ${port} --strictPort`,
+					// The real Worker over a local D1, started empty: the app and the API as deployed.
+					command: [
+						"pnpm build",
+						"rm -rf .wrangler/e2e",
+						"wrangler d1 migrations apply tanda --local --persist-to .wrangler/e2e",
+						`wrangler dev --port ${port} --inspector-port ${port + 1000} --persist-to .wrangler/e2e --var API_TOKEN:${LOCAL_TOKEN} --show-interactive-dev-session=false`,
+					].join(" && "),
 					port,
-					// Never reuse: a preview left running would serve an old build and pass.
+					// Never reuse: a server left running would serve an old build and pass.
 					reuseExistingServer: false,
+					timeout: 120_000,
 				},
 			}),
 });

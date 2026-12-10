@@ -2,6 +2,9 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "tanda",
 	"main": "worker/index.ts",
+	// The app lives at tanda.<account>.workers.dev; no preview URLs: one version, one address.
+	"workers_dev": true,
+	"preview_urls": false,
 	"compatibility_date": "2026-12-10",
 	// One Worker serves the built app and the API: same origin, so no CORS and one deploy.
 	"assets": {

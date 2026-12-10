@@ -163,6 +163,14 @@ async function weeks(request: Request, db: D1Database, weekId?: string, sub?: st
 			? fail(404, "not found")
 			: new Response(doc, { headers: { ...headers, "content-type": "application/json" } });
 	}
+	if (request.method === "DELETE") {
+		// A week withdrawn takes what was written about it: nothing is left pointing at no week.
+		await db.batch([
+			db.prepare("DELETE FROM weeks WHERE week_id = ?").bind(week_id),
+			db.prepare("DELETE FROM state WHERE scope = ?").bind(week_id),
+		]);
+		return new Response(null, { status: 204, headers });
+	}
 	return fail(405, "method not allowed");
 }
 

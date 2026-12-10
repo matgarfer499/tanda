@@ -17,6 +17,21 @@ export function scaleAmount(
 }
 
 /**
+ * A kitchen measure ("1,5 cda") scaled like any amount, in halves: as fine as a spoon gets. One
+ * function for the ingredient list and the steps, so both show the same figure.
+ */
+export function formatHousehold(
+	household: { value: number; unit: string },
+	fraction: number,
+	servings: number,
+	yields: number,
+): string {
+	const scaled = (household.value * fraction * servings) / yields;
+	const value = Math.max(0.5, Math.round(scaled * 2) / 2);
+	return `${number.format(value)}${NBSP}${household.unit}`;
+}
+
+/**
  * An amount as a cook reads it: "150 g", "1,2 kg", "2", "1½". Rounded to what a kitchen scale
  * and a knife can do: 5 g steps from 50 g up, halves for counted things.
  */

@@ -1,10 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { test as bare } from "@playwright/test";
+import { expect, expectNoSidewaysScroll, test } from "./fixtures.ts";
 
-test("the app starts and fits the phone without sideways scroll", async ({ page }) => {
+bare("a phone without the token is sent to paste it, and can", async ({ page }) => {
 	await page.goto("/");
-	await expect(page.getByRole("heading", { name: "Tanda" })).toBeVisible();
-	const overflow = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-	);
-	expect(overflow).toBe(0);
+	await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible();
+	await expectNoSidewaysScroll(page);
+});
+
+test("a wrong token says so and offers the way to fix it", async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem("tanda.token", "wrong"));
+	await page.goto("/");
+	await expect(page.getByRole("heading", { name: "El token no es válido" })).toBeVisible();
+	await page.getByRole("link", { name: "Abrir Ajustes" }).click();
+	await expect(page.getByLabel("Token de acceso")).toBeVisible();
+});
+
+test("the four tabs open and fit the phone", async ({ page }) => {
+	await page.goto("/");
+	for (const name of ["Semana", "Compra", "Despensa", "Hoy"]) {
+		await page.getByRole("radio", { name }).click();
+		await expect(page.getByRole("radio", { name })).toBeChecked();
+		await expectNoSidewaysScroll(page);
+	}
 });

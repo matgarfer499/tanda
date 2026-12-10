@@ -9,50 +9,204 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as TabsRouteImport } from './routes/_tabs'
+import { Route as AjustesRouteImport } from './routes/ajustes'
+import { Route as TabsIndexRouteImport } from './routes/_tabs/index'
+import { Route as TabsCompraRouteImport } from './routes/_tabs/compra'
+import { Route as TabsDespensaRouteImport } from './routes/_tabs/despensa'
+import { Route as TabsSemanaRouteImport } from './routes/_tabs/semana'
+import { Route as CocinaRecipeIdRouteImport } from './routes/cocina.$recipeId'
+import { Route as RecetaRecipeIdRouteImport } from './routes/receta.$recipeId'
 
-const IndexRoute = IndexRouteImport.update({
+const TabsRoute = TabsRouteImport.update({
+  id: '/_tabs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AjustesRoute = AjustesRouteImport.update({
+  id: '/ajustes',
+  path: '/ajustes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TabsIndexRoute = TabsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => TabsRoute,
+} as any)
+const TabsCompraRoute = TabsCompraRouteImport.update({
+  id: '/compra',
+  path: '/compra',
+  getParentRoute: () => TabsRoute,
+} as any)
+const TabsDespensaRoute = TabsDespensaRouteImport.update({
+  id: '/despensa',
+  path: '/despensa',
+  getParentRoute: () => TabsRoute,
+} as any)
+const TabsSemanaRoute = TabsSemanaRouteImport.update({
+  id: '/semana',
+  path: '/semana',
+  getParentRoute: () => TabsRoute,
+} as any)
+const CocinaRecipeIdRoute = CocinaRecipeIdRouteImport.update({
+  id: '/cocina/$recipeId',
+  path: '/cocina/$recipeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecetaRecipeIdRoute = RecetaRecipeIdRouteImport.update({
+  id: '/receta/$recipeId',
+  path: '/receta/$recipeId',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof TabsIndexRoute
+  '/ajustes': typeof AjustesRoute
+  '/compra': typeof TabsCompraRoute
+  '/despensa': typeof TabsDespensaRoute
+  '/semana': typeof TabsSemanaRoute
+  '/cocina/$recipeId': typeof CocinaRecipeIdRoute
+  '/receta/$recipeId': typeof RecetaRecipeIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
+  '/compra': typeof TabsCompraRoute
+  '/despensa': typeof TabsDespensaRoute
+  '/semana': typeof TabsSemanaRoute
+  '/cocina/$recipeId': typeof CocinaRecipeIdRoute
+  '/receta/$recipeId': typeof RecetaRecipeIdRoute
+  '/': typeof TabsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_tabs': typeof TabsRouteWithChildren
+  '/ajustes': typeof AjustesRoute
+  '/_tabs/compra': typeof TabsCompraRoute
+  '/_tabs/despensa': typeof TabsDespensaRoute
+  '/_tabs/semana': typeof TabsSemanaRoute
+  '/cocina/$recipeId': typeof CocinaRecipeIdRoute
+  '/receta/$recipeId': typeof RecetaRecipeIdRoute
+  '/_tabs/': typeof TabsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ajustes'
+    | '/compra'
+    | '/despensa'
+    | '/semana'
+    | '/cocina/$recipeId'
+    | '/receta/$recipeId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/ajustes'
+    | '/compra'
+    | '/despensa'
+    | '/semana'
+    | '/cocina/$recipeId'
+    | '/receta/$recipeId'
+    | '/'
+  id:
+    | '__root__'
+    | '/_tabs'
+    | '/ajustes'
+    | '/_tabs/compra'
+    | '/_tabs/despensa'
+    | '/_tabs/semana'
+    | '/cocina/$recipeId'
+    | '/receta/$recipeId'
+    | '/_tabs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  TabsRoute: typeof TabsRouteWithChildren
+  AjustesRoute: typeof AjustesRoute
+  CocinaRecipeIdRoute: typeof CocinaRecipeIdRoute
+  RecetaRecipeIdRoute: typeof RecetaRecipeIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_tabs': {
+      id: '/_tabs'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof TabsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ajustes': {
+      id: '/ajustes'
+      path: '/ajustes'
+      fullPath: '/ajustes'
+      preLoaderRoute: typeof AjustesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_tabs/': {
+      id: '/_tabs/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof TabsIndexRouteImport
+      parentRoute: typeof TabsRoute
+    }
+    '/_tabs/compra': {
+      id: '/_tabs/compra'
+      path: '/compra'
+      fullPath: '/compra'
+      preLoaderRoute: typeof TabsCompraRouteImport
+      parentRoute: typeof TabsRoute
+    }
+    '/_tabs/despensa': {
+      id: '/_tabs/despensa'
+      path: '/despensa'
+      fullPath: '/despensa'
+      preLoaderRoute: typeof TabsDespensaRouteImport
+      parentRoute: typeof TabsRoute
+    }
+    '/_tabs/semana': {
+      id: '/_tabs/semana'
+      path: '/semana'
+      fullPath: '/semana'
+      preLoaderRoute: typeof TabsSemanaRouteImport
+      parentRoute: typeof TabsRoute
+    }
+    '/cocina/$recipeId': {
+      id: '/cocina/$recipeId'
+      path: '/cocina/$recipeId'
+      fullPath: '/cocina/$recipeId'
+      preLoaderRoute: typeof CocinaRecipeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receta/$recipeId': {
+      id: '/receta/$recipeId'
+      path: '/receta/$recipeId'
+      fullPath: '/receta/$recipeId'
+      preLoaderRoute: typeof RecetaRecipeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
 }
 
+interface TabsRouteChildren {
+  TabsCompraRoute: typeof TabsCompraRoute
+  TabsDespensaRoute: typeof TabsDespensaRoute
+  TabsSemanaRoute: typeof TabsSemanaRoute
+  TabsIndexRoute: typeof TabsIndexRoute
+}
+
+const TabsRouteChildren: TabsRouteChildren = {
+  TabsCompraRoute: TabsCompraRoute,
+  TabsDespensaRoute: TabsDespensaRoute,
+  TabsSemanaRoute: TabsSemanaRoute,
+  TabsIndexRoute: TabsIndexRoute,
+}
+
+const TabsRouteWithChildren = TabsRoute._addFileChildren(TabsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  TabsRoute: TabsRouteWithChildren,
+  AjustesRoute: AjustesRoute,
+  CocinaRecipeIdRoute: CocinaRecipeIdRoute,
+  RecetaRecipeIdRoute: RecetaRecipeIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

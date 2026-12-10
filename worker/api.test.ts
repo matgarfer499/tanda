@@ -50,6 +50,7 @@ describe("the bearer token", () => {
 		["GET", "/api/weeks"],
 		["GET", "/api/weeks/2026-01-05"],
 		["PUT", "/api/weeks/2026-01-05"],
+		["DELETE", "/api/weeks/2026-01-05"],
 		["GET", "/api/weeks/2026-01-05/write-backs"],
 		["POST", "/api/writes"],
 		["GET", "/api/pantry"],
@@ -95,6 +96,14 @@ describe("weeks", () => {
 		await send("POST", "/api/writes", { ticks: [tick(true, "2026-01-05T10:00:00Z")] });
 		await publish({ ...sampleWeek, generated_at: "2026-01-06T08:00:00Z" });
 		expect(await writeBacks()).toMatchObject({ ticks: [{ item: "super-cebolla", checked: true }] });
+	});
+
+	it("withdraws a week with what was written about it, and leaves the pantry", async () => {
+		await publish();
+		await send("POST", "/api/writes", { ticks: [tick(true, "2026-01-05T10:00:00Z")] });
+		expect((await api(`/api/weeks/${sampleWeek.week_id}`, { method: "DELETE" })).status).toBe(204);
+		expect((await api(`/api/weeks/${sampleWeek.week_id}`)).status).toBe(404);
+		expect(await writeBacks()).toMatchObject({ ticks: [] });
 	});
 });
 
