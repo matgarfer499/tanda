@@ -28,14 +28,14 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
-  # The browser suite, cut in pieces that run side by side: each piece starts its own Workers
-  # (one per Playwright worker, each with its own database) and takes under two minutes.
+  # The browser suite, cut in pieces that run side by side, each with its own Worker and
+  # database, so the whole of CI takes about as long as its slowest piece.
   e2e:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -45,4 +45,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps webkit
-      - run: pnpm e2e --shard=${{ matrix.shard }}/8
+      # One test at a time: the runner's four cores are taken by one browser drawing in software.
+      - run: pnpm e2e --shard=${{ matrix.shard }}/16
+        env:
+          E2E_WORKERS: 1
