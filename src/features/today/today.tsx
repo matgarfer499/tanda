@@ -19,7 +19,7 @@ import {
 import { type Tanda, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
 import { GlassButton, GlassCard } from "@/shared/liquid-glass";
-import { Ambient, DishPhoto } from "@/shared/ui/dish-photo";
+import { DishPhoto } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
 import { servingsLabel } from "@/shared/ui/words";
 
@@ -55,7 +55,6 @@ export function Today() {
 
 	return (
 		<Screen className="gap-5 pb-[calc(var(--bar)+1.5rem)]">
-			<Ambient recipeId={hero?.recipeId ?? ""} recipe={hero?.recipe} />
 			<motion.header
 				initial={{ opacity: 0, y: reduce ? 0 : 8 }}
 				animate={{ opacity: 1, y: 0 }}

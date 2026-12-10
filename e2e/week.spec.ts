@@ -207,17 +207,16 @@ test("a swap in the next week is written against that week", async ({ page, serv
 		.toBeGreaterThanOrEqual(2);
 });
 
-test("the week has the plain page behind it: no dish-coloured ambient backdrop", async ({
+test("the four tabs have the plain page behind them: no dish-coloured backdrop", async ({
 	page,
 }) => {
-	// The ambient is the fixed, blurred layer behind a screen (`-z-10`). Today draws one...
-	await page.goto("/");
-	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-	await expect(page.locator("body div.-z-10")).toHaveCount(1);
-	// ...and the week does not.
+	// The ambient is the fixed, blurred layer behind a screen (`-z-10`): the recipe keeps it.
+	for (const path of ["/", "/semana", "/compra", "/despensa"]) {
+		await page.goto(path);
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await expect(page.locator("body div.-z-10")).toHaveCount(0);
+	}
 	await page.goto("/semana");
-	await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
-	await expect(page.locator("body div.-z-10")).toHaveCount(0);
 	await shot(page, "week-plain");
 });
 

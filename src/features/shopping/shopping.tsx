@@ -6,7 +6,6 @@ import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
 import { Switch } from "@/shared/liquid-glass/controls/Switch";
 import { toast } from "@/shared/liquid-glass/glass-toast";
-import { Ambient } from "@/shared/ui/dish-photo";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
 import { plural } from "@/shared/ui/words";
@@ -120,7 +119,6 @@ export function Shopping() {
 
 	return (
 		<MotionConfig reducedMotion="user">
-			{tonight ? <Ambient recipeId={tonight.dish.recipe} recipe={tonight.recipe} /> : null}
 			{/* The tab bar's top edge is its safe-area padding plus 3.75rem; the dock stands 0.75rem above it. */}
 			<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.25rem)]">
 				<header className="pt-1">

@@ -3,17 +3,17 @@
 	<defs><radialGradient id="g" cx=".5" cy=".25" r=".95"><stop offset="0" stop-color="#2b3a5c"/><stop offset="1" stop-color="#0b0d12"/></radialGradient></defs>
 	<rect id="bg" width="1024" height="1024" fill="url(#g)"/>
 	<g id="mark">
-		<rect x="60" y="430" width="904" height="164" rx="66" fill="#fff"/>
-		<circle cx="512" cy="512" r="346" fill="#fff"/>
-		<circle cx="512" cy="512" r="306" fill="#121a2b"/>
-		<g stroke-width="24" stroke-linejoin="round">
-			<path d="M512.1 450.0L423.3 265.5A262 262 0 0 1 600.7 265.5L511.9 450.0z" fill="#ff5a1f" stroke="#ff5a1f" transform="translate(0 -62)"/>
-			<path d="M560.5 473.4L649.4 288.9A262 262 0 0 1 760.1 427.7L560.4 473.3z" fill="#ffc42e" stroke="#ffc42e"/>
-			<path d="M572.4 525.9L772.1 480.3A262 262 0 0 1 732.6 653.4L572.5 525.7z" fill="#f4ecdc" stroke="#f4ecdc"/>
-			<path d="M538.8 567.9L698.9 695.6A262 262 0 0 1 539.0 772.6L539.0 567.8z" fill="#58b368" stroke="#58b368"/>
-			<path d="M485.0 567.8L485.0 772.6A262 262 0 0 1 325.1 695.6L485.2 567.9z" fill="#e0393e" stroke="#e0393e"/>
-			<path d="M451.5 525.7L291.4 653.4A262 262 0 0 1 251.9 480.3L451.6 525.9z" fill="#f4ecdc" stroke="#f4ecdc"/>
-			<path d="M463.6 473.3L263.9 427.7A262 262 0 0 1 374.6 288.9L463.5 473.4z" fill="#58b368" stroke="#58b368"/>
+		<g fill="none" stroke-width="48" stroke-linecap="round">
+			<path d="M272 500c-22-47.5 22-47.5 0-95s22-47.5 0-95" stroke="#fff" opacity=".78"/>
+			<path d="M352 500c-22-72.5 22-72.5 0-145s22-72.5 0-145" stroke="#fff" opacity=".78"/>
+			<path d="M432 500c-22-57.5 22-57.5 0-115s22-57.5 0-115" stroke="#fff" opacity=".78"/>
+			<path d="M512 500c-22-87.5 22-87.5 0-175s22-87.5 0-175" stroke="#ff5a1f"/>
+			<path d="M592 500c-22-62.5 22-62.5 0-125s22-62.5 0-125" stroke="#fff" opacity=".78"/>
+			<path d="M672 500c-22-77.5 22-77.5 0-155s22-77.5 0-155" stroke="#fff" opacity=".78"/>
+			<path d="M752 500c-22-52.5 22-52.5 0-105s22-52.5 0-105" stroke="#fff" opacity=".78"/>
 		</g>
+		<rect x="132" y="650" width="760" height="72" rx="36" fill="#fff" opacity=".55"/>
+		<rect x="196" y="568" width="632" height="64" rx="32" fill="#fff"/>
+		<path d="M236 632h552v120a100 100 0 0 1-100 100H336a100 100 0 0 1-100-100z" fill="#fff"/>
 	</g>
 </svg>
