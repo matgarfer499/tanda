@@ -53,13 +53,14 @@ export function duration(seconds: number, max?: number): string {
 export const clock = (seconds: number) =>
 	`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
+/** Label and flame level (0 to 5) for each heat the contract knows. */
 const HEAT = {
-	off: "Fuera del fuego",
-	low: "Fuego bajo",
-	"medium-low": "Fuego medio-bajo",
-	medium: "Fuego medio",
-	"medium-high": "Fuego medio-alto",
-	high: "Fuego alto",
+	off: ["Fuera del fuego", 0],
+	low: ["Fuego bajo", 1],
+	"medium-low": ["Fuego medio-bajo", 2],
+	medium: ["Fuego medio", 3],
+	"medium-high": ["Fuego medio-alto", 4],
+	high: ["Fuego alto", 5],
 } as const;
 
 /** "lentejas" for "Lentejas estofadas con verduras": how a cook names the dish in passing. */
@@ -138,128 +139,156 @@ export const targets = week.targets;
 /** "Del 5 al 11 de enero". */
 export const weekRange = `Del ${dayNumber(week.week_id)} al ${dayAndMonth(days.at(-1)?.date ?? week.week_id)}`;
 
-/** Each cooked batch and the meals it feeds, in date order: the app's own way to see a week. */
-export const batches = Object.entries(week.recipes)
-	.filter(([, recipe]) => recipe.yields > 1)
-	.map(([id, recipe]) => {
-		const uses = days.flatMap((day) =>
-			day.meals.filter((meal) => meal.recipe === id).map((meal) => ({ date: day.date, meal })),
-		);
-		const cooked =
-			uses.find((use) => use.meal.kind === "cook")?.date ?? uses[0]?.meal.cookedOn ?? null;
-		return {
-			id,
-			title: recipe.title,
-			short: shortName(recipe.title),
-			yields: recipe.yields,
-			cooked,
-			uses,
-		};
-	})
-	.filter((batch) => batch.uses.length > 0);
-export const batchOf = (recipe: string | null) => batches.findIndex((batch) => batch.id === recipe);
+/** How many servings the selector offers. */
+const MAX_SERVINGS = 8;
+type Measured = Recipe["methods"][number]["ingredients"][number];
+/**
+ * The printed amount at 1, 2 … 8 servings, so the page scales by picking and computes nothing.
+ * Empty for an ingredient without an amount ("al gusto").
+ */
+function amounts(ingredient: Measured, fraction: number, yields: number): string[] {
+	if (!ingredient.amount && !ingredient.household) return [];
+	// A recipe that yields more than the selector offers still prints its own amounts.
+	return Array.from({ length: Math.max(MAX_SERVINGS, yields) }, (_, index) => {
+		const servings = index + 1;
+		if (ingredient.amount)
+			return formatAmount(scaleAmount(ingredient.amount, fraction, servings, yields));
+		const household = ingredient.household;
+		if (!household) return "";
+		// Spoons and leaves go by quarters: "0,5 hojas" reads, "0,4375" does not.
+		const quarters = Math.round(((household.value * fraction * servings) / yields) * 4);
+		const value = Math.max(1, quarters) / 4;
+		return `${thousands.format(value)}\u00a0${household.unit}`;
+	});
+}
 
-function stepView(recipe: Recipe, step: Step, index: number, total: number) {
+/** The drawing a step shows: what the food is in. The contract names no vessel per step, so it
+ * is read from the step's own words, then from the method's equipment. */
+const VESSELS = [
+	["olla", "pot", "Olla"],
+	["cazo", "pot", "Cazo"],
+	["sartén", "pan", "Sartén"],
+] as const;
+function vessel(method: Recipe["methods"][number], step: Step) {
+	const appliance = step.appliance ?? method.appliance;
+	if (appliance === "oven") return { kind: "oven", label: "Horno" };
+	if (appliance === "air-fryer") return { kind: "fryer", label: "Freidora de aire" };
+	if (appliance === "none") return { kind: "bowl", label: "Sin fuego" };
+	// From the start of a word: "cebolla" is not an "olla".
+	const named = (text: string) =>
+		VESSELS.find(([word]) => new RegExp(`(?<!\\p{L})${word}`, "iu").test(text));
+	const found = named(step.text) ?? named(method.equipment.join(" "));
+	return found ? { kind: found[1], label: found[2] } : { kind: "pan", label: "Sartén" };
+}
+
+function stepView(recipe: Recipe, step: Step) {
 	const method = recipe.methods[0];
 	return {
-		n: index + 1,
-		total,
 		title: step.title ?? "",
 		text: step.text,
-		heat: step.heat ? HEAT[step.heat] : step.temp_c ? `Horno a ${step.temp_c} °C` : "",
+		vessel: method ? vessel(method, step) : { kind: "bowl", label: "" },
+		/** `level` null means the step uses no hob: an oven, or nothing. */
+		heat: step.heat
+			? { label: HEAT[step.heat][0], level: HEAT[step.heat][1] as number, oven: false }
+			: step.temp_c
+				? {
+						label: `${(step.appliance ?? method?.appliance) === "air-fryer" ? "Freidora" : "Horno"} a ${step.temp_c}\u00a0°C`,
+						level: null,
+						oven: true,
+					}
+				: null,
 		cue: step.cue ?? "",
 		tip: step.tip ?? "",
-		timers: step.timers,
+		timers: step.timers.map((timer) => ({
+			id: timer.id,
+			label: timer.label,
+			seconds: timer.seconds,
+			range: duration(timer.seconds, timer.max_seconds),
+		})),
 		uses: step.uses.flatMap((use) => {
 			const ingredient = method?.ingredients.find((candidate) => candidate.id === use.ingredient);
 			if (!ingredient) return [];
-			// The directions word a split as "la mitad", so only an exact half counts.
-			const split = use.fraction === 0.5;
 			return [
 				{
 					food: ingredient.food,
 					prep: ingredient.prep ?? "",
-					split,
-					amount: ingredient.amount
-						? formatAmount(
-								scaleAmount(ingredient.amount, use.fraction, recipe.yields, recipe.yields),
-							)
-						: ingredient.household
-							? `${thousands.format(ingredient.household.value * use.fraction)}\u00a0${esc(ingredient.household.unit)}`
-							: "",
+					// Worded as "la mitad", so only an exact half counts.
+					half: use.fraction === 0.5,
+					amounts: amounts(ingredient, use.fraction, recipe.yields),
 				},
 			];
 		}),
 	};
 }
 
-/** The hardest step in the week: six ingredients, one of them split, two timers, four lines. */
-const cooking = recipeOf("lentejas-con-verduras");
-const steps = cooking.methods[0]?.steps ?? [];
-export const cook = {
-	title: cooking.title,
-	yields: cooking.yields,
-	steps: steps.map((step, index) => stepView(cooking, step, index, steps.length)),
-};
-const firstStep = cook.steps[0];
-if (!firstStep) throw new Error("the cooking recipe has no steps");
-export const step = firstStep;
-export const nextStep = cook.steps[1];
-
-export const shopping = {
-	chain: week.shopping[0]?.chain ?? "",
-	total: week.shopping.length,
-	done: week.shopping.filter((item) => TICKED.has(item.id)).length,
-	sections: [...new Set(week.shopping.map((item) => item.section))].map((section) => {
-		const items = week.shopping
-			.filter((item) => item.section === section)
-			.map((item) => ({
-				line: item.line,
-				amount: item.amount ? formatAmount(item.amount) : "",
-				checked: TICKED.has(item.id),
-				recipes: item.recipes,
-				for: item.recipes.map((id) => shortName(recipeOf(id).title)),
-			}));
-		return { section, items, done: items.filter((item) => item.checked).length };
-	}),
-};
-
-export type Direction = {
-	/** One letter: the file prefix and the class its styles are scoped to. */
-	id: string;
-	/** The anchor on the overview page. */
-	slug: string;
-	name: string;
-	/** One sentence the owner reads above the screens. */
-	idea: string;
-	/** "light" or "dark", pinned so screenshots do not depend on the machine. */
-	scheme: "light" | "dark";
-	fonts?: string;
-	css: string;
-	screens: Record<"today" | "cook" | "shopping" | "week", () => string>;
-};
-
-export const SCREEN_NAMES = {
-	today: "Hoy",
-	cook: "Modo cocina",
-	shopping: "Compra",
-	week: "Semana",
-} as const;
-
-/** Stroke icons, drawn once. 24px box, inherits the text colour. */
-const icon = (paths: string) =>
-	`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-export const icons = {
-	today: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
-	week: icon(
-		'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-	),
-	shopping: icon(
-		'<path d="M4 5h2.2l2 10.5h9.6L20 8H7.2"/><circle cx="9.5" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/>',
-	),
-	check: icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
-	close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
-	play: `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>`,
-	back: icon('<path d="M15 5l-7 7 7 7"/>'),
-	forward: icon('<path d="M9 5l7 7-7 7"/>'),
-};
+/** Everything the prototype's script needs, as plain data. `photos` maps recipe id to a file. */
+export function model(photos: Record<string, { file: string; credit: string }>) {
+	return {
+		today: TODAY,
+		weekRange,
+		targets,
+		days: days.map((day) => ({
+			...day,
+			name: dayName(day.date),
+			short: dayShort(day.date),
+			number: dayNumber(day.date),
+		})),
+		recipes: Object.fromEntries(
+			Object.entries(week.recipes).map(([id, recipe]) => {
+				const method = recipe.methods[0];
+				if (!method) throw new Error(`recipe ${id} has no method`);
+				return [
+					id,
+					{
+						title: recipe.title,
+						short: shortName(recipe.title),
+						photo: photos[id] ?? null,
+						yields: recipe.yields,
+						why: recipe.why ?? "",
+						minutes: method.minutes_total,
+						active: method.minutes_active,
+						assembled: method.appliance === "none",
+						nutrition: method.nutrition_per_serving,
+						equipment: method.equipment,
+						ingredients: method.ingredients.map((ingredient) => ({
+							food: ingredient.food,
+							amounts: amounts(ingredient, 1, recipe.yields),
+						})),
+						steps: method.steps.map((step) => stepView(recipe, step)),
+					},
+				];
+			}),
+		),
+		// The contract has no pantry yet: these staples are the prototype's own, to show the screen.
+		pantry: (
+			[
+				["Aceite de oliva", 500, "ml"],
+				["Sal", 0, ""],
+				["Ajo", 6, "ud"],
+				["Arroz redondo", 1000, "g"],
+				["Pimentón dulce", 1, "ud"],
+				["Laurel", 0, ""],
+				["Vinagre de Jerez", 250, "ml"],
+				["Huevos", 4, "ud"],
+			] as const
+		).map(([name, value, unit]) => ({ name, value, unit, section: "Básicos" })),
+		shopping: {
+			chain: week.shopping[0]?.chain ?? "",
+			sections: [...new Set(week.shopping.map((item) => item.section))].map((section) => ({
+				section,
+				items: week.shopping
+					.filter((item) => item.section === section)
+					.map((item) => ({
+						id: item.id,
+						line: item.line,
+						amount: item.amount ? formatAmount(item.amount) : "",
+						// The pantry keeps numbers, to add up and count down.
+						value: item.amount?.value ?? 0,
+						unit: item.amount ? (item.amount.unit === "unit" ? "ud" : item.amount.unit) : "",
+						checked: TICKED.has(item.id),
+					})),
+			})),
+		},
+	};
+}
+export type Model = ReturnType<typeof model>;

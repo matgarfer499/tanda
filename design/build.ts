@@ -1,100 +1,73 @@
 /**
- * Writes the prototypes from the sample week into test-results/design/ (git-ignored): one page per screen
- * (<direction>-<screen>.html, what the screenshots use) and index.html, every screen on one page
- * for reading on the phone. Run with `pnpm design`.
+ * Builds the round 2 prototype into test-results/design/ (git-ignored): one working page,
+ * index.html, with the dish photos beside it. Run with `pnpm design`.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { a } from "./a.ts";
-import { b } from "./b.ts";
-import { c } from "./c.ts";
-import { type Direction, SCREEN_NAMES } from "./lib.ts";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { model } from "./lib.ts";
 
-export const directions: Direction[] = [a, b, c];
+const here = (path: string) => new URL(path, import.meta.url);
+const out = here("../test-results/design/");
 
-const base = `*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;-webkit-font-smoothing:antialiased}button{cursor:pointer}p{margin:0;text-wrap:pretty}h1,h2{text-wrap:balance}:focus-visible{outline:3px solid currentColor;outline-offset:2px}`;
+/** Recipe id -> photo file in design/photos/ and its credit line. Recipes without one get a tile. */
+const credits: Record<string, { file: string; credit: string }> = JSON.parse(
+	readFileSync(here("./photos/credits.json"), "utf8"),
+);
+const photos = Object.fromEntries(
+	Object.entries(credits)
+		.filter(([, photo]) => existsSync(here(`./photos/${photo.file}`)))
+		.map(([id, photo]) => [id, { file: `photos/${photo.file}`, credit: photo.credit }]),
+);
 
-export function page(direction: Direction, screen: keyof Direction["screens"]): string {
-	return `<!doctype html>
+const TABS = [
+	["hoy", "Hoy", '<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/>'],
+	[
+		"semana",
+		"Semana",
+		'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+	],
+	[
+		"compra",
+		"Compra",
+		'<path d="M4 5h2.2l2 10.5h9.6L20 8H7.2"/><circle cx="9.5" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/>',
+	],
+	[
+		"despensa",
+		"Despensa",
+		'<path d="M3.5 20.5h17M3.5 11h17"/><rect x="6" y="5" width="4" height="6" rx="1"/><rect x="13" y="6.5" width="5" height="4.5" rx="1"/><rect x="5.5" y="14.5" width="6" height="6" rx="1"/><path d="M15 20.5v-4.5a1.5 1.5 0 0 1 3 0v4.5"/>',
+	],
+] as const;
+
+export const page = () => `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="${direction.scheme}">
-<title>${direction.name}: ${SCREEN_NAMES[screen]}</title>
-${direction.fonts ?? ""}
-<style>${base}${direction.css}</style>
+<title>Tanda: prototipo Cristal</title>
+<meta name="claude:search" content="Prototipo navegable de Tanda, una app de móvil con el menú de la semana, la compra, la despensa y un modo cocina paso a paso, en estilo de cristal translúcido. Se puede tocar: abrir una receta, elegir raciones, cocinar deslizando los pasos con temporizadores, tachar la compra, pasarla a la despensa e intercambiar comidas entre días. Fotos de los platos y datos de ejemplo.">
+<style>${readFileSync(here("./app.css"), "utf8")}</style>
 </head>
 <body>
-${direction.screens[screen]()}
+<div class="phone">
+<div id="ambient" aria-hidden="true"></div>
+<main id="screen"></main>
+<nav class="tabbar" aria-label="Secciones">${TABS.map(([id, label, paths]) => `<button data-tab="${id}"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>${label}</button>`).join("")}</nav>
+<section id="recipe" class="layer" aria-label="Receta"></section>
+<section id="cook" class="layer" aria-label="Modo cocina"></section>
+<div id="scrim"></div>
+<section id="sheet" class="layer" aria-label="Cambiar comida"></section>
+<section id="done" class="layer" aria-label="Receta terminada"></section>
+<div id="toast" role="status"></div>
+</div>
+<script type="application/json" id="data">${JSON.stringify(model(photos)).replace(/</g, "\\u003c")}</script>
+<script>${readFileSync(here("./app.js"), "utf8")}</script>
 </body>
 </html>
 `;
-}
-
-const screens = Object.keys(SCREEN_NAMES) as (keyof typeof SCREEN_NAMES)[];
-
-/** A direction's stylesheet, scoped to its own frames with CSS nesting so three can share a page. */
-const scoped = (direction: Direction) =>
-	`.frame.${direction.id}{color-scheme:${direction.scheme};${direction.css.replace(/(^|})\s*(:root|body)\{/g, "$1&{")}}`;
-
-const overview = `
-body{background:#ECECEF;color:#111;font:16px/1.4 -apple-system,system-ui,"Helvetica Neue",sans-serif}
-.intro,.direction>header{max-width:68ch;padding:0 20px}
-.intro{padding-top:24px}
-.intro h1{font-size:26px;line-height:1.15;margin:0 0 8px}
-.intro p{margin:0 0 10px;color:#3C3C43}
-.jump{position:sticky;top:0;z-index:2;display:flex;gap:6px;padding:8px 20px;background:#ECECEF;overflow-x:auto}
-.jump a{flex:none;min-height:44px;display:grid;place-items:center;padding:0 10px;font-size:14px;border-radius:8px;background:#fff;color:#111;font-weight:600;text-decoration:none}
-.direction{padding:28px 0 8px;scroll-margin-top:60px}
-.direction h2{font-size:22px;margin:0 0 4px}
-.direction>header p{margin:0 0 16px;color:#3C3C43}
-.frames{display:flex;flex-wrap:wrap;gap:28px 24px;align-items:flex-start}
-figure{margin:0;width:393px;max-width:100%}
-figcaption{padding:0 20px 8px;font-size:14px;font-weight:600;color:#3C3C43}
-.frame{overflow:hidden}
-.frame .tabs,.frame .pager{position:static}
-@media (min-width:500px){.frames{padding:0 20px}figcaption{padding-left:0}.frame{border-radius:28px}}
-`;
-
-function index(): string {
-	return `<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tanda: tres direcciones de diseño</title>
-<meta name="claude:search" content="Tres propuestas de diseño para Tanda, una app de móvil con el menú de la semana, la compra y un modo cocina paso a paso. Cada propuesta enseña cuatro pantallas a tamaño real: Hoy, Modo cocina, Compra y Semana, con datos de ejemplo. Prototipos estáticos para comparar y elegir una dirección visual.">
-${directions.map((direction) => direction.fonts ?? "").join("")}
-<style>${base}${overview}${directions.map(scoped).join("")}</style>
-</head>
-<body>
-<header class="intro">
-<h1>Tanda: tres direcciones de diseño</h1>
-<p>Cuatro pantallas por dirección, a tamaño real y con una semana inventada: Hoy, Modo cocina, Compra y Semana. Es miércoles 7, día de oficina, y esta noche toca cocinar una tanda de lentejas.</p>
-<p>Son maquetas: los botones no hacen nada. Cada pantalla deja arriba y abajo el hueco que ocupan la hora y la barra de inicio del iPhone.</p>
-</header>
-<nav class="jump" aria-label="Direcciones">${directions.map((direction) => `<a href="#${direction.slug}">${direction.name}</a>`).join("")}</nav>
-${directions
-	.map(
-		(direction) => `<section class="direction" id="${direction.slug}">
-<header><h2>${direction.name}</h2><p>${direction.idea}</p></header>
-<div class="frames">${screens.map((screen) => `<figure><figcaption>${SCREEN_NAMES[screen]}</figcaption><div class="frame ${direction.id}">${direction.screens[screen]().replace("<main ", "<div ").replace("</main>", "</div>")}</div></figure>`).join("")}</div>
-</section>`,
-	)
-	.join("")}
-</body>
-</html>
-`;
-}
 
 if (import.meta.main) {
-	const out = new URL("../test-results/design/", import.meta.url);
 	mkdirSync(out, { recursive: true });
-	for (const direction of directions) {
-		for (const screen of screens) {
-			writeFileSync(new URL(`${direction.id}-${screen}.html`, out), page(direction, screen));
-		}
-	}
-	writeFileSync(new URL("index.html", out), index());
-	console.log(`wrote ${directions.length * 4} screens to test-results/design/`);
+	if (existsSync(here("./photos/")))
+		cpSync(here("./photos/"), new URL("photos/", out), { recursive: true });
+	writeFileSync(new URL("index.html", out), page());
+	console.log(`wrote test-results/design/index.html with ${Object.keys(photos).length} photos`);
 }

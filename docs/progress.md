@@ -3,10 +3,43 @@
 Loop state for the Tanda build. One section per phase; an item is done only with a commit or PR
 link and a check that showed it working.
 
-## Current phase: 1 · Design directions (round 2, not started)
+## Current phase: 1 · Design (Cristal chosen, being polished with the owner)
 
-The owner saw round 1 on 2026-12-09 and chose none of the three. Round 2 builds new prototypes
-from his feedback and asks again. **Still his choice: do not pick a direction.**
+The owner chose **Cristal** on 2026-12-10 and wants the design polished before anything else:
+**do not start phase 2 until he says the design is done.** The other three directions are deleted.
+
+His decisions so far:
+
+- Direction: Cristal, after Liquid Glass UI (his reference). The prototype is a CSS stand-in.
+- A meal swap is a plain swap between two days: no batch checks, no warnings.
+- "Tupper" and "De tanda" are the same thing: one label, "De tanda".
+- Cook mode follows the system light/dark setting.
+
+Round 3 (2026-12-10), from his list: a pantry tab; batch tag on one line; a send-off when a
+recipe ends; a servings selector; the recipe as a header plus four folding sections (dish,
+nutrition, ingredients, steps) with kcal and protein inside nutrition; vessels and appliances
+drawn and animated; in Shopping, hide what is ticked and "Finalizar compra", which moves it to
+the pantry.
+
+Evidence: `pnpm design:shots` drove every flow at 393×852 in WebKit and Chromium, light and dark,
+with no console errors and no sideways scroll. Not checked: a real iPhone, VoiceOver.
+
+Also asked on 2026-12-10: pantry products with a picker, quantity and unit, and counting down; a
+switch for "Ocultar lo tachado"; "Finalizar compra" docked on the tab bar; and the app to be far
+more spectacular in animation and icons. For that, `CLAUDE.md` › UI work names the skills to load
+(seven added from `emilkowalski/skills`, MIT, read in full before installing) and the two
+libraries to try in phase 4: Liquid Glass UI and lucide-animated.
+
+What this adds to later phases (none of it is in the contract yet):
+
+- **Pantry**: a table and API the phone writes (add, remove, shopping lines taken home) and the
+  coach reads to propose recipes from what is at home. Needs a food id shared by recipes,
+  shopping lines and pantry: the prototype matches by name.
+- **Meal swap**: a write-back, and what the day's totals show after one (open; the prototype
+  says the coach recalculates on the next publish).
+- **Vessel per step**: the contract names equipment per method only; the prototype reads the
+  vessel from the step's words. A `vessel` field on the step would make it exact.
+- **Servings**: amounts scale in the app (allowed: grams only); nutrition stays per serving.
 
 Owner's feedback on round 1 (his words, translated):
 
@@ -37,7 +70,7 @@ What round 2 must show (my reading of the above):
 - A type scale between A and C; fewer devices per screen than B.
 - Prototypes that move: tappable steps with transitions, timers that run, ticks that animate.
 
-- Round 1 prototypes: <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
+- Prototype (same link since round 1): <https://claude.ai/artifact/62wjXv7DDqDFs13rHeJKJX> (private to the owner).
 - Source: `design/` (`pnpm design`, `pnpm design:shots`).
 
 ## Open PRs waiting for `human-ok`
