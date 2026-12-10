@@ -49,6 +49,17 @@ export async function read<T>(path: string): Promise<T> {
 	}
 }
 
+/** Changes a kept answer, when there is one: what was sent must read the same without a connection. */
+export function amend<T>(path: string, change: (kept: T) => T): void {
+	const key = READ_PREFIX + path;
+	try {
+		const kept = localStorage.getItem(key);
+		if (kept !== null) localStorage.setItem(key, JSON.stringify(change(JSON.parse(kept) as T)));
+	} catch {
+		// Storage full or a broken copy: the next read replaces it.
+	}
+}
+
 /** Drops kept answers whose path does not start with one of `keep`: weeks that are over. */
 export function forget(prefix: string, keep: string[]): void {
 	for (const key of Object.keys(localStorage)) {

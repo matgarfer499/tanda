@@ -1,6 +1,6 @@
 /** Pure logic of the recipe screen: what the cook reads, as words and numbers. No DOM. */
 import type { Ingredient, Method, Recipe, Step, Utensil } from "../../contract/week.ts";
-import { formatAmount, scaleAmount } from "../../shared/amounts.ts";
+import { formatAmount, formatHousehold, scaleAmount } from "../../shared/amounts.ts";
 
 const NBSP = " ";
 export const MIN_SERVINGS = 1;
@@ -34,12 +34,7 @@ const decimal = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
  */
 export function ingredientAmount(ingredient: Ingredient, servings: number, yields: number): string {
 	if (ingredient.amount) return formatAmount(scaleAmount(ingredient.amount, 1, servings, yields));
-	if (ingredient.household) {
-		// Halves are as fine as a spoon gets.
-		const scaled = (ingredient.household.value * servings) / yields;
-		const value = Math.max(0.5, Math.round(scaled * 2) / 2);
-		return `${decimal.format(value)}${NBSP}${ingredient.household.unit}`;
-	}
+	if (ingredient.household) return formatHousehold(ingredient.household, 1, servings, yields);
 	return "al gusto";
 }
 

@@ -14,6 +14,9 @@ const row = (page: Page, name: string) => page.locator("li", { has: line(page, n
 const held = async (server: {
 	pantry: () => Promise<{ items: { food_id: string; amount: { value: number; unit: string } }[] }>;
 }) => (await server.pantry()).items.filter((item) => item.amount.value > 0);
+/** Only this line's tick: one another spec made stays stored, unticked, after the state is cleared. */
+const calabacin = <T extends { item: string }>(ticks: T[]) =>
+	ticks.filter((tick) => tick.item === "super-calabacin");
 const left = (page: Page, left: number, of = 15) =>
 	expect(page.getByText(`Quedan ${left} de ${of}`)).toBeVisible();
 
@@ -44,7 +47,7 @@ test("a tick reaches the API, survives a reload and unticking writes false", asy
 	await expect(line(page, "Calabacín")).toBeChecked();
 	await left(page, 14);
 	await expect
-		.poll(async () => (await server.writeBacks()).ticks)
+		.poll(async () => calabacin((await server.writeBacks()).ticks))
 		.toEqual([expect.objectContaining({ item: "super-calabacin", checked: true, bought: false })]);
 
 	await page.reload();
@@ -55,7 +58,7 @@ test("a tick reaches the API, survives a reload and unticking writes false", asy
 	await line(page, "Calabacín").click();
 	await expect(line(page, "Calabacín")).not.toBeChecked();
 	await expect
-		.poll(async () => (await server.writeBacks()).ticks)
+		.poll(async () => calabacin((await server.writeBacks()).ticks))
 		.toEqual([expect.objectContaining({ item: "super-calabacin", checked: false })]);
 	await left(page, 15);
 });

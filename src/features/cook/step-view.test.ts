@@ -41,6 +41,8 @@ describe("amounts of a step", () => {
 		expect(stepRows(pimenton, method.ingredients, 4, 4)[0]?.amount).toBe("2 cdta");
 		const salt = stepRows(sofrito, method.ingredients, 6, 4).find((row) => row.food === "Sal");
 		expect(salt?.amount).toBe("al gusto");
+		// The same figure as the ingredient list: halves, never "0,8 cdta".
+		expect(stepRows(pimenton, method.ingredients, 3, 4)[0]?.amount).toBe("1,5 cdta");
 	});
 
 	it("names the share an ingredient is split into", () => {

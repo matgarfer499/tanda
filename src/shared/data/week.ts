@@ -6,7 +6,7 @@ import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanst
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Day, Meal, ShoppingItem, Week } from "../../contract/week.ts";
 import type { Pantry, PantryItem, WriteBacks } from "../../contract/write-back.ts";
-import { forget, read } from "./api.ts";
+import { amend, forget, read } from "./api.ts";
 import { write as enqueue, flush, merge, mergeAll, queued, type Writes } from "./writes.ts";
 
 type WeekList = { weeks: { week_id: string; generated_at: string }[] };
@@ -92,11 +92,20 @@ function useSent() {
 					writes.map((write) => write.week_id),
 				),
 			);
+			// A read asked before the batch landed would answer after it with the old state and
+			// undo the fold: it is dropped and asked again.
+			const landed = (queryKey: readonly unknown[]) => {
+				if (client.getQueryData(queryKey) === undefined) return;
+				void client.cancelQueries({ queryKey }).then(() => client.invalidateQueries({ queryKey }));
+			};
+			// Only into what was read: an answer made of the batch alone would pass for the whole
+			// state (and the pantry's sums would start from nothing). The kept copy gets it too, so
+			// a reload without a connection still shows what was sent.
 			for (const id of weeks) {
-				client.setQueryData(writeBacksQuery(id).queryKey, (stored) => {
+				const fold = (stored: WriteBacks) => {
 					const mine = <W extends { week_id: string }>(writes: W[]) =>
 						writes.filter((write) => write.week_id === id);
-					const merged = mergeAll(stored ?? {}, {
+					const merged = mergeAll(stored, {
 						ticks: mine(batch.ticks),
 						cooked: mine(batch.cooked),
 						ratings: mine(batch.ratings),
@@ -104,12 +113,18 @@ function useSent() {
 					});
 					const { pantry, ...state } = merged;
 					return { week_id: id, ...state } as WriteBacks;
-				});
+				};
+				landed(writeBacksQuery(id).queryKey);
+				client.setQueryData(writeBacksQuery(id).queryKey, (stored) => stored && fold(stored));
+				amend(`/weeks/${id}/write-backs`, fold);
 			}
 			if (batch.pantry.length) {
-				client.setQueryData(pantryQuery.queryKey, (stored) => ({
-					items: merge("pantry", stored?.items ?? [], batch.pantry) as PantryItem[],
-				}));
+				const fold = (stored: Pantry): Pantry => ({
+					items: merge("pantry", stored.items, batch.pantry) as PantryItem[],
+				});
+				landed(pantryQuery.queryKey);
+				client.setQueryData(pantryQuery.queryKey, (stored) => stored && fold(stored));
+				amend("/pantry", fold);
 			}
 		},
 		[client],
@@ -135,13 +150,20 @@ export function useFlushOnReturn(): void {
 
 const useQueue = () => useSyncExternalStore(queued.subscribe, queued.get);
 
+function onReturn(listener: () => void) {
+	document.addEventListener("visibilitychange", listener);
+	return () => document.removeEventListener("visibilitychange", listener);
+}
+/** Today, read again when the app comes back to the front: it may have slept past midnight. */
+const useToday = () => useSyncExternalStore(onReturn, () => localDate());
+
 /**
  * The week on show (the current one unless `weekId` names another) with the cook's state.
  * Suspends while it loads; throws `NoWeekError` when nothing is published and `ApiError` when
  * the server refuses (401: the token is missing or wrong).
  */
 export function useTanda(weekId?: string) {
-	const today = localDate();
+	const today = useToday();
 	const { data: list } = useSuspenseQuery(weeksQuery);
 	const ids = useMemo(
 		() =>
@@ -222,6 +244,13 @@ export type Tanda = ReturnType<typeof useTanda>;
 const bought = (line: ShoppingItem) =>
 	line.amount ?? { value: line.packs ?? 1, unit: "unit" as const };
 
+/** A pantry line within the contract's limits: one too long would have its whole batch refused. */
+const fit = (item: Omit<PantryItem, "at">) => ({
+	...item,
+	name: item.name.trim().slice(0, 80).trim() || item.food_id,
+	section: item.section.trim().slice(0, 80),
+});
+
 /** What is at home. Suspends while it loads. */
 export function usePantry() {
 	const { data: stored } = useSuspenseQuery(pantryQuery);
@@ -237,7 +266,7 @@ export function usePantry() {
 			has: (foodId: string) => all.some((item) => item.food_id === foodId && item.amount.value > 0),
 			/** Sets the amount at home of one food; 0 takes it off the list. */
 			set(item: Omit<PantryItem, "at">) {
-				write({ pantry: [{ ...item, at: at() }] });
+				write({ pantry: [{ ...fit(item), at: at() }] });
 			},
 			/**
 			 * "Finalizar compra": the lines given leave the list for good and what they bought is
@@ -266,7 +295,7 @@ export function usePantry() {
 						bought: true,
 						at: at(),
 					})),
-					pantry: [...totals.values()].map((item) => ({ ...item, at: at() })),
+					pantry: [...totals.values()].map((item) => ({ ...fit(item), at: at() })),
 				});
 			},
 		};

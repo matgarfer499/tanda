@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import type { Method, Recipe } from "@/contract/week";
+import { clampServings } from "@/features/recipe/model";
 import type { Tanda } from "@/shared/data/week";
 import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
@@ -9,7 +10,6 @@ import { GlassButton } from "@/shared/liquid-glass";
 import { Ambient } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
 import type { DishSearch } from "@/shared/ui/search";
-import { ring } from "./alarm.ts";
 import { Pager } from "./pager.tsx";
 import { SendOff } from "./send-off.tsx";
 import { type Direction, Stage } from "./stage.tsx";
@@ -50,39 +50,6 @@ export function CookScreen({ recipeId, search }: { recipeId: string; search: Dis
 	);
 }
 
-/** Rings, buzzes and says so aloud for each timer of this cooking that has run out. */
-function useTimerAlerts(
-	specs: TimerSpec[],
-	all: ReturnType<typeof useTimers>["all"],
-	markAlerted: (key: string) => void,
-) {
-	useEffect(() => {
-		const waiting = specs.flatMap((spec) => {
-			const record = all[spec.key];
-			return record?.status === "running" && !record.alerted
-				? [{ key: spec.key, endsAt: record.endsAt }]
-				: [];
-		});
-		if (!waiting.length) return;
-		const fire = () => {
-			const due = waiting.filter((timer) => timer.endsAt <= Date.now());
-			for (const timer of due) markAlerted(timer.key);
-			if (due.length) ring();
-		};
-		fire();
-		// Asked for again when the page comes back: a timer that ran out in the background rings now.
-		const wait = setTimeout(
-			fire,
-			Math.max(0, Math.min(...waiting.map((t) => t.endsAt)) - Date.now()),
-		);
-		document.addEventListener("visibilitychange", fire);
-		return () => {
-			clearTimeout(wait);
-			document.removeEventListener("visibilitychange", fire);
-		};
-	}, [specs, all, markAlerted]);
-}
-
 function Cooking({
 	tanda,
 	recipeId,
@@ -100,7 +67,14 @@ function Cooking({
 	const reduce = useReducedMotion();
 	const steps = method.steps;
 	const count = steps.length;
-	const servings = search.servings ?? recipe.yields;
+	// The same servings as the recipe screen, so a step's amount matches its ingredient's.
+	const servings = clampServings(search.servings ?? recipe.yields);
+	// Only a slot of this week that holds the dish is marked cooked, as on the recipe screen.
+	const meal = tanda.days
+		.flatMap((day) => day.meals)
+		.find(
+			(slot) => slot.id === search.meal && slot.dishes.some((dish) => dish.recipe === recipeId),
+		)?.id;
 	// The step lives in the URL so a reload keeps the place; the state is what the screen follows.
 	const [nav, setNav] = useState<{ step: number; direction: Direction }>({
 		step: Math.min(search.step ?? 0, count),
@@ -135,7 +109,6 @@ function Cooking({
 			),
 		[steps, tanda.week.week_id, recipeId, method.id],
 	);
-	useTimerAlerts(specs, timers.all, timers.markAlerted);
 
 	const step = steps[nav.step];
 	const here = specs.filter((spec) => spec.step === nav.step);
@@ -143,13 +116,7 @@ function Cooking({
 	const now = useNow(runningHere, 1000);
 	if (!step) {
 		return (
-			<SendOff
-				meal={search.meal}
-				recipe={recipe}
-				recipeId={recipeId}
-				servings={servings}
-				tanda={tanda}
-			/>
+			<SendOff meal={meal} recipe={recipe} recipeId={recipeId} servings={servings} tanda={tanda} />
 		);
 	}
 	const lit = here.some((spec) => {

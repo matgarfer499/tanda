@@ -1,6 +1,6 @@
 /** What a step shows, as plain functions of the published step: titles, heat in words, amounts. */
 import type { Ingredient, Step, Utensil } from "@/contract/week";
-import { formatAmount, scaleAmount } from "@/shared/amounts";
+import { formatAmount, formatHousehold, scaleAmount } from "@/shared/amounts";
 import type { HeatLevel } from "@/shared/icons";
 
 const NBSP = " ";
@@ -82,8 +82,6 @@ export function fractionHint(fraction: number): string | undefined {
 	return found?.[1] ?? `el${NBSP}${Math.round(fraction * 100)}${NBSP}%`;
 }
 
-const decimal = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
-
 export type UseRow = {
 	/** The ingredient's id: the row's key and what is ticked. */
 	id: string;
@@ -107,11 +105,10 @@ export function stepRows(
 	return step.uses.flatMap((use) => {
 		const ingredient = byId.get(use.ingredient);
 		if (!ingredient) return [];
-		const scale = (use.fraction * servings) / yields;
 		const amount = ingredient.amount
 			? formatAmount(scaleAmount(ingredient.amount, use.fraction, servings, yields))
 			: ingredient.household
-				? `${decimal.format(ingredient.household.value * scale)}${NBSP}${ingredient.household.unit}`
+				? formatHousehold(ingredient.household, use.fraction, servings, yields)
 				: "al gusto";
 		return [{ id: ingredient.id, food: ingredient.food, hint: fractionHint(use.fraction), amount }];
 	});

@@ -36,5 +36,16 @@ function beeps(audio: AudioContext) {
 
 export function ring(): void {
 	navigator.vibrate?.([220, 120, 220, 120, 420]);
-	if (context?.state === "running") beeps(context);
+	const audio = context;
+	if (!audio) return;
+	if (audio.state === "running") {
+		beeps(audio);
+		return;
+	}
+	// The phone suspends the sound while the app is in the background: a timer that ran out
+	// meanwhile asks for it back, and stays silent only where the browser will not give it.
+	audio.resume().then(
+		() => beeps(audio),
+		() => {},
+	);
 }

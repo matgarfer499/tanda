@@ -51,9 +51,9 @@ export function AfterEating({
 	const cooked = meal ? isCooked(meal, recipeId) : false;
 	const [note, setNote] = useState(current?.note ?? "");
 
-	const rate = (value: RatingValue, text = note) =>
+	const rate = (value: RatingValue, text = note, date = today) =>
 		write({
-			ratings: [{ ...stamp(), recipe: recipeId, rating: value, note: text.trim(), date: today }],
+			ratings: [{ ...stamp(), recipe: recipeId, rating: value, note: text.trim(), date }],
 		});
 	/** The note travels with the rating; without one it waits for the cook to choose. */
 	const live = useRef(current);
@@ -62,7 +62,8 @@ export function AfterEating({
 	const saveNote = (text: string) => {
 		clearTimeout(timer.current);
 		const there = live.current;
-		if (there && text.trim() !== there.note) rate(there.rating, text);
+		// A note written days later does not move the day the dish was eaten.
+		if (there && text.trim() !== there.note) rate(there.rating, text, there.date);
 	};
 	// Typing saves a moment after the last key, so nothing is lost if the cook just leaves.
 	const type = (text: string) => {

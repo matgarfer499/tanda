@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
+import { useTimerAlarms } from "@/features/cook/timer-alarms";
 import { token } from "@/shared/data/api";
 import { useFlushOnReturn } from "@/shared/data/week";
 import { GlassStyles } from "@/shared/liquid-glass";
@@ -15,6 +16,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function Root() {
 	useFlushOnReturn();
+	useTimerAlarms();
 	return (
 		<>
 			<GlassStyles />

@@ -14,7 +14,7 @@ vi.hoisted(() => {
 
 import { sampleWeek } from "../../contract/fixtures/sample-week.ts";
 import { Week } from "../../contract/week.ts";
-import { read } from "./api.ts";
+import { amend, read } from "./api.ts";
 import { applySwaps, localDate, pickWeeks } from "./week.ts";
 import { flush, merge, queued, resetQueue, write } from "./writes.ts";
 
@@ -102,6 +102,18 @@ describe("read", () => {
 		expect(await read("/weeks")).toEqual({ weeks: [] });
 		fetched.mockImplementation(async () => new Response(null, { status: 401 }));
 		await expect(read("/weeks")).rejects.toMatchObject({ status: 401 });
+	});
+});
+
+describe("amend", () => {
+	it("changes the kept answer, and makes none where nothing was read", async () => {
+		vi.stubGlobal("fetch", async () => Response.json({ items: [1] }));
+		await read("/pantry");
+		amend<{ items: number[] }>("/pantry", (kept) => ({ items: [...kept.items, 2] }));
+		amend<{ items: number[] }>("/weeks", () => ({ items: [3] }));
+		vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("offline")));
+		expect(await read("/pantry")).toEqual({ items: [1, 2] });
+		await expect(read("/weeks")).rejects.toThrow(TypeError);
 	});
 });
 

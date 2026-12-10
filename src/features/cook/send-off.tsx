@@ -113,7 +113,15 @@ export function SendOff({
 
 	const rate = (rating: Rating) => {
 		tanda.write({
-			ratings: [{ ...tanda.stamp(), recipe: recipeId, rating, note: "", date: tanda.today }],
+			ratings: [
+				{
+					...tanda.stamp(),
+					recipe: recipeId,
+					rating,
+					note: tanda.rating(recipeId)?.note ?? "",
+					date: tanda.today,
+				},
+			],
 		});
 	};
 
