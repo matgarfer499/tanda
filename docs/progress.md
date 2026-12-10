@@ -14,6 +14,9 @@ His decisions so far:
 - A meal swap is a plain swap between two days: no batch checks, no warnings.
 - "Tupper" and "De tanda" are the same thing: one label, "De tanda".
 - Cook mode follows the system light/dark setting.
+- The app uses Liquid Glass UI components, no bare HTML controls; animation and icons follow the
+  skills named in `CLAUDE.md` › UI work (2026-12-10).
+- Microwave and Thermomix drawings are not needed now.
 
 Round 3 (2026-12-10), from his list: a pantry tab; batch tag on one line; a send-off when a
 recipe ends; a servings selector; the recipe as a header plus four folding sections (dish,
