@@ -44,7 +44,10 @@ export function mergeAll(stored: Partial<Writes>, writes: Partial<Writes>): Writ
 
 function load(): Writes {
 	try {
-		return { ...empty(), ...JSON.parse(localStorage.getItem(QUEUE_KEY) ?? "{}") };
+		const kept: Writes = { ...empty(), ...JSON.parse(localStorage.getItem(QUEUE_KEY) ?? "{}") };
+		// A rating queued before the five stars: the server would refuse its whole batch.
+		kept.ratings = kept.ratings.filter((rating) => typeof rating.stars === "number");
+		return kept;
 	} catch {
 		return empty();
 	}

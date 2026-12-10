@@ -30,7 +30,7 @@
 	"vars": {
 		// The public half of the VAPID pair (docs/dev-setup.md); the private half is the secret
 		// VAPID_PRIVATE_KEY. Empty: no notifications.
-		"VAPID_PUBLIC_KEY": "",
+		"VAPID_PUBLIC_KEY": "BBIeNVoldDEc8Iv7s1Sg6ahyYK53rnuEkc8gVkftknk78HU04ubDiIrAUJ9LdussOPwFHvjcusYQl8lITNJ9FgU",
 		// Tests only: one extra host, over plain http, that counts as a push service.
 		"PUSH_TEST_HOST": ""
 	},

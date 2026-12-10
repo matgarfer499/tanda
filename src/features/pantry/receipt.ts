@@ -246,14 +246,18 @@ export function confirm(
 			items.set(`${item.food_id}/${item.amount.unit}`, item);
 		}
 		if (!row.key || (row.include && !product)) continue;
+		const section = known.find((item) => item.food_id === product?.food_id)?.section ?? "";
+		// Within the contract's limits: the week's own texts have none, and one field too long
+		// would have the whole batch of aliases refused.
 		aliases.set(row.key, {
-			chain,
+			chain: chain.trim().slice(0, 60).trim(),
 			raw: row.key,
 			product: product && {
-				...product,
-				section: known.find((item) => item.food_id === product.food_id)?.section ?? "",
+				food_id: product.food_id,
+				name: product.name.trim().slice(0, 80).trim(),
+				section: section.trim().slice(0, 80).trim(),
 				unit: row.unit,
-				amount: value === null ? null : Math.round((value / row.quantity) * 1000) / 1000,
+				amount: value === null ? null : Math.round((value / row.quantity) * 1000) / 1000 || null,
 			},
 			at,
 		});

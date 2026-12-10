@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleWeek } from "@/contract/fixtures/sample-week";
-import { Receipt, type ReceiptAlias } from "@/contract/receipt";
+import { Receipt, ReceiptAlias } from "@/contract/receipt";
 import { Week } from "@/contract/week";
 import {
 	aliasFor,
@@ -315,6 +315,14 @@ describe("confirm", () => {
 		expect(of("lavavajillas limon")?.product).toBeNull();
 		// Ticked but never given a product: nothing learnt.
 		expect(of("qqq zzz")).toBeUndefined();
+	});
+
+	it("keeps what it remembers within the contract's limits", () => {
+		const long = [{ ...product("Cebolla"), section: "s".repeat(200) }];
+		const rows = draft(receipt, [], long, "Mercadona");
+		const { aliases } = confirm(rows, long, [], "c".repeat(100), AT);
+		expect(aliases.length).toBeGreaterThan(0);
+		for (const alias of aliases) expect(ReceiptAlias.safeParse(alias).success).toBe(true);
 	});
 
 	it("a draft from its own aliases confirms to the same pantry lines", () => {

@@ -220,7 +220,11 @@ export function useTanda(weekId?: string) {
 			tick: (item: string) => state.ticks.find((tick) => tick.item === item),
 			isCooked: (meal: string, recipe: string) =>
 				state.cooked.some((mark) => mark.meal === meal && mark.recipe === recipe && mark.cooked),
-			rating: (recipe: string) => state.ratings.find((rating) => rating.recipe === recipe),
+			// A rating stored before the five stars has none: it reads as not rated yet.
+			rating: (recipe: string) =>
+				state.ratings.find(
+					(rating) => rating.recipe === recipe && typeof rating.stars === "number",
+				),
 			stamp,
 			write,
 			/** "Finalizar compra": the lines given leave the list for good. The pantry is not touched. */

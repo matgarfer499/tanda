@@ -18,7 +18,10 @@ export function usePreviousRating(recipe: string, weekId: string) {
 			const found = await Promise.all(
 				earlier.map(async (week) => {
 					const back = await read<WriteBacks>(`/weeks/${week.week_id}/write-backs`);
-					return back.ratings.find((rating) => rating.recipe === recipe);
+					// A rating stored before the five stars has none to show.
+					return back.ratings.find(
+						(rating) => rating.recipe === recipe && typeof rating.stars === "number",
+					);
 				}),
 			);
 			return found.find((rating) => rating) ?? null;

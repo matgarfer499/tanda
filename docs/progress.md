@@ -134,6 +134,31 @@ it, and the owner is trying the app with it. Withdraw it with
 mode open, a tick waits in the queue, and it goes out by itself when the connection is back.
 Photos are not queued: an upload needs a connection.
 
+## Round 2 · what the owner asked for after trying it (2026-12-10)
+
+Built by six agents in worktrees and joined in one PR. Checked on the joined branch:
+`pnpm test` 235 passed (22 files), `pnpm e2e` 124 passed.
+
+| Asked                                                                                      | Built                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The pantry's add form out of line                                                          | The three controls share one height and line                                                                                                                                                      |
+| Delete a pantry product with a swipe                                                       | Swipe right: "Eliminar" uncovers, a full swipe deletes, the toast undoes; a focusable button for keyboard and VoiceOver                                                                           |
+| Scan receipts to fill the pantry, as suggestions he corrects, corrections remembered       | `POST /api/receipts` reads the photo with Workers AI (`worker/receipts.ts`); a review screen, nothing written until he confirms; aliases per shop in `/api/receipt-aliases`                       |
+| The coach uploads dish pictures                                                            | `/api/images` in D1 (R2 needs a payment method), a 24 px preview in the list, the Cache API and a prefetch of the week's pictures; `coach mealplan image` in the coach repo                       |
+| No gradient behind Week, then behind every tab                                             | No dish backdrop on Today, Week, Shopping or Pantry; the recipe and cook mode keep it                                                                                                             |
+| The folding sections show their text when they close; rows leave their box under the mouse | The kit's bounce off on the accordion; room for the rows' hover swell                                                                                                                             |
+| Stars after eating                                                                         | `Rating.stars` 1 to 5 in the contract (the four words are gone), on the recipe and the send-off; the last rating of the dish shown; the coach maps 5, 4, 2, 1 to its tastes and keeps 3 as a note |
+| No sub-headings in the ingredients                                                         | One list in the published order                                                                                                                                                                   |
+| The tab bar sized like Apple Music's                                                       | 64 px bar, 27 px icons, 11 px labels                                                                                                                                                              |
+| "Finalizar compra" only closes the purchase; its label replayed on every tick              | Writes `bought` ticks and nothing to the pantry; the words come in once, the count rolls                                                                                                          |
+| Timer notifications with the phone locked                                                  | Web Push from a Durable Object alarm (`worker/push.ts`), a switch in settings                                                                                                                     |
+| A number on the icon, protected storage                                                    | `setAppBadge` with the lines left to buy; `navigator.storage.persist()` at start                                                                                                                  |
+| An icon of its own                                                                         | A pot whose steam is seven strokes, today's in orange                                                                                                                                             |
+
+Not proved anywhere yet: the receipt reader on a real receipt (the tests use a stand-in, the
+local server cannot reach the model), a push arriving on a locked iPhone, and the CPU time of
+encrypting a push on the free plan.
+
 ## Phase 1 · Design (closed)
 
 His decisions:
@@ -203,6 +228,17 @@ What round 2 must show (my reading of the above):
   minutes it receives as input.
 
 ## Needs the owner's check on the iPhone
+
+Round 2:
+
+- Remove the app from the home screen and add it again: iOS keeps the old icon otherwise.
+- Settings, "Avisos de temporizador": the permission prompt, then a timer with the phone locked
+  (one notification about 3 s after the end, with sound; none when the app is open and in sight);
+  the number on the icon follows the lines left to buy.
+- Scan one real receipt: the shop, the lines, the amounts; correct it and scan a second one from
+  the same shop to see the corrections remembered.
+- The swipe to delete in the pantry: its feel, and that it does not fight iOS's back gesture.
+- The pink light on a recipe card under the mouse (desktop, his recording): not reproduced.
 
 - Install to the home screen from `https://tanda.matgarfer499.workers.dev`, paste the token in
   Ajustes.
