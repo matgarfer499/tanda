@@ -98,8 +98,8 @@ docs/            ADRs, research, build log
 ## Working with coding agents
 
 This project is built largely by coding agents under review rules. [CLAUDE.md](CLAUDE.md) is their
-guide, [REVIEW.md](REVIEW.md) says what counts as a failure, and changes to risky paths (auth,
-migrations, deploy config, CI) wait for a human label before merging.
+guide, [REVIEW.md](REVIEW.md) says what counts as a failure, and every PR
+passes an automated review before it merges.
 
 ## Licence
 

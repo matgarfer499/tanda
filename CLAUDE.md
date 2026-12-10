@@ -98,5 +98,4 @@ change, do not only assert on them.
 
 ## Review
 
-`REVIEW.md` lists what counts as a failure. A PR touching a path in `.github/risk-paths` waits
-for the owner's `human-ok` label.
+`REVIEW.md` lists what counts as a failure.

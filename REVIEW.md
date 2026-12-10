@@ -28,7 +28,3 @@ What matters when reviewing this repo. Reviewers read this before reporting.
 
 - `pnpm-lock.yaml`, `src/routeTree.gen.ts`, `schema/*.json` (emitted from `src/contract/`),
   `worker-configuration.d.ts`, `.claude/skills/workers-best-practices/` and `.claude/skills/wrangler/` (vendored, see `.claude/skills/NOTICE.md`), `docs/research/`.
-
-## Risky paths
-
-Listed in `.github/risk-paths`. A PR touching them merges only with Matías's `human-ok` label.
