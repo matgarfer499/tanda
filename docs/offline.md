@@ -16,6 +16,13 @@ ticking the list, marking dishes, rating, swapping meals and changing the pantry
 A read asks the network first and falls back to the kept answer only when the connection
 fails. A refusal from the server (401, 404) is shown as it is, never replaced by an old answer.
 
+On startup the app asks the browser to keep all of this (`navigator.storage.persist()`), so iOS
+is less likely to evict it. Timer notifications (`docs/api.md`) are the one thing that needs
+the server: a timer started with no connection is not scheduled there, so it rings in the open
+app as always and sends no notification to a locked phone. The number on the app's icon (lines
+of this week's list still to buy) is set from the kept week while the app is open, and only
+with notifications switched on in Ajustes, since iOS shows no badge without that permission.
+
 ## Writes
 
 Every write goes to the queue first and the screen shows it at once. The queue is sent as one
