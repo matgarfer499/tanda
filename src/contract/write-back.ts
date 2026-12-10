@@ -6,9 +6,6 @@
 import { z } from "zod";
 import { Amount, id, isoDate, timestamp } from "./week.ts";
 
-/** The same scale as `coach tastes rate`. */
-export const RatingValue = z.enum(["loved", "liked", "disliked", "never_again"]);
-
 /** Key: week + item. */
 export const ShoppingTick = z.strictObject({
 	week_id: isoDate,
@@ -32,7 +29,8 @@ export const CookedMark = z.strictObject({
 export const Rating = z.strictObject({
 	week_id: isoDate,
 	recipe: id,
-	rating: RatingValue,
+	/** The classic five stars: the cook's overall verdict on the dish, 1 (worst) to 5. */
+	stars: z.int().min(1).max(5),
 	note: z.string().trim().max(500).default(""),
 	/** The day the dish was eaten. */
 	date: isoDate,

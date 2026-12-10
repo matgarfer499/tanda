@@ -1,31 +1,19 @@
-/** What the cook writes back once the dish is eaten: a rating, "cooked", the dish's photo. */
-import { motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useRef, useState } from "react";
+/** What the cook writes back once the dish is eaten: stars and a note, "cooked", the dish's photo. */
+import { useRef, useState } from "react";
 import { useUploadPhoto } from "@/shared/data/photos";
 import type { Tanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
 import { GlassButton, GlassCard } from "@/shared/liquid-glass";
 import { GlassInput } from "@/shared/liquid-glass/glass-input";
 import { toast } from "@/shared/liquid-glass/glass-toast";
-import { RATINGS, type Rating } from "@/shared/ui/ratings";
+import { starsLabel } from "@/shared/ui/ratings";
+import { Stars } from "@/shared/ui/stars";
+import { ratedOn } from "./model";
+import { usePreviousRating } from "./previous";
 
 /** A chosen control: the inverse of the page, readable in light and dark at any size. */
 const CHOSEN = "bg-accent-ink text-page";
 const OPEN = "bg-fill text-ink";
-
-/** Lands with a spring when it becomes the chosen one. */
-function Lands({ chosen, children }: { chosen: boolean; children: ReactNode }) {
-	const still = useReducedMotion();
-	return (
-		<motion.div
-			initial={false}
-			animate={{ scale: chosen ? 1.04 : 1 }}
-			transition={still ? { duration: 0 } : { type: "spring", duration: 0.45, bounce: 0.4 }}
-		>
-			{children}
-		</motion.div>
-	);
-}
 
 export function AfterEating({
 	recipeId,
@@ -41,10 +29,11 @@ export function AfterEating({
 	const current = rating(recipeId);
 	const cooked = meal ? isCooked(meal, recipeId) : false;
 	const [note, setNote] = useState(current?.note ?? "");
+	const previous = usePreviousRating(recipeId, tanda.week.week_id).data;
 
-	const rate = (value: Rating, text = note, date = today) =>
+	const rate = (stars: number, text = note, date = today) =>
 		write({
-			ratings: [{ ...stamp(), recipe: recipeId, rating: value, note: text.trim(), date }],
+			ratings: [{ ...stamp(), recipe: recipeId, stars, note: text.trim(), date }],
 		});
 	/** The note travels with the rating; without one it waits for the cook to choose. */
 	const live = useRef(current);
@@ -54,7 +43,7 @@ export function AfterEating({
 		clearTimeout(timer.current);
 		const there = live.current;
 		// A note written days later does not move the day the dish was eaten.
-		if (there && text.trim() !== there.note) rate(there.rating, text, there.date);
+		if (there && text.trim() !== there.note) rate(there.stars, text, there.date);
 	};
 	// Typing saves a moment after the last key, so nothing is lost if the cook just leaves.
 	const type = (text: string) => {
@@ -83,31 +72,25 @@ export function AfterEating({
 			<h2 id="after-eating" className="font-bold text-ink text-xl">
 				Después de comer
 			</h2>
-			<fieldset className="m-0 grid min-w-0 grid-cols-2 gap-3 border-0 p-0">
-				<legend className="sr-only">Valoración</legend>
-				{RATINGS.map(({ value, label, icon }) => {
-					const chosen = current?.rating === value;
-					return (
-						<Lands key={value} chosen={chosen}>
-							<GlassButton
-								material="tinted"
-								size="lg"
-								pull={false}
-								aria-pressed={chosen}
-								icon={<Icon name={icon} size={30} play={chosen} />}
-								iconPosition="start"
-								onClick={() => rate(value)}
-								className={`h-auto! min-h-24 w-full flex-col gap-2 rounded-3xl py-3 [&_svg]:size-8! ${chosen ? CHOSEN : OPEN}`}
-							>
-								{label}
-							</GlassButton>
-						</Lands>
-					);
-				})}
-			</fieldset>
+			{previous ? (
+				<section
+					aria-label="La última vez"
+					className="rounded-2xl bg-fill px-4 py-3 text-ink text-sm"
+				>
+					<p>
+						<b>La última vez</b> ({ratedOn(previous.date)}): {previous.stars} de 5,{" "}
+						{starsLabel(previous.stars).toLowerCase()}
+					</p>
+					{previous.note ? <p className="mt-1 text-ink2">«{previous.note}»</p> : null}
+				</section>
+			) : null}
+			<div className="flex flex-col items-center gap-1">
+				<Stars value={current?.stars} onChange={(stars) => rate(stars)} />
+				{current ? <p className="text-ink2 text-sm">Valorada el {ratedOn(current.date)}</p> : null}
+			</div>
 			<GlassInput
-				aria-label="Nota sobre el plato"
-				placeholder="Una nota (opcional)"
+				aria-label="Qué cambiarías la próxima vez"
+				placeholder="¿Qué cambiarías la próxima vez?"
 				maxLength={500}
 				clearLabel="Borrar la nota"
 				enterKeyHint="done"

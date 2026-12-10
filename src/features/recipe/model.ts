@@ -35,19 +35,16 @@ export function ingredientAmount(ingredient: Ingredient, servings: number, yield
 	return "al gusto";
 }
 
-/** Ingredients in the order published, grouped by `group`; the ungrouped come first, untitled. */
-export function groupIngredients(
-	ingredients: Ingredient[],
-): { title?: string; items: Ingredient[] }[] {
-	const groups = new Map<string | undefined, Ingredient[]>();
-	for (const ingredient of ingredients) {
-		groups.set(ingredient.group, [...(groups.get(ingredient.group) ?? []), ingredient]);
-	}
-	const entries = [...groups.entries()].map(([title, items]) => ({
-		...(title ? { title } : {}),
-		items,
-	}));
-	return [...entries.filter((entry) => !entry.title), ...entries.filter((entry) => entry.title)];
+/** The day a dish was rated, as it reads on the screen: "mié 9 dic". */
+export function ratedOn(date: string): string {
+	return new Date(`${date}T12:00:00Z`)
+		.toLocaleDateString("es-ES", {
+			weekday: "short",
+			day: "numeric",
+			month: "short",
+			timeZone: "UTC",
+		})
+		.replace(/[.,]/g, "");
 }
 
 /** "8–10 min", "20 s": one unit for both ends, taken from the lower one. */

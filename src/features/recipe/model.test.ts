@@ -4,9 +4,9 @@ import { Week } from "../../contract/week.ts";
 import {
 	clampServings,
 	duration,
-	groupIngredients,
 	ingredientAmount,
 	pickMethod,
+	ratedOn,
 	stepDetail,
 	timeLine,
 	vesselOf,
@@ -39,16 +39,9 @@ describe("ingredientAmount", () => {
 	});
 });
 
-describe("groupIngredients", () => {
-	it("keeps the published order and puts the ungrouped first", () => {
-		const groups = groupIngredients(pickMethod(pollo, undefined).ingredients);
-		expect(groups.map((group) => group.title)).toEqual([
-			undefined,
-			"El pollo",
-			"El arroz",
-			"Las verduras",
-		]);
-		expect(groups[0]?.items.map((item) => item.id)).toEqual(["aceite", "limon", "tomillo", "sal"]);
+describe("ratedOn", () => {
+	it("reads a date as the weekday and the day", () => {
+		expect(ratedOn("2026-12-09")).toBe("mié 9 dic");
 	});
 });
 
