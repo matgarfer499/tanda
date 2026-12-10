@@ -8,14 +8,14 @@ link and a check that showed it working.
 Phase 1 is closed by the owner: direction **Cristal**, prototype in `design/`. Phases 2 to 7 run
 in one autonomous build from `~/dev/app-recetas/loop-prompt.md`.
 
-| Phase                        | State       | Evidence                                               |
-| ---------------------------- | ----------- | ------------------------------------------------------ |
-| 2 · API and D1               | in review   | section below                                          |
-| 3 · Coach side               | in progress | branch `feat/tanda-publish` in the coach repo          |
-| 4 · Screens                  | not started |                                                        |
-| 5 · Kitchen features and PWA | not started |                                                        |
-| 6 · Deploy                   | not started | D1 database `tanda` created (weur); wrangler logged in |
-| 7 · Offline                  | not started |                                                        |
+| Phase                        | State       | Evidence                                                |
+| ---------------------------- | ----------- | ------------------------------------------------------- |
+| 2 · API and D1               | in review   | section below                                           |
+| 3 · Coach side               | in progress | branch `feat/tanda-publish` in the coach repo           |
+| 4 · Screens                  | not started |                                                         |
+| 5 · Kitchen features and PWA | not started |                                                         |
+| 6 · Deploy                   | blocked     | see Blockers: the account needs a workers.dev subdomain |
+| 7 · Offline                  | not started |                                                         |
 
 ## Phase 2 · API and D1
 
@@ -40,6 +40,26 @@ Decisions:
 - **Photos are fetched with the header**, never `<img src>`: the token must not be in a URL.
 - The prototype in `design/` still guesses the vessel from the text; it is the visual reference
   only and was not updated.
+
+## Phase 4 · Screens
+
+Liquid Glass UI in WebKit and without WebGL2 (a page with every component used, driven with
+Playwright at 393×852 on 2026-12-10; the page was not kept):
+
+| Browser                           | WebGL2 | Result                                                                                                                                                                               |
+| --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| WebKit (Playwright 2388)          | yes    | Tabs, card, buttons, button group, badge, input, select, accordion, dialog, toast, action button, slide to confirm, checkbox and switch all draw and answer taps. No console errors. |
+| Chromium                          | yes    | The same.                                                                                                                                                                            |
+| Chromium with `--disable-3d-apis` | no     | Everything keeps a plain CSS look and works, **except `Checkbox` and `Switch`, which are invisible**: they draw only on the canvas. Their labels stay and still toggle.              |
+
+- The glass canvases draw a little past their box, which made the page scroll sideways in
+  WebKit: `body { overflow-x: clip }` in `src/app/styles.css`.
+- `GlassTabs` items are `role="radio"` in a `radiogroup`, not tabs.
+- Frame rate here means nothing (software GL: 16 fps in WebKit, 28 in Chromium, 61 without the
+  canvas): it has to be looked at on the iPhone.
+- For the owner: on a phone without WebGL2 the checkbox and the switch do not draw. Every iPhone
+  since iOS 15 has WebGL2, so the app keeps the library; the screens show the state of a row
+  in the row itself too (dimmed, struck through), so nothing depends on the canvas alone.
 
 ## Phase 1 · Design (closed)
 
@@ -88,6 +108,13 @@ What round 2 must show (my reading of the above):
 
 ## Blockers
 
+- **The Cloudflare account has no workers.dev subdomain** (2026-12-10). `wrangler deploy` uploads
+  nothing until one is registered: "You need to register a workers.dev subdomain before
+  publishing to workers.dev". Wrangler tried the name `tanda` by itself and it is taken; choosing
+  another name is the owner's: at
+  `https://dash.cloudflare.com/?to=/:account/workers/onboarding`, or by running
+  `pnpm exec wrangler deploy` in his own terminal and answering its question. Phase 6 waits for
+  this. Done already: the D1 database `tanda` exists and has migration `0001_init.sql` applied.
 - **No sudo here**, so `playwright install --with-deps webkit` cannot run. Worked around without
   touching the system: the libraries are unpacked under `~/.cache/tanda-webkit-libs/` and the
   suite runs with
