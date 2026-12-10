@@ -17,6 +17,29 @@ shapes of `src/contract/` (JSON Schema in `schema/`); a body that does not match
 | `GET /api/photos`                     | both  | `{ photos: [{ recipe, at }] }`                                      |
 | `PUT /api/photos/:recipe`             | phone | A JPEG of at most 500 KB, resized on the phone                      |
 | `GET`, `DELETE /api/photos/:recipe`   | phone | The image; needs the header, so the app fetches it, no `<img src>`  |
+| `GET /api/images`                     | both  | `{ images: [{ recipe, at, preview? }] }`, by recipe                 |
+| `PUT /api/images/:recipe`             | coach | A dish picture: a JPEG of at most 500 KB, plus its preview (below)  |
+| `GET /api/images/:recipe?at=<at>`     | phone | The JPEG; `immutable` when `at` is the stored one, else `no-cache`  |
+| `DELETE /api/images/:recipe`          | coach | Removes the picture, 204                                            |
+
+## Dish pictures
+
+The coach uploads a picture per recipe; the phone shows it unless the cook has her own photo of
+the dish (`/api/photos`), which wins. Stored in D1 (R2 needs a payment method).
+
+- `PUT /api/images/:recipe` takes the JPEG as the raw body (checked by its magic bytes, not by
+  `content-type`; at most 500 000 bytes, else 413; not a JPEG, 415). The preview travels in the
+  header `x-preview`: the base64 of a JPEG of at most 2048 bytes once decoded (400 when it is not
+  base64, 413 when too large, 415 when not a JPEG). It is optional, and a PUT without it removes
+  the previous preview. One request, so a picture never has a preview that belongs to another.
+  Answers `{ recipe, at }`; `at` is when it was stored and changes with every upload.
+- The preview is what the list carries as `preview`, a `data:image/jpeg;base64,...` URL: the phone
+  paints it blurred at once, from the list it keeps for offline, and cross-fades to the picture.
+  The publisher makes it at 24 px on the long side, quality 50, optimised (about 500 bytes).
+- `GET /api/images/:recipe?at=<at>` answers `cache-control: private, max-age=31536000, immutable`
+  only when `at` equals the stored one; without it, or with another, `no-cache`. The phone always
+  asks with the `at` from the list, so a new upload is a new URL.
+- A recipe id that is not an id, or has no picture, is 404.
 
 ## Writes and conflicts
 
