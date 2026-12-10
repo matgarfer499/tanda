@@ -214,7 +214,7 @@ const slid = async (page: Page, name: string) => {
 	return Math.round((content?.x ?? 0) - (li?.x ?? 0));
 };
 /** Drags a row sideways by its name, as a finger would: down, a few moves, up. */
-const swipe = async (page: Page, name: string, by: number) => {
+const swipe = async (page: Page, name: string, by: number, rest = 600) => {
 	const box = await page.locator("[data-stock]").filter({ hasText: name }).boundingBox();
 	if (!box) throw new Error(`no row for ${name}`);
 	const [x, y] = [box.x + 40, box.y + box.height / 2];
@@ -228,7 +228,7 @@ const swipe = async (page: Page, name: string, by: number) => {
 	await page.clock.runFor(200);
 	await page.mouse.move(x + by, y);
 	await page.mouse.up();
-	await page.clock.runFor(600);
+	await page.clock.runFor(rest);
 };
 
 test.describe("swiping a row", () => {
@@ -293,6 +293,16 @@ test.describe("swiping a row", () => {
 			.poll(() => stored(server, "ajo"))
 			.toEqual([expect.objectContaining({ amount: { value: 0, unit: "unit" } })]);
 		await expect(page.locator("[data-stock]")).toHaveCount(2);
+
+		// Deshacer right after: the row is back in its place, closed.
+		await swipe(page, "Cebolla", 260, 0);
+		await page
+			.getByRole("listitem", { name: "Cebolla, fuera de la despensa" })
+			.getByRole("button", { name: "Deshacer" })
+			.click();
+		await page.clock.runFor(800);
+		await expect(page.locator("[data-stock]").filter({ hasText: "Cebolla" })).toHaveCount(1);
+		await expect.poll(() => slid(page, "Cebolla")).toBe(0);
 	});
 
 	test("without a gesture, the keyboard reaches Eliminar and it shows itself", async ({

@@ -104,6 +104,8 @@ export function StockRow({ item, open, onOpen, onStep, onDelete }: Props) {
 		if (end === "delete") {
 			// It keeps the speed it was thrown with while the list lets it go.
 			if (!reduce) settle(row.current?.offsetWidth ?? 320, velocity);
+			// Deshacer while it leaves keeps this row: free again, the effect above brings it back.
+			swiping.current = false;
 			return onDelete();
 		}
 		settle(end === "open" ? ACTION_WIDTH : 0, velocity);
