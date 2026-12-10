@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-/** Mirrors the `Utensil` of the contract, which does not export one yet: switch to it when it does. */
-export type Utensil = "pot" | "pan" | "oven" | "air-fryer" | "microwave" | "thermomix" | "bowl";
+import type { Utensil } from "@/contract/week";
 
 import "./vessel.css";
 

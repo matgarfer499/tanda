@@ -18,8 +18,8 @@ test("a wrong token says so and offers the way to fix it", async ({ page }) => {
 test("the four tabs open and fit the phone", async ({ page }) => {
 	await page.goto("/");
 	for (const name of ["Semana", "Compra", "Despensa", "Hoy"]) {
-		await page.getByRole("tab", { name }).click();
-		await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
+		await page.getByRole("radio", { name }).click();
+		await expect(page.getByRole("radio", { name })).toBeChecked();
 		await expectNoSidewaysScroll(page);
 	}
 });

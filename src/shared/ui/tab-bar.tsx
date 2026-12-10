@@ -20,14 +20,20 @@ export function TabBar() {
 			<GlassTabs<Tab>
 				aria-label="Secciones"
 				size="lg"
-				className="pointer-events-auto w-full max-w-md"
+				// Four equal columns, icon over word, as a tab bar: the kit lays them out in a row.
+				className="glass pointer-events-auto w-full max-w-md [&_[role=radio]]:h-15 [&_[role=radio]]:flex-1 [&_[role=radio]]:px-0"
 				value={current}
 				onValueChange={(to) => void navigate({ to })}
 				options={TABS.map((tab) => ({
 					value: tab.value,
-					label: tab.label,
-					// The icon plays its animation when its tab becomes the current one.
-					icon: <Icon name={tab.icon} play={current === tab.value} />,
+					"aria-label": tab.label,
+					label: (
+						<span className="flex flex-col items-center gap-0.5 text-xs">
+							{/* The icon plays its animation when its tab becomes the current one. */}
+							<Icon name={tab.icon} play={current === tab.value} />
+							{tab.label}
+						</span>
+					),
 				}))}
 			/>
 		</div>

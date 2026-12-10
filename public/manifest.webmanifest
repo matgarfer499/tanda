@@ -1,0 +1,17 @@
+{
+	"name": "Tanda",
+	"short_name": "Tanda",
+	"description": "Tu semana de comidas: qué cocinar hoy, la compra y el modo cocina.",
+	"lang": "es",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "portrait",
+	"background_color": "#e9edf2",
+	"theme_color": "#e9edf2",
+	"icons": [
+		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}
