@@ -10,15 +10,19 @@ import { api } from "./api.ts";
 const FLAG = "tanda.push";
 
 /**
- * `unsupported`: this browser cannot (on an iPhone: the app is not on the home screen, where
- * Safari keeps Web Push). `denied`: the cook said no to the system's question.
+ * `unsupported`: this browser cannot, or the app is open in a tab and not installed (iOS only
+ * has Web Push in the app on the home screen). `denied`: the cook said no to the system's question.
  */
 export type PushState = "unsupported" | "denied" | "off" | "on";
 
+/** Opened from its own icon. `navigator.standalone` is iOS's older word for it. */
+const installed = () =>
+	matchMedia("(display-mode: standalone)").matches ||
+	(navigator as { standalone?: boolean }).standalone === true;
+
 export function pushState(): PushState {
-	if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)) {
-		return "unsupported";
-	}
+	const able = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+	if (!able || !installed()) return "unsupported";
 	if (Notification.permission === "denied") return "denied";
 	const on = Notification.permission === "granted" && localStorage.getItem(FLAG) === "1";
 	return on ? "on" : "off";

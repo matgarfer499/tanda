@@ -16,19 +16,23 @@ const ENDPOINT = "https://web.push.apple.com/tanda-e2e";
 const DINNER = week.days[2]?.meals[2]?.id ?? "";
 const LENTILS = `/cocina/lentejas-con-verduras?servings=6&meal=${DINNER}`;
 
-/** A browser with Web Push, whose owner answers the permission question with `answer`. */
-async function withPush(page: Page, answer: "granted" | "denied") {
+/**
+ * A browser with Web Push, whose owner answers the permission question with `answer`. The app
+ * is `installed` (opened from its icon) unless the test says it runs in a tab.
+ */
+async function withPush(page: Page, answer: "granted" | "denied", installed = true) {
 	await page.addInitScript(
-		([answer, endpoint]) => {
+		([answer, endpoint, installed]) => {
+			Object.defineProperty(navigator, "standalone", { value: installed });
 			const kept = (key: string) => localStorage.getItem(`e2e.${key}`);
-			class FakeNotification {
-				static permission = kept("permission") ?? "default";
-				static async requestPermission() {
+			const FakeNotification = {
+				permission: kept("permission") ?? "default",
+				async requestPermission() {
 					localStorage.setItem("e2e.permission", answer);
 					FakeNotification.permission = answer;
 					return answer;
-				}
-			}
+				},
+			};
 			const subscription = {
 				endpoint,
 				toJSON: () => ({ endpoint, keys: { p256dh: "B".repeat(87), auth: "A".repeat(22) } }),
@@ -55,7 +59,7 @@ async function withPush(page: Page, answer: "granted" | "denied") {
 				clearAppBadge: async () => localStorage.setItem("e2e.badge", "none"),
 			});
 		},
-		[answer, ENDPOINT] as const,
+		[answer, ENDPOINT, installed] as const,
 	);
 }
 
@@ -103,6 +107,13 @@ test.describe("timer notifications", () => {
 		await expect(page.getByText(/instala Tanda desde Safari/)).toBeVisible();
 		await expectNoSidewaysScroll(page);
 		await page.screenshot({ path: `${SHOTS}/push-unsupported.png` });
+	});
+
+	test("in a browser tab the switch waits for the app to be installed", async ({ page }) => {
+		await withPush(page, "granted", false);
+		await page.goto("/ajustes");
+		await expect(notices(page)).toBeDisabled();
+		await expect(page.getByText(/instala Tanda desde Safari/)).toBeVisible();
 	});
 
 	test("a cook who says no to the question is told where to change it", async ({ page }) => {

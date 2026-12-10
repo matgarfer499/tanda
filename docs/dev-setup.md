@@ -41,7 +41,7 @@ is not tied to a week. Run it before real data goes in, or accept that.
 
 ```sh
 echo 'API_TOKEN=dev-token' > .dev.vars
-node scripts/vapid.ts >> .dev.vars          # a throwaway VAPID pair, for timer notifications
+node scripts/vapid.ts .dev.vars             # adds a throwaway VAPID pair, for timer notifications
 pnpm exec wrangler d1 migrations apply tanda --local
 pnpm build && pnpm exec wrangler dev
 ```
@@ -62,20 +62,22 @@ pnpm exec wrangler secret put API_TOKEN     # a long random string; the phone an
 ### The VAPID key pair, once
 
 Timer notifications are signed with a key pair (`docs/api.md`). The public half is a var in
-`wrangler.jsonc`, the private half a secret; `.dev.vars*` is gitignored, and the private key is
-never printed or committed. Without the pair the app works and the switch in Ajustes cannot be
-turned on.
+`wrangler.jsonc`, the private half a secret. The script writes the pair to the file it is given
+and prints only the public half; `.dev.vars*` is gitignored. Without the pair the app works and
+the switch in Ajustes cannot be turned on.
 
 ```sh
-node scripts/vapid.ts > .dev.vars.vapid
-grep '^VAPID_PUBLIC_KEY=' .dev.vars.vapid   # its value goes in "vars" in wrangler.jsonc: commit that
-grep '^VAPID_PRIVATE_KEY=' .dev.vars.vapid | cut -d= -f2- | pnpm exec wrangler secret put VAPID_PRIVATE_KEY
-rm .dev.vars.vapid
+node scripts/vapid.ts .dev.vars.pair        # prints VAPID_PUBLIC_KEY=…: put the value in "vars" in wrangler.jsonc and commit
+grep '^VAPID_PRIVATE_KEY=' .dev.vars.pair > .dev.vars.secret
+pnpm exec wrangler secret bulk .dev.vars.secret
+rm .dev.vars.pair .dev.vars.secret
 pnpm exec wrangler d1 migrations apply tanda --remote   # 0002: the subscriptions
 pnpm build && pnpm exec wrangler deploy                 # creates the PushTimers Durable Object
 ```
 
 A new pair ends every subscription made with the old one: each phone switches the notices off
 and on again. Web Push on the iPhone only exists in the app installed on the home screen, and
-Playwright's WebKit has none: permission, a notification on a locked phone, its sound, the tap
-on it and the icon badge are checked by hand on the phone.
+Playwright's WebKit has none: the permission question, one notification (not two) on a locked
+phone a few seconds after the end, its sound, the tap on it and the icon badge are checked by
+hand on the phone. `e2e/push.spec.ts` against a deployed app needs the pair in place, and adds
+and removes one made-up subscription there.

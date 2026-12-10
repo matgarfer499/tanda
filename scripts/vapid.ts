@@ -1,9 +1,13 @@
 /**
- * Makes a VAPID key pair for timer notifications (worker/push.ts) and writes it as two dotenv
- * lines. The second line is a private key: send the output to a file, as docs/dev-setup.md says.
+ * Makes a VAPID key pair for timer notifications (worker/push.ts) and appends it to the file
+ * named, as two dotenv lines: `node scripts/vapid.ts .dev.vars`. Only the public half is
+ * printed: the private key goes to the file and nowhere else.
  */
-if (process.stdout.isTTY) {
-	console.error("This prints a private key. Send it to a file: node scripts/vapid.ts >> .dev.vars");
+import { appendFileSync } from "node:fs";
+
+const file = process.argv[2];
+if (!file) {
+	console.error("Usage: node scripts/vapid.ts <file>   (.dev.vars for local development)");
 	process.exit(1);
 }
 const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
@@ -11,4 +15,6 @@ const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256
 ]);
 const point = Buffer.from(await crypto.subtle.exportKey("raw", pair.publicKey));
 const { d } = await crypto.subtle.exportKey("jwk", pair.privateKey);
-console.log(`VAPID_PUBLIC_KEY=${point.toString("base64url")}\nVAPID_PRIVATE_KEY=${d}`);
+const publicKey = point.toString("base64url");
+appendFileSync(file, `VAPID_PUBLIC_KEY=${publicKey}\nVAPID_PRIVATE_KEY=${d}\n`, { mode: 0o600 });
+console.log(`VAPID_PUBLIC_KEY=${publicKey}`);

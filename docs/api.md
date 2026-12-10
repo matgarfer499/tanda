@@ -32,8 +32,9 @@ harmless. A Durable Object (`PushTimers`, SQLite-backed, so on the free plan) ke
 and one alarm for the first end; three seconds after a timer's end it is forgotten and one
 push goes to every subscription: title `title`, body "Temporizador terminado", `tag` the `id`,
 and a link to `url` on the app's own origin. The three seconds let an app that is open and in
-sight ring by itself and withdraw the timer, so the cook is not told twice and no push ever
-arrives that shows nothing (Safari takes the subscription away for those).
+sight ring by itself and withdraw the timer, so the cook is not told twice, and every push that
+does arrive shows a notification (Safari asks for that of every subscription,
+`userVisibleOnly`, and is expected to end one that receives pushes and shows nothing).
 
 - `endpoint` is user input the Worker posts to: https only, at most 1000 characters, and its host
   one of `*.push.apple.com`, `fcm.googleapis.com`, `updates.push.services.mozilla.com`. The var
@@ -42,12 +43,13 @@ arrives that shows nothing (Safari takes the subscription away for those).
 - `url` must be a path under `/cocina/`; `title` at most 120 characters; `id` at most 200.
 - The body is encrypted for each subscription (RFC 8291, `aes128gcm`) and signed with the VAPID
   key (RFC 8292, `worker/webpush.ts`); its `sub` is the app's own origin. Without the
-  `VAPID_PRIVATE_KEY` secret or the `VAPID_PUBLIC_KEY` var nothing is sent and `public_key` is
-  empty.
+  `VAPID_PUBLIC_KEY` var `public_key` is empty and a phone cannot subscribe; without the
+  `VAPID_PRIVATE_KEY` secret nothing is sent.
 - A push service answering 404 or 410 has that subscription deleted. Nothing of a subscription
   or a key is logged, only the status of a push that was not accepted.
-- The message is declarative Web Push JSON (`web_push: 8030`): iOS 18.4 and later show it
-  without running the app; elsewhere the service worker shows the same fields.
+- The message is declarative Web Push JSON (`web_push: 8030`), which iOS 18.4 and later are
+  meant to show without running the app; elsewhere the service worker shows the same fields.
+  That a phone shows exactly one notification per timer is checked by hand (`docs/dev-setup.md`).
 
 ## Writes and conflicts
 

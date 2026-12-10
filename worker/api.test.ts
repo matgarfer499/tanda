@@ -409,8 +409,8 @@ describe("push", () => {
 
 	it("waits for the end, and sends nothing for a timer withdrawn before it", async () => {
 		await send("PUT", "/api/push/subscription", (await subscriber()).subscription);
-		await send("PUT", "/api/push/timers", timer(DUE + 600));
-		await send("PUT", "/api/push/timers", timer(DUE + 600, "Reposar", "otro"));
+		await send("PUT", "/api/push/timers", timer(DUE + 2000));
+		await send("PUT", "/api/push/timers", timer(DUE + 2000, "Reposar", "otro"));
 		expect(await scheduled()).toHaveLength(2);
 		expect(pushed).toHaveLength(0);
 		expect((await send("DELETE", "/api/push/timers", { id: TIMER })).status).toBe(204);
@@ -424,10 +424,11 @@ describe("push", () => {
 	it("keeps the last schedule of a timer: one push, at the new end", async () => {
 		const phone = await subscriber();
 		await send("PUT", "/api/push/subscription", phone.subscription);
-		await send("PUT", "/api/push/timers", timer(DUE + 300, "Antes"));
-		await send("PUT", "/api/push/timers", timer(DUE + 1000, "Después"));
+		await send("PUT", "/api/push/timers", timer(DUE + 500, "Antes"));
+		await send("PUT", "/api/push/timers", timer(DUE + 4000, "Después"));
 		expect(await scheduled()).toHaveLength(1);
-		await wait(600);
+		// Well past the first end and well before the second.
+		await wait(2000);
 		expect(pushed).toHaveLength(0);
 		await arrived(1);
 		await wait(500);

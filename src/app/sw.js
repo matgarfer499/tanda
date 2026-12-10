@@ -41,10 +41,11 @@ self.addEventListener("fetch", (event) => {
 	);
 });
 
-// A cook-mode timer ended (worker/push.ts). Always shown: Safari takes the subscription away
-// from an app that receives pushes and shows nothing. An app that is open and in sight does not
-// get here: it withdrew the timer when its own alarm rang. On iOS 18.4 and later the system
-// shows this same message by itself (declarative Web Push) and this code does not run.
+// A cook-mode timer ended (worker/push.ts). Always shown: the subscription promised that every
+// push shows something (userVisibleOnly), and Safari is expected to end one that does not. An
+// app that is open and in sight does not get here: it withdrew the timer when its own alarm
+// rang. The message is declarative Web Push, which iOS 18.4 and later are meant to show by
+// themselves, without this code; the same tag keeps it to one notification either way.
 self.addEventListener("push", (event) => {
 	let notice = {};
 	try {
