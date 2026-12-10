@@ -180,10 +180,14 @@ test("a swap in the next week is written against that week", async ({ page, serv
 	await server.publish(nextWeek);
 	await page.goto("/semana");
 	await page.getByRole("radio", { name: "La próxima" }).click();
-	const sheet = await openSwap(page, "Cambiar cena del lunes");
-	await sheet
-		.getByRole("button", { name: new RegExp(`Martes ${dayNumber(addDays(NEXT_ID, 1))}`) })
-		.click();
+	// The longest list of options. On a slow browser the sheet can still be rising when the
+	// option is scrolled into view, which scrolls the sheet shut: open it again and choose.
+	await expect(async () => {
+		const sheet = await openSwap(page, "Cambiar cena del lunes");
+		await sheet
+			.getByRole("button", { name: new RegExp(`Martes ${dayNumber(addDays(NEXT_ID, 1))}`) })
+			.click({ timeout: 5_000 });
+	}).toPass({ timeout: 50_000 });
 	await expect(page.getByText(RECALCULATES)).toHaveCount(2);
 	await expect
 		.poll(async () => {
