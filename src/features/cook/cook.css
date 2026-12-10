@@ -1,0 +1,205 @@
+/*
+ * Cook mode's own motion and colours. Everything here sits on transform and opacity, or is
+ * tiny; the global stylesheet already shortens every duration under prefers-reduced-motion, and
+ * the rules below add what that cannot: a pulse that stays, a burst that does not fly.
+ */
+:root {
+	/* White on these reads at 4.5:1 or better; the accent token alone (3.6:1) is for big type. */
+	--cook-accent: #0060df;
+	--cook-done: #c2410c;
+	--cook-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	/* The floating bottom bar: the pages scroll under it and clear it with their padding. */
+	--cook-dock: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+/* ── Segments of progress ── */
+.cook-seg {
+	transform: scaleX(0);
+	transform-origin: left;
+	transition: transform 0.45s var(--ease-out);
+}
+.cook-seg[data-on] {
+	transform: scaleX(1);
+}
+
+/* ── Heat pips: each lights up a beat after the one before it ── */
+.cook-pip {
+	background: color-mix(in srgb, var(--ink) 16%, transparent);
+	transition:
+		background-color 0.3s ease,
+		transform 0.5s var(--cook-spring);
+	transition-delay: calc(var(--n) * 45ms);
+}
+.cook-pip[data-on] {
+	background: var(--hot);
+	transform: scaleY(1.25);
+}
+
+/* ── Timers ── */
+.cook-ring-track,
+.cook-ring-arc {
+	fill: none;
+	stroke-width: 3.5;
+}
+.cook-ring-track {
+	stroke: currentColor;
+	opacity: 0.2;
+}
+.cook-ring-arc {
+	stroke: var(--accent);
+	stroke-linecap: round;
+	stroke-dasharray: 1;
+	transition: stroke-dashoffset 0.3s linear;
+}
+.cook-timer[data-phase="running"],
+.cook-chip[data-phase="running"] {
+	background: var(--cook-accent);
+	color: #fff;
+}
+.cook-timer[data-phase="running"] .cook-ring-arc {
+	stroke: #fff;
+}
+.cook-timer[data-phase="paused"],
+.cook-chip[data-phase="paused"] {
+	outline: 2px solid var(--cook-accent);
+	outline-offset: -2px;
+}
+.cook-timer[data-phase="done"],
+.cook-chip[data-phase="done"] {
+	background: var(--cook-done);
+	color: #fff;
+}
+.cook-timer[data-phase="done"] .cook-ring-arc {
+	stroke: #fff;
+}
+/* The time is up: a ring spreads out of the timer until it is dismissed. */
+.cook-timer[data-phase="done"]::after,
+.cook-chip[data-phase="done"]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	border: 3px solid var(--cook-done);
+	pointer-events: none;
+	animation: cook-ping 1.3s var(--ease-out) infinite;
+}
+@keyframes cook-ping {
+	from {
+		opacity: 0.9;
+		transform: scale(1);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.09, 1.22);
+	}
+}
+.cook-ring[data-phase="done"] {
+	animation: cook-ring 0.7s var(--cook-spring) infinite alternate;
+}
+@keyframes cook-ring {
+	to {
+		transform: scale(1.1);
+	}
+}
+
+/* ── What a step uses: a ring that fills and a tick that draws itself ── */
+.cook-check {
+	border: 2px solid var(--ink2);
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease;
+}
+.cook-check path {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	transition: stroke-dashoffset 0.28s var(--ease-out) 0.06s;
+}
+[aria-checked="true"] > .cook-check,
+[aria-checked="true"] .cook-check {
+	background: var(--cook-accent);
+	border-color: var(--cook-accent);
+	animation: cook-pop 0.42s var(--cook-spring);
+}
+[aria-checked="true"] .cook-check path {
+	stroke-dashoffset: 0;
+}
+@keyframes cook-pop {
+	from {
+		transform: scale(0.78);
+	}
+}
+.cook-use-name {
+	transition: opacity 0.25s ease;
+}
+[aria-checked="true"] .cook-use-name,
+[aria-checked="true"] .cook-use-amount {
+	opacity: 0.55;
+}
+[aria-checked="true"] .cook-use-name {
+	text-decoration: line-through;
+	text-decoration-thickness: 1.5px;
+}
+
+/* ── The send-off ── */
+.cook-wisp {
+	fill: none;
+	stroke: #fff;
+	filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	opacity: 0;
+	animation: cook-steam 2.6s ease-out infinite;
+}
+.cook-wisp:nth-child(2) {
+	animation-delay: 0.85s;
+}
+.cook-wisp:nth-child(3) {
+	animation-delay: 1.7s;
+}
+@keyframes cook-steam {
+	0% {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	35% {
+		opacity: 0.8;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-10px);
+	}
+}
+/* One burst when the dish arrives; the particles end where they stop. */
+.cook-spark {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 0.6rem;
+	height: 0.6rem;
+	margin: -0.3rem;
+	border-radius: 9999px;
+	background: var(--c);
+	opacity: 0;
+	animation: cook-burst 0.9s var(--ease-out) var(--d) both;
+}
+@keyframes cook-burst {
+	0% {
+		opacity: 1;
+		transform: rotate(var(--a)) translateY(0) scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: rotate(var(--a)) translateY(-9.5rem) scale(0.4);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.cook-spark,
+	.cook-wisp {
+		display: none;
+	}
+	.cook-timer[data-phase="done"]::after,
+	.cook-chip[data-phase="done"]::after {
+		animation: none;
+		opacity: 0.9;
+	}
+}
