@@ -156,7 +156,9 @@ export function useTanda(weekId?: string) {
 	const { data: week } = useSuspenseQuery(weekQuery(id));
 	const { data: stored } = useSuspenseQuery(writeBacksQuery(id));
 
-	// The other week is read too, so it is on the phone when the connection is not.
+	// The other week and the pantry are read too, so they are on the phone when the connection
+	// is not, even if their screens were never opened.
+	useQuery(pantryQuery);
 	const other = id === ids.current ? ids.next : ids.current;
 	useQuery({ ...weekQuery(other ?? id), enabled: Boolean(other) });
 	useQuery({ ...writeBacksQuery(other ?? id), enabled: Boolean(other) });

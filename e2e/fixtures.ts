@@ -44,6 +44,14 @@ export function api(request: APIRequestContext) {
 			const response = await request.post("/api/writes", { headers, data: batch });
 			expect(response.status(), "POST /writes").toBe(204);
 		},
+		/** Takes back the weeks a test published after the sample one, with their state. */
+		async withdrawLater() {
+			const { weeks } = await get<{ weeks: { week_id: string }[] }>("/weeks");
+			// Only weeks after the synthetic one: a real week is never that far ahead.
+			for (const { week_id } of weeks.filter((w) => w.week_id > WEEK_ID)) {
+				await request.delete(`/api/weeks/${week_id}`, { headers });
+			}
+		},
 		async publish(document: WeekInput = week) {
 			const response = await request.put(`/api/weeks/${document.week_id}`, {
 				headers,
@@ -72,13 +80,17 @@ export const test = base.extend<{ server: ReturnType<typeof api> }>({
 		await use(api(request));
 	},
 	page: async ({ page, request }, use) => {
+		await api(request).withdrawLater();
 		await api(request).publish();
 		await clear(request);
 		// Time runs from that Wednesday evening, so timers count and each write is later than the last.
 		await page.clock.install({ time: new Date(NOW) });
 		await page.addInitScript((value) => localStorage.setItem("tanda.token", value), token);
 		const errors: string[] = [];
-		page.on("pageerror", (error) => errors.push(String(error)));
+		page.on("pageerror", (error) => {
+			// WebKit's words for a request cut short by leaving the page: not the app's doing.
+			if (!/due to access control checks/.test(String(error))) errors.push(String(error));
+		});
 		await use(page);
 		expect(errors, "uncaught errors in the page").toEqual([]);
 	},
