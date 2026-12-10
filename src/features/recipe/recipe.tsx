@@ -36,6 +36,13 @@ function NotFound() {
 
 const rise = (n: number) => ({ "--i": n }) as CSSProperties;
 
+/**
+ * The folding sections' header: no underline (the kit underlines on hover), a soft highlight
+ * only for a mouse (recipe.css). The accordion itself runs with `bounce={false}`: its bounce
+ * sinks a closing tile below nothing, so the tile ends shorter than its own title.
+ */
+const FOLD = "recipe-fold -mx-2 px-2 no-underline! hover:no-underline!";
+
 /** The dish's photo edge to edge under the status bar; it gives way as the page scrolls. */
 function Hero({
 	recipeId,
@@ -166,30 +173,31 @@ function RecipeView({ recipeId, search }: { recipeId: string; search: DishSearch
 					</h2>
 					<GlassAccordion
 						variant="tiles"
+						bounce={false}
 						multiple
 						defaultValue={["ingredientes"]}
 						className="w-full"
 					>
 						<GlassAccordionItem value="plato">
-							<GlassAccordionTrigger>El plato</GlassAccordionTrigger>
+							<GlassAccordionTrigger className={FOLD}>El plato</GlassAccordionTrigger>
 							<GlassAccordionContent>
 								<Plato recipe={recipe} method={method} />
 							</GlassAccordionContent>
 						</GlassAccordionItem>
 						<GlassAccordionItem value="nutricion">
-							<GlassAccordionTrigger>Nutrición por ración</GlassAccordionTrigger>
+							<GlassAccordionTrigger className={FOLD}>Nutrición por ración</GlassAccordionTrigger>
 							<GlassAccordionContent>
 								<Nutricion method={method} />
 							</GlassAccordionContent>
 						</GlassAccordionItem>
 						<GlassAccordionItem value="ingredientes">
-							<GlassAccordionTrigger>Ingredientes</GlassAccordionTrigger>
+							<GlassAccordionTrigger className={FOLD}>Ingredientes</GlassAccordionTrigger>
 							<GlassAccordionContent>
 								<Ingredientes recipe={recipe} method={method} servings={servings} dir={dir} />
 							</GlassAccordionContent>
 						</GlassAccordionItem>
 						<GlassAccordionItem value="pasos">
-							<GlassAccordionTrigger>Pasos</GlassAccordionTrigger>
+							<GlassAccordionTrigger className={FOLD}>Pasos</GlassAccordionTrigger>
 							<GlassAccordionContent>
 								<Pasos recipeId={recipeId} method={method} search={search} />
 							</GlassAccordionContent>

@@ -29,8 +29,9 @@ const NEXT_ID = nextWeek.week_id;
  * sheet is still rising would scroll the sheet itself back down and close it.
  */
 async function openSwap(page: Page, name: string) {
-	await page.getByRole("button", { name }).click();
 	const sheet = page.getByRole("dialog", { name });
+	if (!(await sheet.isVisible()))
+		await page.getByRole("button", { name }).click({ timeout: 5_000 });
 	await expect(sheet.getByRole("button", { name: "Cancelar" })).toBeInViewport({
 		ratio: 1,
 		timeout: 20_000,
@@ -44,10 +45,22 @@ async function openSwap(page: Page, name: string) {
 				last = top ?? Number.NaN;
 				return still;
 			},
-			{ intervals: [300] },
+			{ intervals: [300], timeout: 15_000 },
 		)
 		.toBe(true);
 	return sheet;
+}
+/**
+ * Chooses an option in the swap sheet until `applied` holds. On a slow browser the sheet can
+ * still be moving when the option is scrolled into view, which scrolls the sheet shut and loses
+ * the press: then it is opened and pressed again.
+ */
+async function swap(page: Page, name: string, option: RegExp, applied: () => Promise<void>) {
+	await expect(async () => {
+		const sheet = await openSwap(page, name);
+		await sheet.getByRole("button", { name: option }).click({ timeout: 5_000 });
+		await applied();
+	}).toPass({ timeout: 50_000 });
 }
 
 const section = (page: Page, date: string) =>
@@ -104,15 +117,13 @@ test("swapping dinner with Friday's changes both days, reaches the API, survives
 	server,
 }) => {
 	await page.goto("/semana");
-	const sheet = await openSwap(page, "Cambiar cena del miércoles");
-	await sheet.getByRole("button", { name: new RegExp(`Viernes ${dayNumber(FRIDAY)}`) }).click();
-	await expect(sheet).toBeHidden();
-	await expect(page.getByText("Cena intercambiada", { exact: true })).toBeVisible();
-
+	const friday = new RegExp(`Viernes ${dayNumber(FRIDAY)}`);
 	// Wednesday now holds the salad, Friday the lentils; both days lose their numbers.
-	await expect(
-		section(page, WEDNESDAY).getByRole("link", { name: /Cena: Ensalada/ }),
-	).toBeVisible();
+	await swap(page, "Cambiar cena del miércoles", friday, () =>
+		expect(section(page, WEDNESDAY).getByRole("link", { name: /Cena: Ensalada/ })).toBeVisible(),
+	);
+	await expect(page.getByRole("dialog")).toBeHidden();
+	await expect(page.getByText("Cena intercambiada", { exact: true })).toBeVisible();
 	await expect(section(page, FRIDAY).getByRole("link", { name: /Cena: Lentejas/ })).toBeVisible();
 	await expect(page.getByText(RECALCULATES)).toHaveCount(2);
 	await expect(section(page, WEDNESDAY).getByText(RECALCULATES)).toBeVisible();
@@ -136,11 +147,9 @@ test("swapping dinner with Friday's changes both days, reaches the API, survives
 	).toBeVisible();
 
 	// Swapping back puts both days as they were published.
-	const again = await openSwap(page, "Cambiar cena del miércoles");
-	await again.getByRole("button", { name: new RegExp(`Viernes ${dayNumber(FRIDAY)}`) }).click();
-	await expect(
-		section(page, WEDNESDAY).getByRole("link", { name: /Cena: Lentejas/ }),
-	).toBeVisible();
+	await swap(page, "Cambiar cena del miércoles", friday, () =>
+		expect(section(page, WEDNESDAY).getByRole("link", { name: /Cena: Lentejas/ })).toBeVisible(),
+	);
 	await expect(page.getByText(RECALCULATES)).toHaveCount(0);
 	await expect(section(page, FRIDAY).getByText(/kcal de 2400/)).toBeVisible();
 });
@@ -180,15 +189,12 @@ test("a swap in the next week is written against that week", async ({ page, serv
 	await server.publish(nextWeek);
 	await page.goto("/semana");
 	await page.getByRole("radio", { name: "La próxima" }).click();
-	// The longest list of options. On a slow browser the sheet can still be rising when the
-	// option is scrolled into view, which scrolls the sheet shut: open it again and choose.
-	await expect(async () => {
-		const sheet = await openSwap(page, "Cambiar cena del lunes");
-		await sheet
-			.getByRole("button", { name: new RegExp(`Martes ${dayNumber(addDays(NEXT_ID, 1))}`) })
-			.click({ timeout: 5_000 });
-	}).toPass({ timeout: 50_000 });
-	await expect(page.getByText(RECALCULATES)).toHaveCount(2);
+	await swap(
+		page,
+		"Cambiar cena del lunes",
+		new RegExp(`Martes ${dayNumber(addDays(NEXT_ID, 1))}`),
+		() => expect(page.getByText(RECALCULATES)).toHaveCount(2),
+	);
 	await expect
 		.poll(async () => {
 			const response = await page.request.get(`/api/weeks/${NEXT_ID}/write-backs`, {
@@ -201,12 +207,26 @@ test("a swap in the next week is written against that week", async ({ page, serv
 		.toBeGreaterThanOrEqual(2);
 });
 
+test("the four tabs have the plain page behind them: no dish-coloured backdrop", async ({
+	page,
+}) => {
+	// The ambient is the fixed, blurred layer behind a screen (`-z-10`): the recipe keeps it.
+	for (const path of ["/", "/semana", "/compra", "/despensa"]) {
+		await page.goto(path);
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await expect(page.locator("body div.-z-10")).toHaveCount(0);
+	}
+	await page.goto("/semana");
+	await shot(page, "week-plain");
+});
+
 test.describe("dark", () => {
 	test.use({ colorScheme: "dark" });
 
 	test("the week in dark mode", async ({ page }) => {
 		await page.goto("/semana");
 		await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+		await expect(page.locator("body div.-z-10")).toHaveCount(0);
 		await expectNoSidewaysScroll(page);
 		await shot(page, "week-dark");
 		await page.evaluate(() => window.scrollTo(0, 0));

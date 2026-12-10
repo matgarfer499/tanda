@@ -7,7 +7,11 @@ import type { z } from "zod";
 import { id, isoDate, Week } from "../src/contract/week.ts";
 import { type Pantry, type WriteBacks, WriteBatch } from "../src/contract/write-back.ts";
 import { authorised } from "./auth.ts";
+import { images } from "./images.ts";
+import { push } from "./push.ts";
 import { type Api, receiptAliases, receipts } from "./receipts.ts";
+
+export { PushTimers } from "./push.ts";
 
 /** A week of recipes is around 100 KB; a D1 row holds 2 MB. */
 const MAX_JSON_BYTES = 1_500_000;
@@ -232,6 +236,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 			return weeks(request, env.DB, first, second);
 		case "photos":
 			return second === undefined ? photos(request, env.DB, first) : fail(404, "not found");
+		case "images":
+			return second === undefined ? images(request, env.DB, first) : fail(404, "not found");
 		case "writes": {
 			if (first !== undefined) return fail(404, "not found");
 			if (request.method !== "POST") return fail(405, "method not allowed");
@@ -247,6 +253,10 @@ async function route(request: Request, env: Env): Promise<Response> {
 			return receipts(request, env, tools, first);
 		case "receipt-aliases":
 			return receiptAliases(request, env.DB, tools, first);
+		case "push":
+			return second === undefined
+				? push(request, env, { parsed, json, fail, done }, first)
+				: fail(404, "not found");
 		default:
 			return fail(404, "not found");
 	}

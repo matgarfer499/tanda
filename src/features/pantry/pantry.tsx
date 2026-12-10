@@ -5,7 +5,6 @@ import { useReceiptAliases } from "@/shared/data/receipts";
 import { usePantry, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
 import { toast } from "@/shared/liquid-glass/glass-toast";
-import { Ambient } from "@/shared/ui/dish-photo";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
 import { AddForm } from "./add-form";
@@ -55,7 +54,6 @@ export function Pantry() {
 	if (receipt) {
 		return (
 			<MotionConfig reducedMotion="user">
-				{tonight ? <Ambient recipeId={tonight.dish.recipe} recipe={tonight.recipe} /> : null}
 				<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.5rem)]">
 					{/* Opacity only: a transform here would unpin the dock inside. */}
 					<div className="receipt-in">
@@ -77,7 +75,6 @@ export function Pantry() {
 
 	return (
 		<MotionConfig reducedMotion="user">
-			{tonight ? <Ambient recipeId={tonight.dish.recipe} recipe={tonight.recipe} /> : null}
 			<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.5rem)]">
 				<header className="pt-1">
 					<p className="font-semibold text-ink2 text-sm">Lo que tienes en casa</p>

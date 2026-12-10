@@ -223,6 +223,12 @@ export function useTanda(weekId?: string) {
 			rating: (recipe: string) => state.ratings.find((rating) => rating.recipe === recipe),
 			stamp,
 			write,
+			/** "Finalizar compra": the lines given leave the list for good. The pantry is not touched. */
+			finishShopping(lines: ShoppingItem[]) {
+				write({
+					ticks: lines.map((line) => ({ ...stamp(), item: line.id, checked: true, bought: true })),
+				});
+			},
 			/** The two slots trade what they hold; doing it again puts them back. */
 			swapMeals(a: string, b: string) {
 				const held = (slot: string) =>
@@ -239,10 +245,6 @@ export function useTanda(weekId?: string) {
 }
 
 export type Tanda = ReturnType<typeof useTanda>;
-
-/** What a shopping line adds to the pantry: its amount, or its packs as units. */
-const bought = (line: ShoppingItem) =>
-	line.amount ?? { value: line.packs ?? 1, unit: "unit" as const };
 
 /** A pantry line within the contract's limits: one too long would have its whole batch refused. */
 const fit = (item: Omit<PantryItem, "at">) => ({
@@ -267,36 +269,6 @@ export function usePantry() {
 			/** Sets the amount at home of one food; 0 takes it off the list. */
 			set(item: Omit<PantryItem, "at">) {
 				write({ pantry: [{ ...fit(item), at: at() }] });
-			},
-			/**
-			 * "Finalizar compra": the lines given leave the list for good and what they bought is
-			 * added to what was at home. One batch, so the list and the pantry change together.
-			 */
-			takeHome(weekId: string, lines: ShoppingItem[]) {
-				const totals = new Map<string, Omit<PantryItem, "at">>();
-				for (const line of lines) {
-					const { value, unit } = bought(line);
-					const key = `${line.food_id}/${unit}`;
-					const there =
-						totals.get(key) ??
-						all.find((item) => item.food_id === line.food_id && item.amount.unit === unit);
-					totals.set(key, {
-						food_id: line.food_id,
-						name: there?.name ?? line.line.replace(/\s*\(.*\)$/, ""),
-						section: there?.section || line.section,
-						amount: { value: (there?.amount.value ?? 0) + value, unit },
-					});
-				}
-				write({
-					ticks: lines.map((line) => ({
-						week_id: weekId,
-						item: line.id,
-						checked: true,
-						bought: true,
-						at: at(),
-					})),
-					pantry: [...totals.values()].map((item) => ({ ...fit(item), at: at() })),
-				});
 			},
 		};
 	}, [stored, queue, sent]);

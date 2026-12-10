@@ -70,7 +70,7 @@ type StepPageProps = {
 	timers: { spec: TimerSpec; record: TimerRecord | undefined }[];
 	ticked: Set<string>;
 	onTick: (row: string) => void;
-	onTimer: (key: string, seconds: number) => void;
+	onTimer: (key: string, seconds: number, label: string) => void;
 	/** The page is the one on show: its icons play. */
 	active: boolean;
 };

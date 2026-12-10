@@ -143,15 +143,22 @@ describe("Week dates and batches", () => {
 });
 
 describe("Rating", () => {
-	it("uses the coach's rating scale", () => {
-		const rating = {
-			week_id: "2026-01-05",
-			recipe: "pollo-al-limon",
-			date: "2026-01-05",
-			at: "2026-01-05T14:00:00Z",
-		};
-		expect(Rating.safeParse({ ...rating, rating: "loved" }).success).toBe(true);
-		expect(Rating.safeParse({ ...rating, rating: "5" }).success).toBe(false);
+	const rating = {
+		week_id: "2026-01-05",
+		recipe: "pollo-al-limon",
+		date: "2026-01-05",
+		at: "2026-01-05T14:00:00Z",
+	};
+	it("is one to five stars, whole", () => {
+		for (const stars of [1, 3, 5])
+			expect(Rating.safeParse({ ...rating, stars }).success).toBe(true);
+		for (const stars of [0, 6, 3.5, "5", null]) {
+			expect(Rating.safeParse({ ...rating, stars }).success).toBe(false);
+		}
+	});
+	it("has no other scale: the old four-value `rating` is refused", () => {
+		expect(Rating.safeParse({ ...rating, stars: 4, rating: "liked" }).success).toBe(false);
+		expect(Rating.safeParse({ ...rating, rating: "liked" }).success).toBe(false);
 	});
 });
 

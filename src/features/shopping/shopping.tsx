@@ -1,17 +1,15 @@
-import { Link } from "@tanstack/react-router";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ShoppingItem } from "@/contract/week";
 import { tonightsDish } from "@/features/pantry/tonight";
-import { usePantry, useTanda } from "@/shared/data/week";
+import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
 import { Switch } from "@/shared/liquid-glass/controls/Switch";
 import { toast } from "@/shared/liquid-glass/glass-toast";
-import { Ambient } from "@/shared/ui/dish-photo";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
 import { plural } from "@/shared/ui/words";
+import { FinishButton } from "./finish-button";
 import { countLeft, groupShopping } from "./lines";
 import { type Flight, LineRow } from "./row";
 import { hasWebGL2 } from "./webgl";
@@ -28,28 +26,11 @@ function useHideTicked() {
 
 const listFormat = new Intl.ListFormat("es", { style: "long", type: "conjunction" });
 
-/** What happens to the lines taken home: they fly to the Despensa tab. */
-function sendOff(lines: ShoppingItem[]): {
-	flight: Flight;
-	target: { x: number; y: number } | null;
-} {
-	const tab = document.querySelector(
-		'[aria-label="Secciones"] [role="radio"][aria-label="Despensa"]',
+/** The bought lines leave one after another, sliding off to the side. */
+function leaving(lines: ShoppingItem[]): Flight {
+	return Object.fromEntries(
+		lines.map((line, index) => [line.id, { x: 48, y: 0, delay: Math.min(index * 0.03, 0.18) }]),
 	);
-	const box = tab?.getBoundingClientRect();
-	if (!box) return { flight: {}, target: null };
-	const target = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-	const flight: Flight = {};
-	lines.forEach((line, index) => {
-		const row = document.querySelector(`[data-line="${line.id}"]`)?.getBoundingClientRect();
-		if (!row) return;
-		flight[line.id] = {
-			x: target.x - (row.left + row.width / 2),
-			y: target.y - (row.top + row.height / 2),
-			delay: Math.min(index * 0.045, 0.25),
-		};
-	});
-	return { flight, target };
 }
 
 /** The Switch's own stand-in, for a phone where its WebGL2 canvas does not draw. */
@@ -98,11 +79,9 @@ function Empty({
 }
 
 export function Shopping() {
-	const { week, days, today, tick, stamp, write } = useTanda();
-	const pantry = usePantry();
+	const { week, days, today, tick, stamp, write, finishShopping } = useTanda();
 	const [hide, setHide] = useHideTicked();
 	const [flight, setFlight] = useState<Flight | null>(null);
-	const [burst, setBurst] = useState<{ x: number; y: number; key: number } | null>(null);
 	const bought = useRef(new Set<string>());
 	const clear = useRef<ReturnType<typeof setTimeout>>(undefined);
 	useEffect(() => () => clearTimeout(clear.current), []);
@@ -119,24 +98,19 @@ export function Shopping() {
 		write({ ticks: [{ ...stamp(), item, checked }] });
 
 	const finish = () => {
-		// The button stays under the thumb while it leaves: a second press must not take the same
-		// lines home twice (what is bought is only known to this render after the first press).
+		// The button stays under the thumb while it leaves: a second press must not close the same
+		// lines twice (what is bought is only known to this render after the first press).
 		const taken = ticked.filter((line) => !bought.current.has(line.id));
 		if (!taken.length) return;
 		for (const line of taken) bought.current.add(line.id);
-		const off = sendOff(taken);
-		setFlight(off.flight);
-		if (off.target) setBurst({ ...off.target, key: Date.now() });
-		pantry.takeHome(week.week_id, taken);
-		// The toast makes the page lean in and blur: it waits until the lines have landed.
-		const landed = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700;
-		const message = `${plural(taken.length, "producto", "productos")} a la despensa`;
-		setTimeout(() => toast(message), landed);
+		setFlight(leaving(taken));
+		finishShopping(taken);
+		// The toast makes the page lean in and blur: it waits until the lines have left.
+		const wait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500;
+		const message = `Compra cerrada: ${plural(taken.length, "producto", "productos")}`;
+		setTimeout(() => toast(message), wait);
 		clearTimeout(clear.current);
-		clear.current = setTimeout(() => {
-			setFlight(null);
-			setBurst(null);
-		}, 1500);
+		clear.current = setTimeout(() => setFlight(null), 1000);
 	};
 
 	const names = [...new Set(week.shopping.map((line) => line.chain))];
@@ -145,7 +119,6 @@ export function Shopping() {
 
 	return (
 		<MotionConfig reducedMotion="user">
-			{tonight ? <Ambient recipeId={tonight.dish.recipe} recipe={tonight.recipe} /> : null}
 			{/* The tab bar's top edge is its safe-area padding plus 3.75rem; the dock stands 0.75rem above it. */}
 			<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.25rem)]">
 				<header className="pt-1">
@@ -206,10 +179,7 @@ export function Shopping() {
 				{lines.length === 0 ? (
 					week.shopping.length ? (
 						<Empty icon="check" title="Compra terminada">
-							Todo lo que compraste está en la despensa.
-							<GlassButton size="lg" className="mt-5" asChild>
-								<Link to="/despensa">Ver la despensa</Link>
-							</GlassButton>
+							Todo lo de la lista está comprado.
 						</Empty>
 					) : (
 						<Empty icon="cart" title="Nada que comprar">
@@ -260,7 +230,7 @@ export function Shopping() {
 											variants={{
 												out: (f: Flight | null) =>
 													f && Object.keys(f).length
-														? { opacity: 0, transition: { duration: 0.25, delay: 0.55 } }
+														? { opacity: 0, transition: { duration: 0.25, delay: 0.45 } }
 														: { opacity: 0, transition: { duration: 0.18 } },
 											}}
 											exit="out"
@@ -300,34 +270,11 @@ export function Shopping() {
 							exit={{ opacity: 0, y: 24, scale: 0.96 }}
 							transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
 						>
-							<GlassButton
-								material="tinted"
-								size="xl"
-								className="w-full bg-accent text-on-accent"
-								icon={<Icon name="pantry" size={22} play={ticked.length} />}
-								iconPosition="start"
-								onClick={finish}
-							>
-								{`Finalizar compra (${ticked.length})`}
-							</GlassButton>
+							<FinishButton count={ticked.length} onClick={finish} />
 						</motion.div>
 					) : null}
 				</AnimatePresence>
 			</div>
-
-			<AnimatePresence>
-				{burst ? (
-					<motion.span
-						key={burst.key}
-						aria-hidden="true"
-						className="pointer-events-none fixed z-30 size-14 rounded-full border-2 border-accent"
-						style={{ left: burst.x - 28, top: burst.y - 28 }}
-						initial={{ scale: 0.3, opacity: 0 }}
-						animate={{ scale: [0.3, 1.5], opacity: [0, 0.9, 0] }}
-						transition={{ duration: 0.6, delay: 0.5, ease: EASE_OUT }}
-					/>
-				) : null}
-			</AnimatePresence>
 		</MotionConfig>
 	);
 }

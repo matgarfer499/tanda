@@ -3,6 +3,12 @@ import { defineConfig } from "@playwright/test";
 const port = Number(process.env.E2E_PORT) || 4173;
 /** The token of the local Worker; a deployed one takes its own from E2E_TOKEN. */
 export const LOCAL_TOKEN = "e2e-token";
+/**
+ * The public half of a VAPID pair whose private half was thrown away: the local Worker hands it
+ * to the app so the notifications switch works, and can sign nothing with it (e2e/push.spec.ts).
+ */
+const TEST_VAPID_PUBLIC_KEY =
+	"BNqkopP3O8xeR2lQ2VrKmZk6tP4wFTrsHnbp92oKa_QawetJb1JVB3l0PP1Tfo5x5IVQo8IKIrfRO0goMFarCjs";
 
 export default defineConfig({
 	testDir: "e2e",
@@ -44,7 +50,7 @@ export default defineConfig({
 						"pnpm build",
 						"rm -rf .wrangler/e2e",
 						"wrangler d1 migrations apply tanda --local --persist-to .wrangler/e2e",
-						`wrangler dev --port ${port} --inspector-port ${port + 1000} --persist-to .wrangler/e2e --var API_TOKEN:${LOCAL_TOKEN} --show-interactive-dev-session=false`,
+						`wrangler dev --local --var RECEIPT_READER:sample --port ${port} --inspector-port ${port + 1000} --persist-to .wrangler/e2e --var API_TOKEN:${LOCAL_TOKEN} --var VAPID_PUBLIC_KEY:${TEST_VAPID_PUBLIC_KEY} --show-interactive-dev-session=false`,
 					].join(" && "),
 					port,
 					// Never reuse: a server left running would serve an old build and pass.
