@@ -146,7 +146,7 @@ test("pressing Finalizar compra twice quickly takes the lines home once", async 
 		amount: { value: 150, unit: "g" },
 	});
 	// The toast of the one purchase, not two.
-	await expect(page.getByText("1 producto a la despensa").first()).toHaveCount(1);
+	await expect(page.getByText("1 producto a la despensa")).not.toHaveCount(0);
 });
 
 test("a second purchase of the same food adds up in the pantry", async ({ page, server }) => {

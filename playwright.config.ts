@@ -12,6 +12,8 @@ export default defineConfig({
 	// "The later write wins" reads the machine's clock, and WSL2 steps it back now and then: one
 	// retry keeps a clock jump from failing the run. A real failure fails twice.
 	retries: 1,
+	// The glass draws in WebGL, which is software here and in CI: a long screen needs the room.
+	timeout: 60_000,
 	use: {
 		// E2E_BASE_URL points the same suite at a deployed app (with E2E_TOKEN): see docs/dev-setup.md.
 		baseURL: process.env.E2E_BASE_URL || `http://localhost:${port}`,
