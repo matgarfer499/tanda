@@ -1,0 +1,39 @@
+/*
+ * Motion of the recipe screen. Only transform and opacity. The global stylesheet shortens every
+ * CSS duration under prefers-reduced-motion, so each of these lands at once there.
+ */
+
+/* A figure that changed rolls in from below (more servings) or above (fewer), like an odometer. */
+.recipe-roll {
+	display: inline-block;
+	animation: recipe-roll 340ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes recipe-roll {
+	from {
+		opacity: 0;
+		transform: translateY(var(--roll, 60%));
+	}
+}
+
+/* The page's blocks rise in one after another, 45 ms apart, the first right away. */
+.recipe-rise {
+	animation: recipe-rise 480ms cubic-bezier(0.23, 1, 0.32, 1) both;
+	animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes recipe-rise {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+}
+
+/* A new picture (the cook's own photo) arrives over the old one. */
+.recipe-fade {
+	animation: recipe-fade 500ms ease both;
+}
+@keyframes recipe-fade {
+	from {
+		opacity: 0;
+		transform: scale(1.04);
+	}
+}
