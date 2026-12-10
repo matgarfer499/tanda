@@ -8,14 +8,14 @@ link and a check that showed it working.
 Phase 1 is closed by the owner: direction **Cristal**, prototype in `design/`. Phases 2 to 7 run
 in one autonomous build from `~/dev/app-recetas/loop-prompt.md`.
 
-| Phase                        | State             | Evidence                                                                                               |
-| ---------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
-| 2 · API and D1               | done              | [#14](https://github.com/matgarfer499/tanda/pull/14) merged with CI green; section below               |
-| 3 · Coach side               | built, not merged | branch `feat/tanda-publish` in the coach repo, reviewed, 1612 tests pass; no PR: see "Needs the owner" |
-| 4 · Screens                  | in review         | [#15](https://github.com/matgarfer499/tanda/pull/15); section below                                    |
-| 5 · Kitchen features and PWA | in review         | in #15; section below                                                                                  |
-| 6 · Deploy                   | in progress       | `https://tanda.matgarfer499.workers.dev` answers; the full suite and the real week come after #15      |
-| 7 · Offline                  | in review         | in #15; `docs/offline.md`, `e2e/offline.spec.ts`                                                       |
+| Phase                        | State                             | Evidence                                                                                                                                                                                    |
+| ---------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2 · API and D1               | done                              | [#14](https://github.com/matgarfer499/tanda/pull/14) merged with CI green                                                                                                                   |
+| 3 · Coach side               | done, not merged                  | branch `feat/tanda-publish` in the coach repo: 1613 tests pass, reviewed; published to and pulled from the deployed app with a synthetic week. Its PR is the owner's: see "Needs the owner" |
+| 4 · Screens                  | done                              | [#15](https://github.com/matgarfer499/tanda/pull/15) merged with CI green                                                                                                                   |
+| 5 · Kitchen features and PWA | done                              | #15                                                                                                                                                                                         |
+| 6 · Deploy                   | done, but his real week is not in | `https://tanda.matgarfer499.workers.dev`; the Playwright suite against it: 80 passed (2026-12-10). His saved week cannot be published as it is: see "Needs the owner"                       |
+| 7 · Offline                  | done                              | #15; `docs/offline.md`, `e2e/offline.spec.ts`                                                                                                                                               |
 
 ## Phase 2 · API and D1
 
@@ -109,6 +109,24 @@ Known limits:
   every repo.
 - Photos are in D1: R2 asks for a payment method.
 
+Checked on the deployed app (2026-12-10):
+
+| Check                                                          | Result                                     |
+| -------------------------------------------------------------- | ------------------------------------------ |
+| `GET /api/weeks` without the token                             | 401                                        |
+| `E2E_BASE_URL=… pnpm e2e`                                      | 80 passed (6.3m)                           |
+| A 480 KB photo, the cap, from D1                               | stored in 0.41 s, served in 0.35 to 0.40 s |
+| `coach mealplan publish` (synthetic week 2035-12-17)           | `"sent": true`                             |
+| A rating written as the phone does, then `coach mealplan pull` | `applied: 1`; pulled again: `unchanged: 1` |
+| The test weeks withdrawn afterwards                            | 204; the pantry has only rows at 0         |
+
+Found by doing it: Cloudflare answers 403 to Python's default User-Agent before the Worker
+runs, so the coach names itself (`coach-tanda/1`, commit `23c3038` there).
+
+The sample week (2035-12-24) is left published on purpose: with no real week in, the app shows
+it, and the owner is trying the app with it. Withdraw it with
+`DELETE /api/weeks/2035-12-24` once a real week is published.
+
 ## Phase 7 · Offline
 
 `docs/offline.md` has what is kept on the phone, how the queue behaves and the conflict rules.
@@ -177,6 +195,10 @@ What round 2 must show (my reading of the above):
   branch, which is not in `main` (and was not on the remote: its 39 commits went up inside
   `feat/tanda-publish`). A PR to `main` would carry them, so none is open. Once that branch is
   merged, open the PR; it touches `coach/cli.py`, so that repo's gate will ask for `human-ok`.
+- **His real week.** The latest saved menu has its steps as lines of text; the app needs the
+  recipe formula (steps with a utensil, timers, amounts as numbers), and `coach mealplan publish`
+  refuses it, dish by dish. Regenerate the week with `/menu` on `feat/tanda-publish`, then
+  publish. Nothing of his data was published.
 - **The Shortcut.** Create a shortcut named "Temporizador Tanda" that starts a timer for the
   minutes it receives as input.
 
@@ -192,6 +214,8 @@ What round 2 must show (my reading of the above):
 - VoiceOver: the swap sheet closes, ticks and ratings say their state, the tab bar reads as four
   choices.
 - The swipe between steps and the drag of the swap sheet, by feel.
+- The swap sheet while it is still rising: a scroll then can shut it (seen in the tests on a
+  slow browser). Check a quick scroll of a long list of days does not.
 - Text size set larger in iOS: nothing cut off.
 - White text on the blue buttons in dark mode is about 3:1: fine for its size, check it reads.
 - The prototypes with the real system font: every screenshot here used Inter as a stand-in,
