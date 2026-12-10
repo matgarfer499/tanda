@@ -207,12 +207,27 @@ test("a swap in the next week is written against that week", async ({ page, serv
 		.toBeGreaterThanOrEqual(2);
 });
 
+test("the week has the plain page behind it: no dish-coloured ambient backdrop", async ({
+	page,
+}) => {
+	// The ambient is the fixed, blurred layer behind a screen (`-z-10`). Today draws one...
+	await page.goto("/");
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	await expect(page.locator("body div.-z-10")).toHaveCount(1);
+	// ...and the week does not.
+	await page.goto("/semana");
+	await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+	await expect(page.locator("body div.-z-10")).toHaveCount(0);
+	await shot(page, "week-plain");
+});
+
 test.describe("dark", () => {
 	test.use({ colorScheme: "dark" });
 
 	test("the week in dark mode", async ({ page }) => {
 		await page.goto("/semana");
 		await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+		await expect(page.locator("body div.-z-10")).toHaveCount(0);
 		await expectNoSidewaysScroll(page);
 		await shot(page, "week-dark");
 		await page.evaluate(() => window.scrollTo(0, 0));

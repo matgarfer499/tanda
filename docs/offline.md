@@ -46,8 +46,9 @@ returns. Writes made while a batch travels go in the next batch, sent as soon as
    week no longer has is kept and simply shows nowhere.
 6. **A swap is two placements sent in one batch**, so the two days change together or not at
    all. After a swap the published totals of both days are hidden until the coach recalculates.
-7. **The pantry holds absolute amounts.** "Finalizar compra" adds on the phone and writes the
-   sum; two phones adding to the same food at once would keep the later sum only. One cook, one
-   phone: accepted.
+7. **The pantry holds absolute amounts.** "Finalizar compra" does not touch it: it only closes
+   the purchase (the ticked lines are written `bought: true` and leave the list). What is at home
+   is set from the Despensa screen and from receipts; two phones setting the same food at once
+   would keep the later amount only. One cook, one phone: accepted.
 8. **Photos are not queued.** An upload needs a connection and says so when there is none; the
    last upload for a recipe replaces the one before.

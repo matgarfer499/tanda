@@ -28,16 +28,20 @@ export function TabBar() {
 			<GlassTabs<Tab>
 				aria-label="Secciones"
 				size="lg"
-				// Four equal columns, icon over word, as a tab bar: the kit lays them out in a row.
-				className="glass pointer-events-auto w-full max-w-md [&_[role=radio]]:h-15 [&_[role=radio]]:flex-1 [&_[role=radio]]:px-0"
+				// Apple Music's proportions (the root is 17 px): a 64 px capsule, four equal columns, a 27 px icon over an
+				// 11 px label, the chosen one's label in the accent. The kit sets 16 px icons and 14 px
+				// text on its items: the longer selectors win over those.
+				className="glass pointer-events-auto w-full max-w-md [&_[role=radio]:not([aria-checked=true])]:text-ink2 [&_[role=radio][aria-checked=true]]:text-accent-ink [&_[role=radio]]:h-13 [&_[role=radio]]:flex-1 [&_[role=radio]]:px-0 [&_[role=radio]_svg]:size-[1.625rem]"
+				// Apple Music's chosen capsule: a soft grey that shows on glass in light and in dark.
+				highlightClassName="bg-black/[0.08] dark:bg-white/[0.16]"
 				value={current}
 				onValueChange={(to) => void navigate({ to })}
 				options={TABS.map((tab) => ({
 					value: tab.value,
 					"aria-label": tab.label,
 					label: (
-						<span className="flex flex-col items-center gap-0.5 text-xs">
-							<Icon name={tab.icon} play={visits.count[tab.value]} />
+						<span className="flex flex-col items-center gap-0.5 font-semibold text-[0.65rem] leading-tight tracking-tight">
+							<Icon name={tab.icon} size={26} play={visits.count[tab.value]} />
 							{tab.label}
 						</span>
 					),
