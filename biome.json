@@ -2,7 +2,14 @@
 	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
 	"files": {
-		"includes": ["**", "!src/routeTree.gen.ts", "!schema", "!docs/research", "!.claude/skills"]
+		"includes": [
+			"**",
+			"!src/routeTree.gen.ts",
+			"!schema",
+			"!docs/research",
+			"!.claude/skills",
+			"!src/shared/liquid-glass"
+		]
 	},
 	"formatter": { "enabled": true, "indentStyle": "tab", "lineWidth": 100 },
 	"linter": { "enabled": true, "rules": { "preset": "recommended" } },
