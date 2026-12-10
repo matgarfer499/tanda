@@ -44,6 +44,37 @@ Vitest 5, Zod 4, Biome 2). Read the installed version in `package.json` and its 
 - Workers, D1, Wrangler: `.claude/skills/workers-best-practices/` and `.claude/skills/wrangler/`.
 - Why this stack: `docs/adr/`. Product and UI research: `docs/research/`.
 
+## UI work
+
+The design is "Cristal": translucent glass over the dish's colours, spring motion, drawn and
+animated icons. `design/` holds the approved prototype; match it, then go further on motion and
+icons, which the owner wants to be the app's signature. `docs/progress.md` lists his decisions.
+
+Load the skill before the work it covers; they are installed in `~/.claude/skills/`.
+
+| Work                                     | Skill                                                                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Any new screen or component              | `apple-design` (HIG, Liquid Glass rules), `mobile-native` (iOS Safari and PWA fixes)          |
+| An animation or transition               | `animate`; `choreograph` when several elements move or a view changes                         |
+| Drag, swipe, sheets, the cook-mode pager | `gestures`, `apple-motion`                                                                    |
+| Before a UI PR                           | `review-animations`, `interrupt-ui`, `animation-performance` if a frame drops                 |
+| A screen that feels static               | `find-animation-opportunities`                                                                |
+| Type, wrapping, numbers                  | `better-typography`                                                                           |
+| A finished screen, as a whole            | `better-interface`, `avoid-ai-design`, `taste-skill:design-taste-frontend` (app-screen rules) |
+
+- **Glass**: [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs) (MIT, repo
+  `bilalgursen/liquid-glass`), the owner's reference. React 19 + Tailwind 4 components drawn in
+  WebGL2, copied in with the shadcn CLI, no npm package; needs `@ui-sdk/core` and `@ui-sdk/react`
+  (beta). Try it on a real iPhone before adopting it: check frame rate, battery and its fallback
+  without WebGL2. The prototype's CSS glass is the fallback if it does not hold.
+- **Animated icons**: [lucide-animated](https://lucide-animated.com) (MIT, Lucide icons animated
+  with Motion), one component per icon via `npx shadcn@latest add`. They animate on hover: on a
+  phone trigger them from the component's ref on press or state change. Read a component before
+  adding it. Icons with meaning of their own (vessels, flame, steam) stay drawn in-house as in
+  `design/app.js`.
+- Every animation has a `prefers-reduced-motion` answer, every glass surface a
+  `prefers-reduced-transparency` one, and blur stays on floating chrome and top-level cards.
+
 ## Checks
 
 Run in this order; all must pass before a change is done.

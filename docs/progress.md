@@ -24,6 +24,12 @@ the pantry.
 Evidence: `pnpm design:shots` drove every flow at 393×852 in WebKit and Chromium, light and dark,
 with no console errors and no sideways scroll. Not checked: a real iPhone, VoiceOver.
 
+Also asked on 2026-12-10: pantry products with a picker, quantity and unit, and counting down; a
+switch for "Ocultar lo tachado"; "Finalizar compra" docked on the tab bar; and the app to be far
+more spectacular in animation and icons. For that, `CLAUDE.md` › UI work names the skills to load
+(seven added from `emilkowalski/skills`, MIT, read in full before installing) and the two
+libraries to try in phase 4: Liquid Glass UI and lucide-animated.
+
 What this adds to later phases (none of it is in the contract yet):
 
 - **Pantry**: a table and API the phone writes (add, remove, shopping lines taken home) and the
