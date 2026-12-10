@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { sampleWeek } from "./fixtures/sample-week.ts";
 import { jsonSchemas, serialise } from "./json-schema.ts";
 import { Week } from "./week.ts";
-import { Rating } from "./write-back.ts";
+import { PantryItem, Rating, WriteBatch } from "./write-back.ts";
 
 const messages = (input: unknown) =>
 	Week.safeParse(input).error?.issues.map((issue) => issue.message) ?? [];
@@ -54,6 +54,7 @@ describe("Week", () => {
 		week.recipes["tortilla-de-calabacin"]?.methods[0]?.ingredients.push({
 			id: "queso",
 			food: "Queso",
+			food_id: "queso",
 			amount: { value: 30, unit: "g" },
 		});
 		expect(messages(week)).toContain(
@@ -64,7 +65,12 @@ describe("Week", () => {
 	it("accepts three shares of 0.33 as a whole", () => {
 		const week = structuredClone(sampleWeek);
 		const method = week.recipes["tortilla-de-calabacin"]?.methods[0];
-		method?.ingredients.push({ id: "queso", food: "Queso", amount: { value: 30, unit: "g" } });
+		method?.ingredients.push({
+			id: "queso",
+			food: "Queso",
+			food_id: "queso",
+			amount: { value: 30, unit: "g" },
+		});
 		const use = { ingredient: "queso", fraction: 0.33 };
 		method?.steps[0]?.uses?.push(use, use, use);
 		expect(messages(week)).toEqual([]);
@@ -145,6 +151,19 @@ describe("Rating", () => {
 		};
 		expect(Rating.safeParse({ ...rating, rating: "loved" }).success).toBe(true);
 		expect(Rating.safeParse({ ...rating, rating: "5" }).success).toBe(false);
+	});
+});
+
+describe("write-backs", () => {
+	it("a batch may carry only some kinds of write", () => {
+		const swap = { week_id: "2026-01-05", meal: "a", shows: "b", at: "2026-01-05T14:00:00Z" };
+		expect(WriteBatch.parse({ swaps: [swap] })).toMatchObject({ swaps: [swap], ticks: [] });
+	});
+
+	it("the pantry takes 0, which means it ran out, and no negative amount", () => {
+		const item = { food_id: "arroz", name: "Arroz", at: "2026-01-05T14:00:00Z" };
+		expect(PantryItem.safeParse({ ...item, amount: { value: 0, unit: "g" } }).success).toBe(true);
+		expect(PantryItem.safeParse({ ...item, amount: { value: -1, unit: "g" } }).success).toBe(false);
 	});
 });
 

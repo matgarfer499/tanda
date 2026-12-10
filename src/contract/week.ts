@@ -47,6 +47,8 @@ export const HouseholdAmount = z.strictObject({
 export const Ingredient = z.strictObject({
 	id,
 	food: text,
+	/** The food itself, shared with shopping lines and the pantry ("aceite-de-oliva"). */
+	food_id: id,
 	/** For the whole recipe as cooked (`yields` servings). Null for free seasoning (salt). */
 	amount: Amount.nullable(),
 	household: HouseholdAmount.optional(),
@@ -81,6 +83,17 @@ export const Appliance = z.enum([
 	"thermomix",
 ]);
 
+/** What the food is in during a step: the drawing cook mode shows. */
+export const Utensil = z.enum([
+	"pot",
+	"pan",
+	"oven",
+	"air-fryer",
+	"microwave",
+	"thermomix",
+	"bowl",
+]);
+
 export const Step = z.strictObject({
 	id,
 	/** Short name for progress and timers ("Dorar el pollo"). */
@@ -89,6 +102,9 @@ export const Step = z.strictObject({
 	section: text.optional(),
 	text,
 	uses: z.array(StepUse).default([]),
+	utensil: Utensil,
+	/** The cook's name for it ("Cazo de 2 l"). */
+	utensil_name: text.optional(),
 	heat: Heat.optional(),
 	appliance: Appliance.optional(),
 	temp_c: z.int().positive().optional(),
@@ -194,6 +210,8 @@ export const ShoppingItem = z.strictObject({
 	/** Aisle or section of the shop, in walking order within a chain. */
 	section: text,
 	line: text,
+	/** The food this line buys: "Finalizar compra" puts it in the pantry under this id. */
+	food_id: id,
 	amount: Amount.optional(),
 	packs: z.int().positive().optional(),
 	/** Recipes that need this line. */
@@ -226,6 +244,7 @@ export type Recipe = z.infer<typeof Recipe>;
 export type Method = z.infer<typeof Method>;
 export type Ingredient = z.infer<typeof Ingredient>;
 export type Step = z.infer<typeof Step>;
+export type Utensil = z.infer<typeof Utensil>;
 export type ShoppingItem = z.infer<typeof ShoppingItem>;
 
 /** Tolerance for fractions written as 1/3 + 2/3 in decimal: just over 0.01, so 3 × 0.33 passes despite float noise. */

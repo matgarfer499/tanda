@@ -1,0 +1,230 @@
+/** The API in workerd with a local D1, through Wrangler's test harness. */
+import { mkdirSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createTestHarness } from "wrangler";
+import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
+
+const TOKEN = "test-token";
+const server = createTestHarness({
+	workers: [{ configPath: "./wrangler.jsonc", secrets: { API_TOKEN: TOKEN } }],
+});
+
+type Init = Omit<NonNullable<Parameters<typeof server.fetch>[1]>, "headers"> & {
+	headers?: Record<string, string>;
+};
+const api = (path: string, init: Init = {}, token: string | null = TOKEN) =>
+	server.fetch(path, {
+		...init,
+		headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...init.headers },
+	});
+const send = (method: string, path: string, body: unknown) =>
+	api(path, { method, body: JSON.stringify(body) });
+const publish = (week: unknown = sampleWeek) => send("PUT", "/api/weeks/2026-01-05", week);
+const writeBacks = async () => (await api("/api/weeks/2026-01-05/write-backs")).json();
+
+const WEEK = "2026-01-05";
+const tick = (checked: boolean, at: string) => ({
+	week_id: WEEK,
+	item: "super-cebolla",
+	checked,
+	at,
+});
+
+beforeAll(async () => {
+	// wrangler.jsonc serves dist/, which the build writes only after the tests have run.
+	mkdirSync("dist", { recursive: true });
+	await server.listen();
+});
+beforeEach(async () => {
+	await server.getWorker().applyD1Migrations("DB");
+});
+afterEach(async () => {
+	await server.reset();
+});
+afterAll(async () => {
+	await server.close();
+});
+
+describe("the bearer token", () => {
+	it.each([
+		["GET", "/api/weeks"],
+		["GET", "/api/weeks/2026-01-05"],
+		["PUT", "/api/weeks/2026-01-05"],
+		["GET", "/api/weeks/2026-01-05/write-backs"],
+		["POST", "/api/writes"],
+		["GET", "/api/pantry"],
+		["GET", "/api/photos"],
+		["PUT", "/api/photos/pollo-al-limon"],
+		["GET", "/api/photos/pollo-al-limon"],
+		["DELETE", "/api/photos/pollo-al-limon"],
+		["GET", "/api/nothing"],
+	])("%s %s answers 401 without it and with a wrong one", async (method, path) => {
+		expect((await api(path, { method }, null)).status).toBe(401);
+		expect((await api(path, { method }, "test-tokem")).status).toBe(401);
+		expect((await api(path, { method }, `${TOKEN}x`)).status).toBe(401);
+	});
+});
+
+describe("weeks", () => {
+	it("publishes a week and reads it back with the contract's defaults filled", async () => {
+		expect((await publish()).status).toBe(200);
+		const week = (await (await api("/api/weeks/2026-01-05")).json()) as typeof sampleWeek;
+		expect(week.days[1]?.notes).toEqual([]);
+		expect(await (await api("/api/weeks")).json()).toEqual({
+			weeks: [{ week_id: WEEK, generated_at: "2026-01-03T18:00:00.000Z" }],
+		});
+	});
+
+	it("refuses a week the contract refuses, and says why", async () => {
+		const response = await publish({ ...sampleWeek, week_id: "2026-01-04" });
+		expect(response.status).toBe(400);
+		expect(await response.json()).toMatchObject({
+			issues: [': week_id must be the first day, "2026-01-05"'],
+		});
+		expect((await api("/api/weeks/2026-01-05", { method: "PUT", body: "{" })).status).toBe(400);
+		expect((await api("/api/weeks/2026-01-05")).status).toBe(404);
+	});
+
+	it("refuses a week published under another week's URL", async () => {
+		expect((await send("PUT", "/api/weeks/2026-01-12", sampleWeek)).status).toBe(400);
+	});
+
+	it("keeps the write-backs when the week is published again", async () => {
+		await publish();
+		await send("POST", "/api/writes", { ticks: [tick(true, "2026-01-05T10:00:00Z")] });
+		await publish({ ...sampleWeek, generated_at: "2026-01-06T08:00:00Z" });
+		expect(await writeBacks()).toMatchObject({ ticks: [{ item: "super-cebolla", checked: true }] });
+	});
+});
+
+describe("writes", () => {
+	it("stores every kind of write and gives them back by week", async () => {
+		const at = "2026-01-05T14:00:00+01:00";
+		const batch = {
+			ticks: [{ ...tick(true, at), bought: true }],
+			cooked: [
+				{
+					week_id: WEEK,
+					meal: "2026-01-05-cena",
+					recipe: "tortilla-de-calabacin",
+					cooked: true,
+					at,
+				},
+			],
+			ratings: [
+				{
+					week_id: WEEK,
+					recipe: "pollo-al-limon",
+					rating: "loved",
+					note: "Más limón",
+					date: WEEK,
+					at,
+				},
+			],
+			swaps: [
+				{ week_id: WEEK, meal: "2026-01-05-cena", shows: "2026-01-06-cena", at },
+				{ week_id: WEEK, meal: "2026-01-06-cena", shows: "2026-01-05-cena", at },
+			],
+		};
+		expect((await send("POST", "/api/writes", batch)).status).toBe(204);
+		const utc = "2026-01-05T13:00:00.000Z";
+		expect(await writeBacks()).toEqual({
+			week_id: WEEK,
+			ticks: [{ ...batch.ticks[0], at: utc }],
+			cooked: [{ ...batch.cooked[0], at: utc }],
+			ratings: [{ ...batch.ratings[0], at: utc }],
+			swaps: batch.swaps.map((swap) => ({ ...swap, at: utc })),
+		});
+		expect(await (await api("/api/weeks/2026-01-12/write-backs")).json()).toMatchObject({
+			ticks: [],
+		});
+	});
+
+	it("keeps the latest write, whatever order they arrive in", async () => {
+		const late = tick(false, "2026-01-05T12:00:00Z");
+		await send("POST", "/api/writes", { ticks: [late] });
+		// A phone that was offline flushes an older tick afterwards, twice.
+		const early = { ticks: [tick(true, "2026-01-05T11:00:00Z")] };
+		await send("POST", "/api/writes", early);
+		await send("POST", "/api/writes", early);
+		expect(await writeBacks()).toMatchObject({ ticks: [{ checked: false }] });
+		// 13:30 at +02:00 is 11:30 UTC: still older, though its text sorts later.
+		await send("POST", "/api/writes", { ticks: [tick(true, "2026-01-05T13:30:00+02:00")] });
+		expect(await writeBacks()).toMatchObject({ ticks: [{ checked: false }] });
+		await send("POST", "/api/writes", { ticks: [tick(true, "2026-01-05T12:00:01Z")] });
+		expect(await writeBacks()).toMatchObject({ ticks: [{ checked: true }] });
+	});
+
+	it("takes more writes than one statement holds", async () => {
+		const ticks = Array.from({ length: 45 }, (_, n) => ({
+			...tick(true, "2026-01-05T10:00:00Z"),
+			item: `linea-${n}`,
+		}));
+		expect((await send("POST", "/api/writes", { ticks })).status).toBe(204);
+		expect(((await writeBacks()) as { ticks: unknown[] }).ticks).toHaveLength(45);
+	});
+
+	it("refuses a write that is not in the contract", async () => {
+		const response = await send("POST", "/api/writes", { ticks: [{ item: "x" }] });
+		expect(response.status).toBe(400);
+		expect((await send("POST", "/api/writes", { deletes: [] })).status).toBe(400);
+	});
+});
+
+describe("pantry", () => {
+	const rice = (value: number, at: string) => ({
+		food_id: "arroz-blanco",
+		name: "Arroz blanco",
+		section: "Despensa",
+		amount: { value, unit: "g" },
+		at,
+	});
+
+	it("holds one amount per food and unit, the latest written", async () => {
+		await send("POST", "/api/writes", {
+			pantry: [
+				rice(1000, "2026-01-05T10:00:00Z"),
+				{ ...rice(2, "2026-01-05T10:00:00Z"), amount: { value: 2, unit: "unit" } },
+			],
+		});
+		await send("POST", "/api/writes", { pantry: [rice(720, "2026-01-06T10:00:00Z")] });
+		await send("POST", "/api/writes", { pantry: [rice(1000, "2026-01-05T10:00:00Z")] });
+		const pantry = (await (await api("/api/pantry")).json()) as { items: { amount: unknown }[] };
+		expect(pantry.items.map((item) => item.amount)).toEqual([
+			{ value: 720, unit: "g" },
+			{ value: 2, unit: "unit" },
+		]);
+	});
+});
+
+describe("photos", () => {
+	const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+	const put = (bytes: Uint8Array<ArrayBuffer>) =>
+		api("/api/photos/pollo-al-limon", { method: "PUT", body: bytes });
+
+	it("stores a JPEG per recipe, serves it and deletes it", async () => {
+		expect((await put(jpeg)).status).toBe(200);
+		const response = await api("/api/photos/pollo-al-limon");
+		expect(response.headers.get("content-type")).toBe("image/jpeg");
+		expect(new Uint8Array(await response.arrayBuffer())).toEqual(jpeg);
+		expect(await (await api("/api/photos")).json()).toMatchObject({
+			photos: [{ recipe: "pollo-al-limon" }],
+		});
+		expect((await api("/api/photos/pollo-al-limon", { method: "DELETE" })).status).toBe(204);
+		expect((await api("/api/photos/pollo-al-limon")).status).toBe(404);
+	});
+
+	it("refuses what is not a JPEG, whatever its header says, and what is too large", async () => {
+		const html = new TextEncoder().encode("<script>alert(1)</script>");
+		const lying = await api("/api/photos/pollo-al-limon", {
+			method: "PUT",
+			body: html,
+			headers: { "content-type": "image/jpeg" },
+		});
+		expect(lying.status).toBe(415);
+		const huge = new Uint8Array(1_000_001);
+		huge.set(jpeg);
+		expect((await put(huge)).status).toBe(413);
+		expect((await api("/api/photos/Not_An_Id", { method: "PUT", body: jpeg })).status).toBe(404);
+	});
+});

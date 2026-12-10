@@ -14,7 +14,7 @@
 		"preview": "vite preview",
 		"check": "biome check",
 		"fix": "biome check --write",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "wrangler types && tsc --noEmit && tsc --noEmit -p worker",
 		"test": "vitest run",
 		"schema": "node scripts/emit-schema.ts",
 		"e2e": "playwright test",
@@ -44,6 +44,7 @@
 		"tailwindcss": "^4.3.5",
 		"typescript": "^7.0.2",
 		"vite": "^8.4.2",
-		"vitest": "^5.1.2"
+		"vitest": "^5.1.2",
+		"wrangler": "^4.172.1"
 	}
 }

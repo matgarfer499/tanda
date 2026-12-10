@@ -10,3 +10,4 @@ test-results/
 playwright-report/
 # Personal data never enters this repo: real weeks live in the deployed database only.
 /data/
+worker-configuration.d.ts

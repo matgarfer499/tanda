@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Week } from "./week.ts";
-import { CookedMark, Rating, ShoppingTick, WriteBacks } from "./write-back.ts";
+import { Pantry, WriteBacks, WriteBatch } from "./write-back.ts";
 
 /**
  * The JSON Schema files the Python publisher validates against, keyed by file name.
@@ -14,9 +14,8 @@ export function jsonSchemas(): Record<string, unknown> {
 	return {
 		"week.schema.json": emit(Week, "Tanda week"),
 		"write-backs.schema.json": emit(WriteBacks, "Tanda write-backs"),
-		"shopping-tick.schema.json": emit(ShoppingTick, "Tanda shopping tick"),
-		"cooked-mark.schema.json": emit(CookedMark, "Tanda cooked mark"),
-		"rating.schema.json": emit(Rating, "Tanda rating"),
+		"write-batch.schema.json": emit(WriteBatch, "Tanda write batch"),
+		"pantry.schema.json": emit(Pantry, "Tanda pantry"),
 	};
 }
 
