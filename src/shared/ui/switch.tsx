@@ -1,9 +1,9 @@
 import { Toggle } from "konsta/react";
 
 /**
- * Konsta's toggle with its words beside it: the whole line is the target. Konsta's input is a
- * plain checkbox and takes no attributes, so the role that makes a screen reader say "switch" is
- * set on it here.
+ * A switch with its words beside it: the whole line is the target and the control. Konsta's
+ * toggle is the drawing (its own input is a hidden checkbox that says "checkbox", so it is
+ * switched off and out of the way); `group` lets its thumb stretch while the line is pressed.
  */
 export function Switch({
 	label,
@@ -19,21 +19,23 @@ export function Switch({
 	className?: string;
 }) {
 	return (
-		// biome-ignore lint/a11y/noLabelWithoutControl: Konsta's Toggle renders the input inside
-		<label
-			className={`flex min-h-11 w-full items-center justify-between gap-4 ${disabled ? "opacity-50" : ""} ${className}`}
+		<button
+			type="button"
+			role="switch"
+			aria-checked={checked}
+			disabled={disabled}
+			onClick={() => onChange(!checked)}
+			className={`group flex min-h-11 w-full items-center justify-between gap-4 text-left disabled:opacity-50 ${className}`}
 		>
 			<span>{label}</span>
 			<Toggle
 				component="span"
-				className="shrink-0"
+				aria-hidden="true"
+				className="pointer-events-none shrink-0"
 				checked={checked}
-				disabled={disabled}
-				onChange={(event: { target: HTMLInputElement }) => onChange(event.target.checked)}
-				ref={(toggle: HTMLElement | null) => {
-					toggle?.querySelector("input")?.setAttribute("role", "switch");
-				}}
+				disabled
+				readOnly
 			/>
-		</label>
+		</button>
 	);
 }
