@@ -43,30 +43,15 @@ Decisions:
 
 ## Phase 4 · Screens
 
-Liquid Glass UI in WebKit and without WebGL2 (a page with every component used, driven with
-Playwright at 393×852 on 2026-12-10; the page was not kept):
-
-| Browser                           | WebGL2 | Result                                                                                                                                                                               |
-| --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| WebKit (Playwright 2388)          | yes    | Tabs, card, buttons, button group, badge, input, select, accordion, dialog, toast, action button, slide to confirm, checkbox and switch all draw and answer taps. No console errors. |
-| Chromium                          | yes    | The same.                                                                                                                                                                            |
-| Chromium with `--disable-3d-apis` | no     | Everything keeps a plain CSS look and works, **except `Checkbox` and `Switch`, which are invisible**: they draw only on the canvas. Their labels stay and still toggle.              |
-
-- The glass canvases draw a little past their box, which made the page scroll sideways in
-  WebKit: `body { overflow-x: clip }` in `src/app/styles.css`.
-- `GlassTabs` items are `role="radio"` in a `radiogroup`, not tabs.
-- Frame rate here means nothing (software GL: 16 fps in WebKit, 28 in Chromium, 61 without the
-  canvas): it has to be looked at on the iPhone.
-- For the owner: on a phone without WebGL2 the checkbox and the switch do not draw. Every iPhone
-  since iOS 15 has WebGL2, so the app keeps the library; the screens show the state of a row
-  in the row itself too (dimmed, struck through), so nothing depends on the canvas alone.
+The screens were first built on Liquid Glass UI (a WebGL canvas per control). It was replaced by
+Konsta UI on 2026-12-11: see "Konsta UI" below.
 
 ### What was built (PR #15)
 
 | Screen                      | Where                                | Proof (`pnpm e2e`, WebKit 393×852, real Worker on a local D1)                                                                                                          |
 | --------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Today, Week, the swap sheet | `src/features/today`, `week`, `swap` | `e2e/today.spec.ts` (8), `e2e/week.spec.ts` (6): hero and rows, swap written to the API and undone, next week                                                          |
-| Shopping, Pantry            | `src/features/shopping`, `pantry`    | `e2e/shopping.spec.ts` (9), `e2e/pantry.spec.ts` (6): ticks, hide ticked, "Finalizar compra" into the pantry, plus and minus, add a product, what tonight's dish lacks |
+| Shopping, Pantry            | `src/features/shopping`, `pantry`    | `e2e/shopping.spec.ts` (9), `e2e/pantry.spec.ts` (6): ticks, hide ticked, "Finalizar compra" into the pantry, plus and minus, add a product |
 | Recipe                      | `src/features/recipe`                | `e2e/recipe.spec.ts` (19): servings scale every amount, methods, ratings, cooked, photo upload                                                                         |
 | Cook mode                   | `src/features/cook`                  | `e2e/cook.spec.ts` (23): pager, vessel and heat, timers across steps and reloads, Shortcuts link, wake lock, send-off                                                  |
 | Settings                    | `src/features/settings`              | `e2e/smoke.spec.ts` (3): token entry, a wrong token says so                                                                                                            |
@@ -168,9 +153,10 @@ His decisions:
 - "Tupper" and "De tanda" are the same thing: one label, "De tanda".
 - Cook mode follows the system light/dark setting.
 - The app uses Liquid Glass UI components, no bare HTML controls; animation and icons follow the
-  skills named in `CLAUDE.md` › UI work (2026-12-10).
+  skills named in `CLAUDE.md` › UI work (2026-12-10). **Replaced on 2026-12-11**: the controls
+  are Konsta UI's, glass stays only on floating chrome ("Konsta UI" below).
 - Microwave and Thermomix drawings: not needed in the prototype, required in the app (phase 4).
-- Liquid Glass UI is vendored in `src/shared/liquid-glass/` (2026-12-10).
+- Liquid Glass UI is vendored in `src/shared/liquid-glass/` (2026-12-10). Deleted 2026-12-11.
 
 Owner's feedback on round 1 (his words, translated):
 
@@ -242,8 +228,10 @@ Round 2:
 
 - Install to the home screen from `https://tanda.matgarfer499.workers.dev`, paste the token in
   Ajustes.
-- The glass (WebGL) on the real phone: frame rate while scrolling Shopping (about 15 glass
-  checkboxes) and swiping in cook mode, and battery over a cooking session.
+- How it feels at 120 Hz: taps answering on touch-down, the swap sheet and the cook-mode pager
+  following the finger, scrolling Shopping, and battery over a cooking session.
+- Opened from the home-screen icon: the top of every screen is sharp (no blur band) and clear
+  of the status bar; in Week, a tap anywhere on a dish opens it.
 - Wake lock keeps the screen on in cook mode; a timer that ends with the app in the background
   rings when it comes back (iOS may want a tap first).
 - The "Sistema" button opens Shortcuts and starts the timer.

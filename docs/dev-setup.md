@@ -33,6 +33,13 @@ The suite runs against the real Worker over a local D1, which `pnpm e2e` builds 
 moved ten years ahead so it can never be a real week, and clears what earlier tests wrote.
 `E2E_PORT` moves the server off 4173.
 
+`pnpm perf` is the fluidity check (`e2e/perf.spec.ts`): Chromium at the same viewport with the
+CPU slowed four times, a trace recorded while it switches every tab, opens and closes a recipe,
+swipes cook mode and scrolls Shopping. It fails on any main-thread task over 50 ms in those
+moments and prints the frames dropped in each. It needs `pnpm exec playwright install
+chromium-headless-shell`, runs alone (other work on the machine shows up as long tasks) and is
+not part of CI, whose runner's timings mean nothing.
+
 To run it against a deployed app: `E2E_BASE_URL=https://… E2E_TOKEN=… pnpm e2e`. It writes to
 that database: the test week (2035-12-24) and its state, and **it empties the pantry**, which
 is not tied to a week. Run it before real data goes in, or accept that.

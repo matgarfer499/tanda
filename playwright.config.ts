@@ -28,7 +28,6 @@ export default defineConfig({
 	// "The later write wins" reads the machine's clock, and WSL2 steps it back now and then: one
 	// retry keeps a clock jump from failing the run. A real failure fails twice.
 	retries: 1,
-	// The glass draws in WebGL, which is software here and in CI: a long screen needs the room.
 	// CI's runner takes about three times as long as a laptop for the same suite.
 	timeout: process.env.CI ? 180_000 : 60_000,
 	expect: { timeout: process.env.CI ? 15_000 : 5_000 },
@@ -37,8 +36,8 @@ export default defineConfig({
 		baseURL: process.env.E2E_BASE_URL || `http://localhost:${port}`,
 		// The phone this app is built for, in points.
 		viewport: { width: 393, height: 852 },
-		// The phone has three pixels per point; CI draws one, which software WebGL does nine times
-		// faster. Layout, the thing the tests assert on, is in points either way.
+		// The phone has three pixels per point; CI draws one, which is nine times less to paint.
+		// Layout, the thing the tests assert on, is in points either way.
 		deviceScaleFactor: process.env.CI ? 1 : 3,
 		isMobile: true,
 		hasTouch: true,
@@ -56,7 +55,8 @@ export default defineConfig({
 			},
 		},
 		// The fluidity check needs Chromium's tracing and CPU throttling (e2e/perf.spec.ts). CI
-		// installs WebKit only and its runner's timings mean nothing, so it runs on a laptop.
+		// installs WebKit only and its runner's timings mean nothing, so it runs on a laptop,
+		// alone: `pnpm perf`.
 		...(process.env.CI
 			? []
 			: [{ name: "perf", testMatch: /perf\.spec\.ts/, use: { browserName: "chromium" as const } }]),
