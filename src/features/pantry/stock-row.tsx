@@ -1,15 +1,16 @@
+import { Button } from "konsta/react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { type PointerEvent, useEffect, useRef } from "react";
 import { formatAmount } from "@/shared/amounts";
 import { Icon } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
+import { NEUTRAL } from "@/shared/ui/button";
 import { Roll } from "@/shared/ui/roll";
 import { STEP, type Stock } from "./stock";
-import { ACTION_WIDTH, rubberBand, SLOP, swipeEnd } from "./swipe";
+import { ACTION_WIDTH, releaseVelocity, rubberBand, SLOP, swipeEnd } from "./swipe";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-const stepButton = "size-12 bg-fill px-0! text-ink [&_svg]:size-5";
+const stepButton = "size-12 shrink-0 px-0";
 
 type Props = {
 	item: Stock;
@@ -32,8 +33,9 @@ export function StockRow({ item, open, onOpen, onStep, onDelete }: Props) {
 	const row = useRef<HTMLLIElement>(null);
 	// The row's offset. While a finger is down it is the finger; after, a spring from where it is.
 	const x = useMotionValue(0);
-	// The action shows only where the row has left: the row is glass, it would show through.
-	const uncovered = useTransform(x, (at) => `inset(0 calc(100% - ${Math.max(0, at)}px) 0 0)`);
+	// The action's red reaches as far as the row has left and no further: under the row it would
+	// show at the rounded corners, and on the right when the row is pulled the other way.
+	const uncovered = useTransform(x, (at) => `calc(min(${Math.max(0, at)}px, 100%) - 100%)`);
 	const rest = useRef(0);
 	const touch = useRef<{ id: number; fromX: number; fromY: number; at: number } | null>(null);
 	const swiping = useRef(false);
@@ -94,9 +96,7 @@ export function StockRow({ item, open, onOpen, onStep, onDelete }: Props) {
 			else if (x.get() !== rest.current) settle(rest.current);
 			return;
 		}
-		const [first, lastPoint] = [track.current[0], track.current.at(-1)];
-		const span = first && lastPoint ? lastPoint.t - first.t : 0;
-		const velocity = first && lastPoint && span > 0 ? ((lastPoint.x - first.x) / span) * 1000 : 0;
+		const velocity = releaseVelocity(track.current, event.timeStamp);
 		const end =
 			event.type === "pointercancel"
 				? "closed"
@@ -133,7 +133,7 @@ export function StockRow({ item, open, onOpen, onStep, onDelete }: Props) {
 			}}
 		>
 			<motion.div
-				className="relative z-1 flex min-h-16 touch-pan-y select-none items-center gap-2 py-1 pr-3 pl-4"
+				className="relative z-1 flex min-h-16 touch-pan-y select-none items-center gap-2 bg-card py-1 pr-3 pl-4"
 				style={{ x }}
 				onPointerDown={down}
 				onPointerMove={move}
@@ -151,30 +151,34 @@ export function StockRow({ item, open, onOpen, onStep, onDelete }: Props) {
 					text={formatAmount(amount)}
 					value={amount.value}
 				/>
-				<GlassButton
-					material="tinted"
-					size="lg"
+				<Button
+					tonal
+					rounded
+					colors={NEUTRAL}
 					className={stepButton}
 					aria-label={last ? `Se acabó: ${name}` : `Menos ${name}`}
 					onClick={() => onStep(-1)}
 				>
 					<Icon name={last ? "trash" : "minus"} size={20} play={amount.value} />
-				</GlassButton>
-				<GlassButton
-					material="tinted"
-					size="lg"
+				</Button>
+				<Button
+					tonal
+					rounded
+					colors={NEUTRAL}
 					className={stepButton}
 					aria-label={`Más ${name}`}
 					onClick={() => onStep(1)}
 				>
 					<Icon name="plus" size={20} play={amount.value} />
-				</GlassButton>
+				</Button>
 			</motion.div>
-			<motion.div className="absolute inset-0 bg-[#c4281c]" style={{ clipPath: uncovered }}>
-				<GlassButton
-					material="tinted"
-					pull={false}
-					className="h-full! w-[112px] justify-center! gap-1.5! rounded-none! bg-transparent px-2! text-sm! text-white"
+			{/* A layer of its own: Konsta's button stands at z-10 and would come over the row. */}
+			<div className="absolute inset-0 z-0">
+				<motion.div className="absolute inset-0 bg-[#c4281c]" style={{ x: uncovered }} />
+				<Button
+					clear
+					colors={{ textIos: "text-white", clearBgIos: "bg-transparent active:bg-black/15" }}
+					className="h-full w-[112px] gap-1.5 rounded-none text-sm"
 					aria-label={`Eliminar ${name}`}
 					onFocus={() => onOpen(true)}
 					onBlur={() => onOpen(false)}
@@ -182,8 +186,8 @@ export function StockRow({ item, open, onOpen, onStep, onDelete }: Props) {
 				>
 					<Icon name="trash" size={20} play={open} />
 					Eliminar
-				</GlassButton>
-			</motion.div>
+				</Button>
+			</div>
 		</motion.li>
 	);
 }

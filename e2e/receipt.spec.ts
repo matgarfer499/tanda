@@ -101,7 +101,10 @@ test("a scanned receipt is reviewed, corrected, added to the pantry and remember
 	await page.unroute("**/api/receipts");
 	await expect(page.getByText("Ticket del 7 de enero")).toBeVisible();
 	// "MERCADONA, S.A." on the receipt is the chain Mercadona.
-	await expect(page.getByRole("region", { name: "Tienda" })).toContainText("Mercadona");
+	// The chosen option, not the list of them: a select holds the name of every shop.
+	await expect(page.getByRole("region", { name: "Tienda" }).locator("option:checked")).toHaveText(
+		"Mercadona",
+	);
 	await expect(page.locator("[data-line]")).toHaveCount(8);
 	// Matched by abbreviation, with what the receipt prints: two packs of 500 g.
 	await expect(line(page, "LENTEJA PARD")).toContainText("Lentejas pardinas");

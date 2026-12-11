@@ -1,11 +1,11 @@
+import { Button } from "konsta/react";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Receipt } from "@/contract/receipt";
 import { ScanError, scanReceipt } from "@/shared/data/receipts";
 import { Icon } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
-import { toast } from "@/shared/liquid-glass/glass-toast";
 import { Roll } from "@/shared/ui/roll";
+import { toast } from "@/shared/ui/toast";
 import "./receipt.css";
 
 /** What the wait says, in turn: reading takes several seconds. */
@@ -32,11 +32,15 @@ const PROBLEMS: Record<ScanError["reason"], [title: string, description: string]
 	failed: ["No se pudo leer el ticket", "El lector ha fallado. Inténtalo de nuevo en un momento."],
 };
 
-/** Floats over the tab bar, in the thumb's reach: the place of the screen's main action. */
+/**
+ * Floats over the tab bar, in the thumb's reach: the place of the screen's main action. What
+ * stands in it is solid: the tab bar under it is the screen's one frosted layer.
+ */
 export function Dock({ children }: { children: ReactNode }) {
 	return (
 		<div
-			className="pointer-events-none fixed inset-x-0 z-10 flex justify-center px-5"
+			// Over the page's buttons and fields, which Konsta stands at z-10.
+			className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-5"
 			style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.5rem)" }}
 		>
 			<div className="pointer-events-auto w-full max-w-md">{children}</div>
@@ -58,7 +62,7 @@ function ReadingReceipt() {
 			strokeLinejoin="round"
 		>
 			<path d="M6 3h28v44l-4.7-3-4.6 3-4.7-3-4.7 3-4.6-3L6 47z" className="fill-fill" />
-			<path d="M12 13h16M12 21h16M12 29h10M12 37h13" className="receipt-lines" pathLength={1} />
+			<path d="M12 13h16M12 21h16M12 29h10M12 37h13" className="receipt-lines" />
 			<path d="M2 8h36" className="receipt-beam stroke-accent" strokeWidth="3" />
 		</svg>
 	);
@@ -96,7 +100,7 @@ export function Scan({ onRead }: { onRead: (receipt: Receipt) => void }) {
 					<motion.div
 						key="reading"
 						role="status"
-						className="glass flex items-center gap-4 rounded-card px-5 py-3"
+						className="flex items-center gap-4 rounded-card bg-card px-5 py-3 shadow-edge"
 						initial={{ opacity: 0, scale: 0.96 }}
 						animate={{ opacity: 1, scale: 1 }}
 						exit={{ opacity: 0, scale: 0.96 }}
@@ -118,16 +122,15 @@ export function Scan({ onRead }: { onRead: (receipt: Receipt) => void }) {
 						exit={{ opacity: 0, scale: 0.96 }}
 						transition={{ type: "spring", duration: 0.35, bounce: 0 }}
 					>
-						<GlassButton
-							size="lg"
-							pull={false}
-							className="h-14! w-full text-base!"
-							icon={<Icon name="camera" size={22} play={reading} />}
-							iconPosition="start"
+						<Button
+							large
+							rounded
+							className="h-14 gap-2 shadow-edge"
 							onClick={() => file.current?.click()}
 						>
+							<Icon name="camera" size={22} play={reading} />
 							Escanear ticket
-						</GlassButton>
+						</Button>
 					</motion.div>
 				)}
 			</AnimatePresence>
