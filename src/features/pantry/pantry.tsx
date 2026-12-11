@@ -8,19 +8,16 @@ import { toast } from "@/shared/liquid-glass/glass-toast";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
 import { AddForm } from "./add-form";
-import { Need } from "./need";
 import { Review } from "./review";
 import { Scan } from "./scan";
 import { groupStock, type Stock, stepAmount } from "./stock";
 import { StockRow } from "./stock-row";
-import { tonightsDish } from "./tonight";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 export function Pantry() {
-	const { week, days, today } = useTanda();
+	const { week } = useTanda();
 	const pantry = usePantry();
-	const tonight = tonightsDish(days, week.recipes, today);
 	const sections = useMemo(() => groupStock(pantry.items), [pantry.items]);
 
 	// The row swiped open, if any. A scroll or a touch anywhere else closes it.
@@ -80,8 +77,6 @@ export function Pantry() {
 					<p className="font-semibold text-ink2 text-sm">Lo que tienes en casa</p>
 					<h1 className="font-bold text-4xl leading-tight">Despensa</h1>
 				</header>
-
-				{tonight ? <Need tonight={tonight} has={pantry.has} /> : null}
 
 				{pantry.items.length === 0 ? (
 					<motion.div

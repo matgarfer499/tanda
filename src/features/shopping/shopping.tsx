@@ -1,7 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ShoppingItem } from "@/contract/week";
-import { tonightsDish } from "@/features/pantry/tonight";
 import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
 import { Switch } from "@/shared/liquid-glass/controls/Switch";
@@ -79,7 +78,7 @@ function Empty({
 }
 
 export function Shopping() {
-	const { week, days, today, tick, stamp, write, finishShopping } = useTanda();
+	const { week, tick, stamp, write, finishShopping } = useTanda();
 	const [hide, setHide] = useHideTicked();
 	const [flight, setFlight] = useState<Flight | null>(null);
 	const bought = useRef(new Set<string>());
@@ -92,7 +91,6 @@ export function Shopping() {
 	const left = lines.length - ticked.length;
 	const shown = hide ? lines.filter((line) => !isTicked(line.id)) : lines;
 	const chains = useMemo(() => groupShopping(shown), [shown]);
-	const tonight = tonightsDish(days, week.recipes, today);
 
 	const setTick = (item: string, checked: boolean) =>
 		write({ ticks: [{ ...stamp(), item, checked }] });
