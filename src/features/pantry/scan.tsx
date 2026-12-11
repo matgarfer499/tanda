@@ -200,6 +200,7 @@ export function Scans({ onVerify }: { onVerify: (scan: ReceiptScan) => void }) {
 				{scans.map((scan) => (
 					<motion.li
 						key={scan.id}
+						className="min-w-0"
 						layout="position"
 						initial={{ opacity: 0, scale: 0.96 }}
 						animate={{ opacity: 1, scale: 1 }}
@@ -220,17 +221,17 @@ export function Scans({ onVerify }: { onVerify: (scan: ReceiptScan) => void }) {
 							<Button
 								clear
 								colors={{ textIos: "text-ink", clearBgIos: "bg-card active:bg-fill" }}
-								className="card h-auto min-h-18 justify-start gap-4 rounded-card px-5 py-3 text-left font-normal"
+								className="card h-auto min-h-18 w-full justify-start overflow-hidden gap-3 rounded-card py-3 pr-3 pl-4 text-left font-normal"
 								onClick={() => onVerify(scan)}
 							>
-								<span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-white">
-									<Icon name="check" size={22} />
+								<span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-white">
+									<Icon name="check" size={20} />
 								</span>
-								<span className="min-w-0 flex-1">
-									<span className="block font-semibold text-lg leading-snug">
+								<span className="block min-w-0 flex-1 whitespace-nowrap">
+									<span className="block truncate font-semibold leading-snug">
 										Verifica los productos
 									</span>
-									<span className="block text-ink2 text-sm">
+									<span className="block truncate text-ink2 text-sm">
 										Ticket de {scan.chain} · {lines(scan)}
 									</span>
 								</span>

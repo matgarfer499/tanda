@@ -220,7 +220,9 @@ test("a ticket sent while leaving the pantry is read in the background and waits
 		await route.continue();
 	});
 	await page.getByRole("button", { name: "Escanear ticket" }).click();
-	await expect(page.getByRole("radio", { name: "Mercadona" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Elegir de la galería" })).toBeInViewport();
+	// The sheet rises on a spring: the picture waits for it to settle.
+	if (process.env.SHOTS) await page.waitForTimeout(900);
 	await shot(page, "receipt-upload-sheet");
 	await page.getByRole("radio", { name: "Mercadona" }).click();
 	await page.getByTestId("receipt-input").setInputFiles(await photo(page));
@@ -245,6 +247,7 @@ test("a ticket sent while leaving the pantry is read in the background and waits
 	await expect(ready(page)).toContainText("Ticket de Mercadona · 8 líneas");
 	await expect(page.getByRole("heading", { name: "Revisa el ticket" })).toHaveCount(0);
 	await expectNoSidewaysScroll(page);
+	if (process.env.SHOTS) await page.waitForTimeout(900);
 	await shot(page, "receipt-ready-entry");
 
 	await verify(page);

@@ -1,7 +1,7 @@
 /**
  * A shop receipt as the API read it from a photo, and what the cook taught the app about its
  * lines. The reading is a suggestion: nothing reaches the pantry until the cook confirms it on
- * the phone. The photo itself is never stored.
+ * the phone. The photo is kept only until it has been read.
  */
 import { z } from "zod";
 import { Amount, id, isoDate, timestamp } from "./week.ts";
