@@ -31,12 +31,12 @@ export function TabBar() {
 		<Tabbar
 			icons
 			labels
-			role="radiogroup"
-			aria-label="Secciones"
+			// 64 pt, as the design has it: Konsta's 4rem is 68 at this app's 17 px root.
+			innerClassName="h-[64px]!"
 			colors={{ bgIos: "bg-gradient-to-t from-page to-transparent" }}
 			className="pointer-events-none fixed inset-x-0 bottom-0 mx-auto max-w-md [&>div:first-child]:hidden"
 		>
-			<ToolbarPane className="pointer-events-auto">
+			<ToolbarPane role="radiogroup" aria-label="Secciones" className="pointer-events-auto">
 				{TABS.map((tab) => (
 					<TabbarLink
 						key={tab.value}
@@ -47,7 +47,9 @@ export function TabBar() {
 						colors={{ textIos: "text-ink2", textActiveIos: "text-accent-ink" }}
 						onClick={() => void navigate({ to: tab.value })}
 						icon={<Icon name={tab.icon} size={26} play={visits.count[tab.value]} />}
-						label={tab.label}
+						// Konsta pads a tab for a wide bar; on a 320 pt phone "Despensa" needs the room.
+						className="px-1!"
+						label={<span className="text-[11px]">{tab.label}</span>}
 					/>
 				))}
 			</ToolbarPane>
