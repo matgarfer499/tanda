@@ -48,12 +48,18 @@ export default defineConfig({
 	projects: [
 		{
 			name: "webkit",
+			testIgnore: /perf\.spec\.ts/,
 			use: {
 				browserName: "webkit",
 				// Optional wrapper for machines where WebKit's system libraries are not installed.
 				launchOptions: process.env.TANDA_WEBKIT ? { executablePath: process.env.TANDA_WEBKIT } : {},
 			},
 		},
+		// The fluidity check needs Chromium's tracing and CPU throttling (e2e/perf.spec.ts). CI
+		// installs WebKit only and its runner's timings mean nothing, so it runs on a laptop.
+		...(process.env.CI
+			? []
+			: [{ name: "perf", testMatch: /perf\.spec\.ts/, use: { browserName: "chromium" as const } }]),
 	],
 	...(process.env.E2E_BASE_URL
 		? {}
