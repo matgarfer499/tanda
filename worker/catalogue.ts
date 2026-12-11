@@ -47,9 +47,14 @@ export async function catalogues(
 	const catalogue = await api.parsed(request, Catalogue);
 	if (catalogue.chain !== named) return api.fail(400, "chain differs from the URL");
 	const at = api.moment(catalogue.generated_at);
-	// One row: a scan never sees half of an upload.
-	await api.write(db, [
-		["catalogue", SCOPE, named, at, JSON.stringify({ ...catalogue, generated_at: at })],
-	]);
+	// One row: a scan never sees half of an upload. Replaced whatever its date (not `api.write`,
+	// which keeps the later `at`): a re-upload of the same or an older range must still land.
+	await db
+		.prepare(
+			`INSERT INTO state (kind, scope, key, at, body) VALUES ('catalogue', ?, ?, ?, ?)
+			ON CONFLICT (kind, scope, key) DO UPDATE SET at = excluded.at, body = excluded.body`,
+		)
+		.bind(SCOPE, named, at, JSON.stringify({ ...catalogue, generated_at: at }))
+		.run();
 	return api.json({ chain: named, generated_at: at, products: catalogue.products.length });
 }

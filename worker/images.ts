@@ -8,6 +8,9 @@ import { z } from "zod";
 import { id } from "../src/contract/week.ts";
 
 const MAX_IMAGE_BYTES = 500_000;
+// A drawn picture is not resized by a phone: flux answers a 1024 px JPEG. D1 keeps a row up
+// to 2 MB, so 1.5 MB leaves room for the rest of it.
+const MAX_GENERATED_BYTES = 1_500_000;
 /** A 24 px JPEG is some 600 bytes; this leaves room for an encoder that adds tables. */
 const MAX_PREVIEW_BYTES = 2048;
 
@@ -84,7 +87,8 @@ async function generate(request: Request, env: Env & { RECEIPT_READER?: string }
 		);
 		return fail(502, "generator failed");
 	}
-	if (!isJpeg(bytes) || bytes.byteLength > MAX_IMAGE_BYTES) return fail(502, "generator failed");
+	if (!isJpeg(bytes) || bytes.byteLength > MAX_GENERATED_BYTES)
+		return fail(502, "generator failed");
 	const at = new Date().toISOString();
 	await env.DB.prepare(
 		`INSERT INTO images (recipe, at, preview, jpeg) VALUES (?, ?, NULL, ?)

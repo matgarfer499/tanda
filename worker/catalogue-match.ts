@@ -115,7 +115,12 @@ export function matcher(
 ): (query: string[]) => CatalogueProduct | null {
 	const byWord = new Map<string, Indexed[]>();
 	for (const item of index(products)) {
-		for (const word of new Set(item.words)) byWord.set(word, [...(byWord.get(word) ?? []), item]);
+		for (const word of new Set(item.words)) {
+			// Pushed, not copied: "hacendado" alone is in thousands of products.
+			const list = byWord.get(word);
+			if (list) list.push(item);
+			else byWord.set(word, [item]);
+		}
 	}
 	const vocabulary = [...byWord.keys()];
 	// The same ticket word meets the same product word in many products: worked out once.

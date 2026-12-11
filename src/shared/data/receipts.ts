@@ -58,7 +58,13 @@ export class ScanError extends Error {
  */
 export const scansQuery = queryOptions({
 	queryKey: ["receipts"],
-	queryFn: () => read<ReceiptScans>("/receipts"),
+	queryFn: async (): Promise<ReceiptScans> => {
+		// Discards the server has not heard of yet: sent again, and never shown meanwhile.
+		await Promise.all(discarded().map(sendDiscard));
+		const { scans } = await read<ReceiptScans>("/receipts");
+		const gone = new Set(discarded());
+		return { scans: scans.filter((scan) => !gone.has(scan.id)) };
+	},
 	refetchInterval: (query) =>
 		query.state.data?.scans.some((scan) => scan.status === "reading") ? 4000 : false,
 });
@@ -110,8 +116,38 @@ export function discardScan(id: string, client: QueryClient): void {
 	});
 	client.setQueryData(scansQuery.queryKey, without);
 	amend<ReceiptScans>("/receipts", without);
-	// Offline, the server keeps it and the next list brings it back to verify again.
-	api(`/receipts/${id}`, { method: "DELETE" }).catch(() => {});
+	// Kept on the phone until the server has it: a ticket already added to the pantry must not
+	// come back to be added twice.
+	setDiscarded([...new Set([...discarded(), id])]);
+	void sendDiscard(id);
+}
+
+const DISCARDED_KEY = "tanda.receipt-discarded";
+
+function discarded(): string[] {
+	try {
+		return JSON.parse(localStorage.getItem(DISCARDED_KEY) ?? "[]") as string[];
+	} catch {
+		return [];
+	}
+}
+
+function setDiscarded(ids: string[]): void {
+	try {
+		localStorage.setItem(DISCARDED_KEY, JSON.stringify(ids));
+	} catch {
+		// Storage full: the DELETE below is still sent.
+	}
+}
+
+/** Offline it stays in the list to send again; once the server answers it is dropped. */
+async function sendDiscard(id: string): Promise<void> {
+	try {
+		await api(`/receipts/${id}`, { method: "DELETE" });
+	} catch (error) {
+		if (!(error instanceof ApiError) || error.status >= 500) return;
+	}
+	setDiscarded(discarded().filter((one) => one !== id));
 }
 
 /** Sends the aliases that wait. They stay on the phone until the server has them. */

@@ -82,13 +82,13 @@ export class ReceiptScans extends DurableObject<ScanEnv> {
 		}
 		let kept: Job = { ...job, attempts: job.attempts + 1 };
 		// Counted before the work: a try that never comes back still counts.
-		await this.ctx.storage.put(jobKey(job.id), kept);
+		if (!(await this.keep(kept))) return;
 		try {
 			if (!kept.receipt) {
 				const photo = await this.ctx.storage.get<Uint8Array>(photoKey(job.id));
 				if (!photo) throw new ReadError("failed");
 				kept = { ...kept, receipt: await readReceipt(this.env.AI, photo, job.sample, job.chain) };
-				await this.ctx.storage.put(jobKey(job.id), kept);
+				if (!(await this.keep(kept))) return;
 			}
 			const range = await products(this.env.DB, job.chain);
 			const receipt = kept.receipt as NonNullable<Job["receipt"]>;
@@ -105,10 +105,18 @@ export class ReceiptScans extends DurableObject<ScanEnv> {
 		}
 	}
 
-	private async finish(job: Job): Promise<void> {
-		// Still wanted? The cook may have discarded it while it was being read.
-		if (!(await this.ctx.storage.get(jobKey(job.id)))) return;
+	/**
+	 * Stores the job unless the cook discarded it meanwhile (the model's answer is awaited, so a
+	 * DELETE can land mid-read): false when he did, and a discarded ticket never comes back.
+	 */
+	private async keep(job: Job): Promise<boolean> {
+		if (!(await this.ctx.storage.get(jobKey(job.id)))) return false;
 		await this.ctx.storage.put(jobKey(job.id), job);
+		return true;
+	}
+
+	private async finish(job: Job): Promise<void> {
+		if (!(await this.keep(job))) return;
 		await this.ctx.storage.delete(photoKey(job.id));
 		try {
 			// Generic words: the notification passes through Apple's servers.
