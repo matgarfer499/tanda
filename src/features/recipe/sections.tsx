@@ -104,10 +104,7 @@ export function Nutricion({ method }: { method: Method }) {
 		...(n.fat_g === undefined ? [] : [[grams(n.fat_g), "grasa"]]),
 	] as [string, string][];
 	return (
-		<ul
-			aria-label="Nutrición por ración"
-			className="grid grid-cols-[repeat(auto-fit,minmax(4.25rem,1fr))] gap-2"
-		>
+		<ul aria-label="Nutrición por ración" className="grid auto-cols-fr grid-flow-col gap-2">
 			{stats.map(([value, label]) => (
 				<li key={label} className="rounded-2xl bg-fill px-2 py-3 text-center">
 					<b className="block font-bold text-ink text-lg tabular-nums">{value}</b>
