@@ -251,10 +251,9 @@ test.describe("swiping a row", () => {
 
 		// Deshacer right after: the row is back in its place, closed.
 		await swipe(page, "Cebolla", 260, 0);
-		await page
-			.getByRole("listitem", { name: "Cebolla, fuera de la despensa" })
-			.getByRole("button", { name: "Deshacer" })
-			.click();
+		// One toast at a time: Cebolla's has taken the place of Ajo's.
+		await expect(page.getByRole("status")).toContainText("Cebolla, fuera de la despensa");
+		await page.getByRole("button", { name: "Deshacer" }).click();
 		await page.clock.runFor(800);
 		await expect(page.locator("[data-stock]").filter({ hasText: "Cebolla" })).toHaveCount(1);
 		await expect.poll(() => slid(page, "Cebolla")).toBe(0);

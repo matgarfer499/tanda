@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_WIDTH, project, rubberBand, swipeEnd } from "./swipe";
+import { ACTION_WIDTH, project, releaseVelocity, rubberBand, swipeEnd } from "./swipe";
 
 const WIDTH = 353;
 
@@ -41,5 +41,23 @@ describe("the pull past the edge", () => {
 		expect(near).toBeLessThan(0);
 		expect(far - rubberBand(-360, WIDTH)).toBeGreaterThan(near - 0);
 		expect(Math.abs(rubberBand(-100_000, WIDTH))).toBeLessThan(WIDTH);
+	});
+});
+
+describe("releaseVelocity", () => {
+	const track = [
+		{ x: 0, t: 0 },
+		{ x: 12, t: 16 },
+		{ x: 24, t: 32 },
+	];
+
+	it("is the speed of the last moves, in px/s", () => {
+		expect(releaseVelocity(track, 40)).toBe(750);
+	});
+
+	it("is nothing once the finger has stopped, or has not moved", () => {
+		expect(releaseVelocity(track, 400)).toBe(0);
+		expect(releaseVelocity([], 0)).toBe(0);
+		expect(releaseVelocity([{ x: 5, t: 10 }], 12)).toBe(0);
 	});
 });
