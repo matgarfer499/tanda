@@ -1,6 +1,14 @@
 import { Segmented, SegmentedButton } from "konsta/react";
 import { motion, useReducedMotion } from "motion/react";
-import { type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from "react";
+import {
+	type ReactNode,
+	Suspense,
+	startTransition,
+	useDeferredValue,
+	useEffect,
+	useLayoutEffect,
+	useState,
+} from "react";
 import { SwapSheet } from "@/features/swap/swap-sheet";
 import { useTanda } from "@/shared/data/week";
 import { Screen } from "@/shared/ui/screen";
@@ -58,16 +66,25 @@ function WeekBody({ weekId, tabs }: { weekId: string | undefined; tabs: ReactNod
 	const { days, today, week } = tanda;
 	const reduce = useReducedMotion();
 	const [swapping, setSwapping] = useState<string | null>(null);
+	// The days come a beat after the screen's first frame, rendered in slices: a tap on the tab
+	// is answered at once and the days fade in as they always did.
+	const ready = useDeferredValue(true, false);
+	// In two steps, so neither is long: first through tomorrow (what opens on screen), then the rest.
+	const all = useDeferredValue(ready, false);
+	const first = days.findIndex((day) => day.date >= today) + 2;
 	const [entered, setEntered] = useState(false);
-	useEffect(() => setEntered(true), []);
+	useEffect(() => {
+		if (all) startTransition(() => setEntered(true));
+	}, [all]);
 
 	// Opens on today; the other week opens at its top.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: it runs when the week on show changes
 	useLayoutEffect(() => {
+		if (!ready) return;
 		const here = document.getElementById("hoy");
 		if (here) here.scrollIntoView({ block: "start" });
 		else window.scrollTo(0, 0);
-	}, [weekId]);
+	}, [weekId, ready, all]);
 
 	const routine = routineMeals(week.days, week.recipes);
 	const routineLines = [...routine].flatMap((name) => {
@@ -82,7 +99,7 @@ function WeekBody({ weekId, tabs }: { weekId: string | undefined; tabs: ReactNod
 				<h1 className="font-bold text-[2rem] leading-tight tracking-tight">Semana</h1>
 			</header>
 			{tabs}
-			{days.map((day, position) => {
+			{(all ? days : ready ? days.slice(0, first) : []).map((day, position) => {
 				const isToday = day.date === today;
 				const past = day.date < today;
 				const lines = day.meals

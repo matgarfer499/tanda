@@ -17,6 +17,8 @@ import { LOCAL_TOKEN } from "../playwright.config.ts";
 import { api, day, expect, test } from "./fixtures.ts";
 
 const LONG_TASK_MS = 50;
+/** A screen fills in and settles for a moment after its heading shows: that counts too. */
+const SETTLE = 500;
 const FRAME_MS = 1000 / 60;
 /** What a spring needs to come to rest, inside the measured window. */
 const SETTLE_MS = 700;
@@ -154,6 +156,7 @@ test("no long task while switching tabs, opening a recipe, swiping cook mode and
 			await measure(page, `tab ${name}`, async () => {
 				await tab(name).tap();
 				await expect(h1(title)).toBeVisible(long);
+				await page.waitForTimeout(SETTLE);
 			}),
 		);
 	}
@@ -161,12 +164,14 @@ test("no long task while switching tabs, opening a recipe, swiping cook mode and
 		await measure(page, "recipe open", async () => {
 			await page.getByRole("link", { name: /^Ver la receta de/ }).tap();
 			await expect(h1(/^Lentejas/)).toBeVisible(long);
+			await page.waitForTimeout(SETTLE);
 		}),
 	);
 	rows.push(
 		await measure(page, "recipe close", async () => {
 			await page.getByRole("button", { name: "Volver" }).tap();
 			await expect(h1(/^Hoy/)).toBeVisible(long);
+			await page.waitForTimeout(SETTLE);
 		}),
 	);
 
@@ -182,6 +187,7 @@ test("no long task while switching tabs, opening a recipe, swiping cook mode and
 			await measure(page, name, async () => {
 				await swipe(page, cdp, fromX, toX, 560);
 				await expect(page.getByText(new RegExp(`^Paso ${step} de`))).toBeVisible(long);
+				await page.waitForTimeout(SETTLE);
 			}),
 		);
 	}

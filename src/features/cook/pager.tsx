@@ -1,5 +1,12 @@
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useDeferredValue,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 
 /** A swipe moves one page at most: the page is the unit, as in a book. */
 const SWIPE_VELOCITY = 0.18;
@@ -28,12 +35,15 @@ export function Pager({
 	page: (i: number, near: boolean) => ReactNode;
 }) {
 	const count = ids.length;
+	// Which pages are drawn in full follows a beat behind, in slices: the page arrived at was
+	// already whole, and filling in its neighbour must not hold up the frame the slide starts on.
+	const around = useDeferredValue(index);
 	const reduce = useReducedMotion();
 	const box = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(0);
 	const x = useMotionValue(0);
-	/** The finger's velocity at release, for the spring of the page change that follows. */
-	const release = useRef(0);
+	/** The page a release has already sent the spring to: its change of `index` must not restart it. */
+	const heading = useRef<number | null>(null);
 	const dragged = useRef(false);
 	const placed = useRef(false);
 
@@ -69,9 +79,11 @@ export function Pager({
 			x.jump(target);
 			return;
 		}
-		const velocity = release.current;
-		release.current = 0;
-		const controls = settle(target, velocity);
+		if (heading.current === index) {
+			heading.current = null;
+			return;
+		}
+		const controls = settle(target, 0);
 		return () => controls.stop();
 	}, [index, width]);
 
@@ -96,8 +108,11 @@ export function Pager({
 					const next = Math.min(count - 1, Math.max(0, index + step));
 					if (next === index) settle(-index * width, velocity.x);
 					else {
-						release.current = velocity.x;
-						onChange(next);
+						// The slide starts now, with the finger's speed; the page's own content (a render
+						// of the whole step) follows in a task of its own and never holds this frame up.
+						heading.current = next;
+						settle(-next * width, velocity.x);
+						setTimeout(() => onChange(next));
 					}
 				}}
 				onDragStart={() => {
@@ -121,7 +136,7 @@ export function Pager({
 							transition: reduce ? "opacity 0.2s" : undefined,
 						}}
 					>
-						{page(i, Math.abs(i - index) <= 1)}
+						{page(i, Math.abs(i - index) <= 1 || Math.abs(i - around) <= 1)}
 					</section>
 				))}
 			</motion.div>

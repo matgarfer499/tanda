@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { ShoppingItem } from "@/contract/week";
 import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
@@ -76,6 +76,9 @@ export function Shopping() {
 	const left = lines.length - ticked.length;
 	const shown = hide ? lines.filter((line) => !isTicked(line.id)) : lines;
 	const chains = useMemo(() => groupShopping(shown), [shown]);
+	// The list comes a beat after the screen's first frame, rendered in slices, so a tap on the
+	// tab is answered at once however long the list is.
+	const ready = useDeferredValue(true, false);
 
 	const setTick = (item: string, checked: boolean) =>
 		write({ ticks: [{ ...stamp(), item, checked }] });
@@ -171,68 +174,75 @@ export function Shopping() {
 					</Empty>
 				) : null}
 
-				<div className="flex flex-col">
-					<AnimatePresence mode="popLayout" initial={false} custom={flight}>
-						{chains.flatMap(({ chain, aisles }) => [
-							several ? (
-								<motion.h2
-									key={`chain/${chain}`}
-									layout="position"
-									className="mt-8 font-bold text-2xl"
-									exit={{ opacity: 0, transition: { duration: 0.15 } }}
-								>
-									{chain}
-								</motion.h2>
-							) : null,
-							...aisles.map(({ section, lines: group }) => {
-								const Heading = several ? "h3" : "h2";
-								const open = countLeft(group, isTicked);
-								return (
-									<motion.section
-										key={`${chain}/${section}`}
+				{ready ? (
+					<div className="flex flex-col">
+						<AnimatePresence mode="popLayout" initial={false} custom={flight}>
+							{chains.flatMap(({ chain, aisles }) => [
+								several ? (
+									<motion.h2
+										key={`chain/${chain}`}
 										layout="position"
-										aria-label={section}
-										className="mt-6"
+										className="mt-8 font-bold text-2xl"
+										exit={{ opacity: 0, transition: { duration: 0.15 } }}
 									>
-										<motion.div
-											className="flex items-baseline justify-between px-1 pb-2"
-											variants={{ out: { opacity: 0, transition: { duration: 0.2 } } }}
-											exit="out"
+										{chain}
+									</motion.h2>
+								) : null,
+								...aisles.map(({ section, lines: group }) => {
+									const Heading = several ? "h3" : "h2";
+									const open = countLeft(group, isTicked);
+									return (
+										<motion.section
+											key={`${chain}/${section}`}
+											layout="position"
+											aria-label={section}
+											className="mt-6"
 										>
-											<Heading className="font-semibold text-ink2 text-sm">{section}</Heading>
-											<span className="font-semibold text-ink2 text-sm tabular-nums">
-												{open || "Hecho"}
-											</span>
-										</motion.div>
-										<motion.div
-											className="card relative rounded-card"
-											variants={{
-												out: (f: Flight | null) =>
-													f && Object.keys(f).length
-														? { opacity: 0, transition: { duration: 0.25, delay: 0.45 } }
-														: { opacity: 0, transition: { duration: 0.18 } },
-											}}
-											exit="out"
-										>
-											<ul className="relative">
-												<AnimatePresence mode="popLayout" initial={false} propagate custom={flight}>
-													{group.map((line) => (
-														<LineRow
-															key={line.id}
-															line={line}
-															ticked={isTicked(line.id)}
-															onTick={(checked) => setTick(line.id, checked)}
-														/>
-													))}
-												</AnimatePresence>
-											</ul>
-										</motion.div>
-									</motion.section>
-								);
-							}),
-						])}
-					</AnimatePresence>
-				</div>
+											<motion.div
+												className="flex items-baseline justify-between px-1 pb-2"
+												variants={{ out: { opacity: 0, transition: { duration: 0.2 } } }}
+												exit="out"
+											>
+												<Heading className="font-semibold text-ink2 text-sm">{section}</Heading>
+												<span className="font-semibold text-ink2 text-sm tabular-nums">
+													{open || "Hecho"}
+												</span>
+											</motion.div>
+											<motion.div
+												className="card relative rounded-card"
+												variants={{
+													out: (f: Flight | null) =>
+														f && Object.keys(f).length
+															? { opacity: 0, transition: { duration: 0.25, delay: 0.45 } }
+															: { opacity: 0, transition: { duration: 0.18 } },
+												}}
+												exit="out"
+											>
+												<ul className="relative">
+													<AnimatePresence
+														mode="popLayout"
+														initial={false}
+														propagate
+														custom={flight}
+													>
+														{group.map((line) => (
+															<LineRow
+																key={line.id}
+																line={line}
+																ticked={isTicked(line.id)}
+																onTick={(checked) => setTick(line.id, checked)}
+															/>
+														))}
+													</AnimatePresence>
+												</ul>
+											</motion.div>
+										</motion.section>
+									);
+								}),
+							])}
+						</AnimatePresence>
+					</div>
+				) : null}
 			</Screen>
 
 			<div className="pointer-events-none fixed inset-x-0 bottom-(--dock) z-10 flex justify-center px-5">
