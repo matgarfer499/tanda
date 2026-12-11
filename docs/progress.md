@@ -3,7 +3,9 @@
 Loop state for the Tanda build. One section per phase; an item is done only with a commit or PR
 link and a check that showed it working.
 
-## State (2026-12-10)
+## State (2026-12-11)
+
+The UI moved from Liquid Glass UI to Konsta UI on 2026-12-11: see "Konsta UI" below.
 
 Phase 1 is closed by the owner: direction **Cristal**, prototype in `design/`. Phases 2 to 7 run
 in one autonomous build from `~/dev/app-recetas/loop-prompt.md`.
@@ -143,6 +145,80 @@ Built by six agents in worktrees and joined in one PR. Checked on the joined bra
 Not proved anywhere yet: the receipt reader on a real receipt (the tests use a stand-in, the
 local server cannot reach the model), a push arriving on a locked iPhone, and the CPU time of
 encrypting a push on the free plan.
+
+## Konsta UI (2026-12-11)
+
+The owner's decision after using the app on his iPhone: Liquid Glass UI (`src/shared/liquid-glass/`,
+`@ui-sdk/core`, `@ui-sdk/react`) is gone and every control is [Konsta UI](https://konstaui.com)
+5.6 (React, iOS theme). **Why:** the kit drew a WebGL canvas per control, so a screen of rows
+meant dozens of canvases and several backdrop blurs; on the phone it was slow and buggy, and no
+tuning of ours could change what the kit did per control. The look stays "Cristal", but only the
+chrome that floats is glass (the tab bar, a screen's bottom dock: one `backdrop-filter` layer on
+screen at most); everything in the page is a solid `card`. The rules are in `CLAUDE.md`, "UI work".
+
+**Found before starting:** `feat/round2` was not in main. It was open as PR #17 with CI green, and
+the Worker already served that build, so #17 was squash-merged first and this work starts from it.
+
+**What changed**
+
+- Every screen in `src/features/` and everything in `src/shared/ui/` is on Konsta. Screens, flows
+  and texts are the same. `Sheet` (follows the finger by its header, keeps the release velocity)
+  and `toast` (up to three, stacked) are ours on Motion, because Konsta's own bring a backdrop
+  blur and CSS transitions that cannot be caught mid-way.
+- **Week, a dish row that did not open.** Root cause: the link was an overlay the kit forced to its
+  button height (43 px) on rows 98 to 123 px tall, so most of the row was not the link. Now the
+  link is the row and the swap button sits beside it. `e2e/week.spec.ts` taps five spots on every
+  row of the week.
+- **The blur band at the top, standalone.** Root cause: the kit's top toast region, a full-width
+  haze row that was always mounted. It is gone; nothing at the top has a blur and content clears
+  the status bar with `env(safe-area-inset-top)`. `e2e/screens.spec.ts` fails on any
+  `backdrop-filter` in the top 47 px and on more than one such layer per screen.
+- **Pantry:** the card listing what tonight's dish lacks is removed with its code (`need.tsx`,
+  `tonight.ts`, `missingFor`, `usePantry().has`) and tests. The API was not used by anything else
+  on the phone and is unchanged (the Worker is out of scope).
+- Controls the keyboard and a screen reader can reach: Konsta's `Checkbox` and `Toggle` hide their
+  input, so the row is the control (`role="checkbox"`, `role="switch"`) and Konsta draws the mark.
+- Tests the agents had to change, all on selectors and none on behaviour: the recipe sections
+  (`[data-glass-accordion-*]` to `[data-fold]`), the letters of "Finalizar compra"
+  (`glass-letter` to `finish-letter`), the pantry's "Deshacer" (now inside its toast) and the
+  "Tienda" select (`option:checked`).
+
+**Fluidity, measured** with `pnpm perf` (`e2e/perf.spec.ts`: Chromium at 393×852, CPU slowed four
+times, a trace of each interaction). A long task is a main-thread task over 50 ms inside the
+interaction; dropped frames are the 16.7 ms slots between two animation frames that got none. The
+"after" window is 500 ms longer per interaction (it now includes the screen settling), so the
+comparison is against the new build.
+
+| Interaction | Dropped before | Long tasks before (ms) | Dropped after | Long tasks after (ms) |
+| --- | --- | --- | --- | --- |
+| tab Semana | 80 | 519, 95, 55, 52, 494, 55 | 1 | none |
+| tab Compra | 70 | 445, 86, 63, 148, 54, 84 | 0 | none |
+| tab Despensa | 50 | 56, 52, 465, 330 | 0 | none |
+| tab Hoy | 48 | 78, 586, 158 | 1 | none |
+| recipe open | 42 | 470, 60, 787 | 1 | none |
+| recipe close | 35 | 624, 51, 565 | 0 | none |
+| cook swipe forward | 9 | 71 | 2 | none |
+| cook swipe forward again | 4 | 84 | 1 | none |
+| cook swipe back | 2 | none | 1 | none |
+| shopping scroll down | 20 | none | 0 | none |
+| shopping scroll up | 19 | none | 0 | none |
+| **Total** | **379** | **27 tasks** | **7** | **0 tasks** |
+
+Three long tasks were left after the migration itself (Week 76 ms, Shopping 52 ms, the first cook
+swipe 61 ms), all React rendering a whole screen in one go. Fixed in the app, the limit untouched:
+Week renders its days and Shopping its list one beat after the first frame, in slices
+(`useDeferredValue`), and the pager starts its slide with the finger's speed before React renders
+the step.
+
+**Not checked by any test here** (the list for the phone is in "Needs the owner's check on the
+iPhone"): the feel at 120 Hz, the top edge in standalone mode, the row tap on the device, iOS's
+native picker for the selects, the swipe and the sheet under a real finger. The `review-animations`
+skill named in `CLAUDE.md` is not installed on this machine, so that pass was done by hand with
+`interrupt-ui` and `animation-performance`.
+
+**Found on the way, not fixed:** `pnpm test` fails locally (32 Worker tests answer 401) while a
+`.dev.vars` file exists, because its token overrides the test harness's. CI has no such file and
+passes. The fix is in the Worker's test setup, which this change did not touch.
 
 ## Phase 1 · Design (closed)
 
