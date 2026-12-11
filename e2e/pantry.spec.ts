@@ -253,7 +253,8 @@ test.describe("swiping a row", () => {
 		await swipe(page, "Cebolla", 260, 0);
 		// Each deletion has its own toast, and its own way back.
 		await page
-			.getByRole("status")
+			.getByRole("log")
+			.locator("> div")
 			.filter({ hasText: "Cebolla, fuera de la despensa" })
 			.getByRole("button", { name: "Deshacer" })
 			.click();

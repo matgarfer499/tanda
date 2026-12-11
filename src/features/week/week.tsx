@@ -52,7 +52,7 @@ export function WeekScreen() {
 		</Segmented>
 	) : null;
 	return (
-		<Screen className="gap-5 pb-[calc(var(--bar)+1.5rem)]">
+		<Screen className="gap-5 pb-[calc(var(--bar)+env(safe-area-inset-bottom)+1.5rem)]">
 			{/* The other week is read while this one shows, so the switch rarely waits. */}
 			<Suspense fallback={tabs}>
 				<WeekBody weekId={showing} tabs={tabs} />

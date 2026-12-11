@@ -53,7 +53,7 @@ export function Today() {
 		`Cambiar ${meal.toLowerCase()} del ${dayName(day.date).toLowerCase()}`;
 
 	return (
-		<Screen className="gap-5 pb-[calc(var(--bar)+1.5rem)]">
+		<Screen className="gap-5 pb-[calc(var(--bar)+env(safe-area-inset-bottom)+1.5rem)]">
 			<motion.header
 				initial={{ opacity: 0, y: reduce ? 0 : 8 }}
 				animate={{ opacity: 1, y: 0 }}

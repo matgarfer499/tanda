@@ -62,6 +62,20 @@ function Empty({
 	);
 }
 
+/**
+ * How tall the list was when last on screen. The list comes one beat after the screen, and this
+ * holds its place meanwhile, so going back to Shopping lands where the cook was.
+ */
+let listHeight = 0;
+const keepHeight = (list: HTMLElement | null) => {
+	if (!list) return;
+	const watch = new ResizeObserver(() => {
+		listHeight = list.offsetHeight;
+	});
+	watch.observe(list);
+	return () => watch.disconnect();
+};
+
 export function Shopping() {
 	const { week, tick, stamp, write, finishShopping } = useTanda();
 	const [hide, setHide] = useHideTicked();
@@ -175,7 +189,7 @@ export function Shopping() {
 				) : null}
 
 				{ready ? (
-					<div className="flex flex-col">
+					<div className="flex flex-col" ref={keepHeight}>
 						<AnimatePresence mode="popLayout" initial={false} custom={flight}>
 							{chains.flatMap(({ chain, aisles }) => [
 								several ? (
@@ -242,7 +256,9 @@ export function Shopping() {
 							])}
 						</AnimatePresence>
 					</div>
-				) : null}
+				) : (
+					<div style={{ minHeight: listHeight }} />
+				)}
 			</Screen>
 
 			<div className="pointer-events-none fixed inset-x-0 bottom-(--dock) z-10 flex justify-center px-5">

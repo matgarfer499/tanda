@@ -40,8 +40,7 @@ export function Dock({ children }: { children: ReactNode }) {
 	return (
 		<div
 			// Over the page's buttons and fields, which Konsta stands at z-10.
-			className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-5"
-			style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.5rem)" }}
+			className="pointer-events-none fixed inset-x-0 bottom-(--dock) z-20 flex justify-center px-5"
 		>
 			<div className="pointer-events-auto w-full max-w-md">{children}</div>
 		</div>

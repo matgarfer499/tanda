@@ -59,6 +59,20 @@ test("a tick reaches the API, survives a reload and unticking writes false", asy
 	await left(page, 15);
 });
 
+test("going back to Shopping lands where the list was", async ({ page }) => {
+	await page.goto("/compra");
+	await expect(page.getByRole("heading", { level: 1, name: "Compra" })).toBeVisible();
+	await page.evaluate(() => window.scrollTo(0, 600));
+	// The router notes the scroll a moment after it stops.
+	await page.waitForTimeout(300);
+	await page.getByRole("radio", { name: "Despensa" }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Despensa" })).toBeVisible();
+	await page.goBack();
+	await expect(page.getByRole("heading", { level: 1, name: "Compra" })).toBeVisible();
+	// The list mounts one beat after the screen: its place is held, so the scroll is not lost.
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+});
+
 test("what is ticked can be hidden, and the choice is remembered", async ({ page }) => {
 	await row(page, "Patata").click();
 	await row(page, "Tomate").click();

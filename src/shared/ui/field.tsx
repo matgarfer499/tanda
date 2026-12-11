@@ -9,6 +9,7 @@ import type { AriaAttributes, ComponentProps } from "react";
  */
 export function Field({
 	className = "",
+	enterKeyHint,
 	...props
 }: Omit<ComponentProps<typeof ListInput>, "ref" | keyof AriaAttributes> & AriaAttributes) {
 	const aria = Object.entries(props).filter(([key]) => key.startsWith("aria-"));
@@ -22,6 +23,7 @@ export function Field({
 				ref={(item: HTMLElement | null) => {
 					const input = item?.querySelector("input, select, textarea");
 					for (const [key, value] of aria) input?.setAttribute(key, String(value));
+					if (enterKeyHint) input?.setAttribute("enterkeyhint", enterKeyHint);
 				}}
 			/>
 		</List>

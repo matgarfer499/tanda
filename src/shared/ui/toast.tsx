@@ -49,13 +49,18 @@ export function Toaster() {
 	const reduce = useReducedMotion();
 	const away = { opacity: 0, y: reduce ? 0 : -16 };
 	return (
-		<div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md flex-col gap-2 px-4">
+		// Always there and empty until a toast comes: a screen reader only says what is added to a
+		// live region it already knows.
+		<div
+			role="log"
+			aria-live="polite"
+			className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md flex-col gap-2 px-4"
+		>
 			<AnimatePresence initial={false} mode="popLayout">
 				{toasts.map((item) => (
 					<motion.div
 						key={item.id}
 						layout="position"
-						role="status"
 						initial={away}
 						animate={{ opacity: 1, y: 0 }}
 						exit={away}

@@ -186,23 +186,23 @@ the Worker already served that build, so #17 was squash-merged first and this wo
 **Fluidity, measured** with `pnpm perf` (`e2e/perf.spec.ts`: Chromium at 393×852, CPU slowed four
 times, a trace of each interaction). A long task is a main-thread task over 50 ms inside the
 interaction; dropped frames are the 16.7 ms slots between two animation frames that got none. The
-"after" window is 500 ms longer per interaction (it now includes the screen settling), so the
-comparison is against the new build.
+"after" window is 500 ms longer per interaction (it now includes the screen settling), so it can
+only find more: the comparison is not in the new build's favour.
 
-| Interaction | Dropped before | Long tasks before (ms) | Dropped after | Long tasks after (ms) |
-| --- | --- | --- | --- | --- |
-| tab Semana | 80 | 519, 95, 55, 52, 494, 55 | 1 | none |
-| tab Compra | 70 | 445, 86, 63, 148, 54, 84 | 0 | none |
-| tab Despensa | 50 | 56, 52, 465, 330 | 0 | none |
-| tab Hoy | 48 | 78, 586, 158 | 1 | none |
-| recipe open | 42 | 470, 60, 787 | 1 | none |
-| recipe close | 35 | 624, 51, 565 | 0 | none |
-| cook swipe forward | 9 | 71 | 2 | none |
-| cook swipe forward again | 4 | 84 | 1 | none |
-| cook swipe back | 2 | none | 1 | none |
-| shopping scroll down | 20 | none | 0 | none |
-| shopping scroll up | 19 | none | 0 | none |
-| **Total** | **379** | **27 tasks** | **7** | **0 tasks** |
+| Interaction              | Dropped before | Long tasks before (ms)   | Dropped after | Long tasks after (ms) |
+| ------------------------ | -------------- | ------------------------ | ------------- | --------------------- |
+| tab Semana               | 80             | 519, 95, 55, 52, 494, 55 | 2             | none                  |
+| tab Compra               | 70             | 445, 86, 63, 148, 54, 84 | 0             | none                  |
+| tab Despensa             | 50             | 56, 52, 465, 330         | 1             | none                  |
+| tab Hoy                  | 48             | 78, 586, 158             | 1             | none                  |
+| recipe open              | 42             | 470, 60, 787             | 1             | none                  |
+| recipe close             | 35             | 624, 51, 565             | 0             | none                  |
+| cook swipe forward       | 9              | 71                       | 2             | none                  |
+| cook swipe forward again | 4              | 84                       | 1             | none                  |
+| cook swipe back          | 2              | none                     | 1             | none                  |
+| shopping scroll down     | 20             | none                     | 0             | none                  |
+| shopping scroll up       | 19             | none                     | 0             | none                  |
+| **Total**                | **379**        | **27 tasks**             | **9**         | **0 tasks**           |
 
 Three long tasks were left after the migration itself (Week 76 ms, Shopping 52 ms, the first cook
 swipe 61 ms), all React rendering a whole screen in one go. Fixed in the app, the limit untouched:

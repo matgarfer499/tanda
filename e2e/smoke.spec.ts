@@ -13,6 +13,8 @@ test("a wrong token says so and offers the way to fix it", async ({ page }) => {
 	await expect(page.getByRole("heading", { name: "El token no es válido" })).toBeVisible();
 	await page.getByRole("link", { name: "Abrir Ajustes" }).click();
 	await expect(page.getByLabel("Token de acceso")).toBeVisible();
+	// The return key's word reaches the input itself, not the row Konsta wraps it in.
+	await expect(page.getByLabel("Token de acceso")).toHaveAttribute("enterkeyhint", "done");
 });
 
 test("the four tabs open and fit the phone", async ({ page }) => {
