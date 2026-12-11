@@ -1,7 +1,9 @@
 /** The API in workerd with a local D1, through Wrangler's test harness. */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestHarness, experimental_readRawConfig } from "wrangler";
 import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
@@ -33,11 +35,24 @@ const vapidPair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "
 // Workers AI, which CI has no credentials for. The tests read receipts with the stand-in.
 const { rawConfig } = experimental_readRawConfig({ config: "./wrangler.jsonc" });
 const { ai: _ai, secrets: _secrets, env: _env, ...config } = rawConfig;
+// The harness loads `.dev.vars` from its root, and a developer's real API_TOKEN there would beat
+// the test token. An empty root keeps it out, so the config's paths are made absolute.
 const server = createTestHarness({
+	root: mkdtempSync(join(tmpdir(), "tanda-api-test-")),
 	workers: [
 		{
 			config: {
 				...config,
+				main: resolve(config.main ?? ""),
+				assets: config.assets && {
+					...config.assets,
+					directory: resolve(config.assets.directory ?? "dist"),
+				},
+				d1_databases:
+					config.d1_databases?.map((db) => ({
+						...db,
+						migrations_dir: resolve(db.migrations_dir ?? "migrations"),
+					})) ?? [],
 				vars: {
 					RECEIPT_READER: "sample",
 					PUSH_TEST_HOST: PUSH_HOST,
