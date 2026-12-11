@@ -8,9 +8,9 @@ import { z } from "zod";
 import { id } from "../src/contract/week.ts";
 
 const MAX_IMAGE_BYTES = 500_000;
-// A drawn picture is not resized by a phone: flux answers a 1024 px JPEG. D1 keeps a row up
-// to 2 MB, so 1.5 MB leaves room for the rest of it.
-const MAX_GENERATED_BYTES = 1_500_000;
+// A drawn picture is not resized by a phone: flux answers a 1024 px JPEG (1.1 MB measured on
+// 2026-12-11) and takes no size. D1 keeps a row up to 2 MB: the rest of the row is tiny.
+const MAX_GENERATED_BYTES = 1_900_000;
 /** A 24 px JPEG is some 600 bytes; this leaves room for an encoder that adds tables. */
 const MAX_PREVIEW_BYTES = 2048;
 
