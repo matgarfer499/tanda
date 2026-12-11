@@ -7,7 +7,6 @@ import {
 	groupStock,
 	type Known,
 	knownProducts,
-	missingFor,
 	parseAmount,
 	resolveProduct,
 	type Stock,
@@ -67,30 +66,6 @@ describe("groupStock", () => {
 		]);
 		expect(groups.map((g) => g.section)).toEqual(["Básicos", "Panadería", "Otros"]);
 		expect(groups[0]?.items.map((i) => i.name)).toEqual(["Aceite", "Agua"]);
-	});
-});
-
-describe("missingFor", () => {
-	const ingredients = week.recipes["lentejas-con-verduras"]?.methods[0]?.ingredients ?? [];
-	it("lists the foods with an amount that are not at home", () => {
-		const { missing, total } = missingFor(ingredients, (id) => id === "cebolla");
-		expect(total).toBe(10);
-		expect(missing.map((i) => i.food_id)).toEqual([
-			"lentejas-pardinas",
-			"zanahoria",
-			"pimiento-verde",
-			"ajo",
-			"aceite-de-oliva",
-			"laurel",
-		]);
-	});
-	it("never misses free seasoning", () => {
-		const { missing } = missingFor(ingredients, () => false);
-		expect(missing.map((i) => i.food_id)).not.toContain("sal");
-		expect(missing.map((i) => i.food_id)).not.toContain("pimenton-dulce");
-	});
-	it("is empty when everything is there", () => {
-		expect(missingFor(ingredients, () => true).missing).toEqual([]);
 	});
 });
 

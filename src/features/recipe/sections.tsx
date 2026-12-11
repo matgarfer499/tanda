@@ -2,7 +2,6 @@
 import { Link } from "@tanstack/react-router";
 import type { Method, Recipe } from "@/contract/week";
 import { Icon, Vessel } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
 import type { DishSearch } from "@/shared/ui/search";
 import { plural } from "@/shared/ui/words";
 import { grams, HEAT_LEVEL, ingredientAmount, KEEP, stepDetail, vesselOf } from "./model";
@@ -105,10 +104,7 @@ export function Nutricion({ method }: { method: Method }) {
 		...(n.fat_g === undefined ? [] : [[grams(n.fat_g), "grasa"]]),
 	] as [string, string][];
 	return (
-		<ul
-			aria-label="Nutrición por ración"
-			className="grid grid-cols-[repeat(auto-fit,minmax(4.25rem,1fr))] gap-2"
-		>
+		<ul aria-label="Nutrición por ración" className="grid auto-cols-fr grid-flow-col gap-2">
 			{stats.map(([value, label]) => (
 				<li key={label} className="rounded-2xl bg-fill px-2 py-3 text-center">
 					<b className="block font-bold text-ink text-lg tabular-nums">{value}</b>
@@ -160,42 +156,30 @@ export function Pasos({
 	search: DishSearch;
 }) {
 	return (
-		// The glass of a row swells up to 6 px on hover and press, and the panel around it clips: the
-		// padding is that room, so a row never grows out of the card.
-		<ol className="flex flex-col gap-2 p-2">
+		<ol className="-mx-3 -mb-2 flex flex-col">
 			{method.steps.map((step, index) => {
 				const level = step.heat ? HEAT_LEVEL[step.heat] : 0;
 				return (
 					<li key={step.id}>
-						<GlassButton
-							asChild
-							material="tinted"
-							pull={false}
-							className="h-auto! min-h-16 w-full justify-start! rounded-2xl bg-fill py-2 pr-3 pl-2 font-normal! text-ink whitespace-normal!"
+						<Link
+							to="/cocina/$recipeId"
+							params={{ recipeId }}
+							search={{ ...search, step: index }}
+							className="press flex min-h-16 items-center gap-2 rounded-2xl px-3 py-2 text-ink"
 						>
-							<Link
-								to="/cocina/$recipeId"
-								params={{ recipeId }}
-								search={{ ...search, step: index }}
-							>
-								<span className="flex w-full items-center gap-2 text-left">
-									<Vessel
-										utensil={step.utensil}
-										level={level}
-										still
-										size={44}
-										className="h-[33px]! w-11! shrink-0 text-ink2"
-									/>
-									<span className="min-w-0 flex-1">
-										<b className="block font-bold">{step.title ?? "Montar"}</b>
-										<small className="block text-balance text-ink2 text-sm">
-											{stepDetail(step)}
-										</small>
-									</span>
-									<Icon name="next" size={20} className="text-ink2" />
-								</span>
-							</Link>
-						</GlassButton>
+							<Vessel
+								utensil={step.utensil}
+								level={level}
+								still
+								size={44}
+								className="h-[33px]! w-11! shrink-0 text-ink2"
+							/>
+							<span className="min-w-0 flex-1">
+								<b className="block font-bold">{step.title ?? "Montar"}</b>
+								<small className="block text-balance text-ink2 text-sm">{stepDetail(step)}</small>
+							</span>
+							<Icon name="next" size={20} className="text-ink2" />
+						</Link>
 					</li>
 				);
 			})}

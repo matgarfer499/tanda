@@ -48,10 +48,11 @@ Vitest 5, Zod 4, Biome 2). Read the installed version in `package.json` and its 
 
 ## UI work
 
-The design is "Cristal": translucent glass over the dish's colours, spring motion, drawn and
-animated icons. `design/` holds the approved prototype: match its screens and flows, build them
-with the library below, and go further on motion and icons with the skills in the table, which
-the owner wants to be the app's signature. `docs/progress.md` lists his decisions.
+The design is "Cristal": solid, quiet surfaces, translucent glass only on the chrome that floats
+(the tab bar, a screen's bottom dock), spring motion, drawn and animated icons. `design/` holds
+the approved prototype: match its screens and flows, build them with Konsta UI, and go further on
+motion and icons with the skills in the table, which the owner wants to be the app's signature.
+`docs/progress.md` lists his decisions.
 
 Load the skill before the work it covers; they are installed in `~/.claude/skills/`.
 
@@ -65,23 +66,46 @@ Load the skill before the work it covers; they are installed in `~/.claude/skill
 | Type, wrapping, numbers                  | `better-typography`                                                                           |
 | A finished screen, as a whole            | `better-interface`, `avoid-ai-design`, `taste-skill:design-taste-frontend` (app-screen rules) |
 
-- **Components**: every control comes from Liquid Glass UI, vendored in `src/shared/liquid-glass/`
-  (its `README.md` says where it came from and how to update it): the owner's rule, decided
-  2026-12-10. Import from `@/shared/liquid-glass`. No bare HTML controls: no native `select`,
-  `datalist`, `details`, checkbox or unstyled `button`; the prototype uses some and the app must
-  not. Do not edit the vendored files: customise through props and class names. Read a
-  component's page (`https://liquidglass.onemorethink.dev/docs/<name>`) before using it. It
-  draws in WebGL2 and keeps a plain CSS look without it; check that fallback and the frame rate
-  on a real iPhone early in phase 4, and report to the owner if it does not hold instead of
-  swapping the library out.
+- **Components**: every control comes from [Konsta UI](https://konstaui.com) (`konsta/react`,
+  iOS theme, set once in `src/routes/__root.tsx`): the owner's rule, decided 2026-12-11 after
+  Liquid Glass UI (a WebGL canvas per control) proved slow and buggy on his iPhone. Read a
+  component's source in `node_modules/konsta/react/components/` and its classes in
+  `node_modules/konsta/shared/classes/` before using it: the docs lag the installed version.
+  What the screens share is in `src/shared/ui/` (`button`, `field`, `switch`, `check`, `sheet`,
+  `toast`, `stars`, `tab-bar`): use those before reaching for Konsta directly.
+  - Konsta's `Checkbox` and `Toggle` hide their input from the keyboard and screen readers. The
+    row is the control (`<button role="checkbox" aria-checked>`, `Switch`) and Konsta draws the
+    mark (`CheckMark`). No other bare HTML control: no `details`, `datalist` or unstyled
+    `button`; a select is Konsta's, through `Field type="select"`.
+  - Konsta's `Navbar`, `Toolbar`, `Toast`, `Sheet` and `Popup` bring their own backdrop blur and
+    CSS transitions: use `Sheet` and `toast` from `src/shared/ui/` instead, and add no navbar.
+  - Its `dark:` styles follow a `.dark` class on `<html>`, which `src/app/main.tsx` keeps in
+    step with the system. A target is at least 44 pt: Konsta's default button is 34, so pass
+    `large` or a height.
+- **Fluidity** is what the owner cares about most: it should feel like a well-made native app.
+  - Every touch answers on pointer-down, within a frame: `:active` styles (`press`, Konsta's
+    buttons), never a state set on release or after a delay.
+  - Screen, tab and sheet transitions are springs that start from where the element is and can
+    be interrupted or reversed mid-way without a jump. Sheets and the cook-mode pager follow the
+    finger 1:1 (a motion value, no React state per move) and keep the release velocity.
+  - Animate only `transform` and `opacity`. No animated height, width or margin: a section that
+    opens snaps to its size and its content fades in. Motion's `layout` and `layoutId` are
+    transforms and are fine.
+  - No blur on anything that scrolls or moves, and one `backdrop-filter` layer on screen at
+    most (`glass`); everything in the page is `card`. `e2e/screens.spec.ts` counts them.
+  - Delight is small and means something (a shopping line ticked, a recipe finished, a timer
+    ending), is quick, and never delays the next touch.
+  - No layout shift when data or pictures arrive: reserve their space.
+  - Content stays clear of the status bar with safe-area insets, never with a bar or blur at
+    the top.
 - **Animated icons**: [lucide-animated](https://lucide-animated.com) (MIT, Lucide icons animated
   with Motion), one component per icon via `npx shadcn@latest add`. They animate on hover: on a
   phone trigger them from the component's ref on press or state change. Read a component before
   adding it. Icons with meaning of their own (vessels, flame, steam) stay drawn in-house as in
   `design/app.js`. Every appliance in the contract gets its drawing in the app: the prototype
   lacks the microwave and the Thermomix.
-- Every animation has a `prefers-reduced-motion` answer, every glass surface a
-  `prefers-reduced-transparency` one, and blur stays on floating chrome and top-level cards.
+- Every animation has a `prefers-reduced-motion` answer and the floating glass a
+  `prefers-reduced-transparency` one.
 
 ## Checks
 
@@ -93,10 +117,13 @@ pnpm typecheck   # tsc --noEmit, strict
 pnpm test        # Vitest
 pnpm build       # Vite production build
 pnpm e2e         # Playwright WebKit at 393×852, for any change a user can see
+pnpm perf        # Chromium, 4x slower CPU: no main-thread task over 50 ms while the app is used
 ```
 
 `pnpm e2e` needs WebKit's system libraries: `docs/dev-setup.md`. Look at the screenshots of a UI
-change, do not only assert on them.
+change, do not only assert on them (`SHOTS=<folder> pnpm e2e e2e/screens.spec.ts` saves every
+screen in light and dark). `pnpm perf` runs alone, on a laptop and not in CI; when it fails, fix
+the long task in the app and leave the 50 ms limit where it is.
 
 ## Review
 

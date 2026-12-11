@@ -38,7 +38,8 @@ function dishHue(recipeId: string): number {
 type DishPhotoProps = { recipeId: string; recipe: Recipe | undefined; className?: string };
 
 /**
- * The publisher's picture: its tiny preview, blurred, from the first paint, and the whole
+ * The publisher's picture: its tiny preview (soft as it is: a blur filter would be drawn again
+ * on every scrolled frame) from the first paint, and the whole
  * picture fading in over it once it has loaded. A picture that was on screen before appears at
  * once. The fade is a CSS transition, so reduced motion (which zeroes them) swaps without it.
  */
@@ -58,7 +59,7 @@ function Uploaded({ image, className }: { image: UploadedImage; className: strin
 				<img
 					src={preview}
 					alt=""
-					className="absolute inset-0 size-full scale-110 object-cover blur-lg"
+					className="absolute inset-0 size-full object-cover"
 					draggable={false}
 				/>
 			) : null}

@@ -1,13 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { Button } from "konsta/react";
 import { type FormEvent, useState, useSyncExternalStore } from "react";
 import { token } from "@/shared/data/api";
 import { disablePush, enablePush, type PushState, usePushState } from "@/shared/data/push";
 import { queued } from "@/shared/data/writes";
-import { GlassButton, GlassCard } from "@/shared/liquid-glass";
-import { Switch } from "@/shared/liquid-glass/controls/Switch";
-import { GlassInput } from "@/shared/liquid-glass/glass-input";
+import { Field } from "@/shared/ui/field";
 import { Screen } from "@/shared/ui/screen";
+import { Switch } from "@/shared/ui/switch";
 
 const NOTICES: Record<PushState, string> = {
 	unsupported:
@@ -20,7 +20,7 @@ const NOTICES: Record<PushState, string> = {
 
 /**
  * The switch for timer notifications. The system's question is only asked by a tap on it. The
- * kit's switch is a WebGL canvas, so the line under it always says the state in words.
+ * line under it says the state in words, and what to do when it cannot be changed.
  */
 function TimerNotices() {
 	const state = usePushState();
@@ -39,16 +39,14 @@ function TimerNotices() {
 	};
 
 	return (
-		<GlassCard className="rounded-card p-5">
-			<div className="[&>div]:flex [&>div]:min-h-11 [&>div]:w-full [&>div]:justify-between [&_label>span]:font-semibold [&_label>span]:text-base [&_label>span]:text-ink">
-				<Switch
-					label="Avisos de temporizador"
-					labelSide="left"
-					checked={wanted ?? state === "on"}
-					disabled={busy || !signedIn || state === "unsupported" || state === "denied"}
-					onChange={toggle}
-				/>
-			</div>
+		<div className="card rounded-card p-5">
+			<Switch
+				label="Avisos de temporizador"
+				className="font-semibold"
+				checked={wanted ?? state === "on"}
+				disabled={busy || !signedIn || state === "unsupported" || state === "denied"}
+				onChange={toggle}
+			/>
 			<p className="mt-2 text-pretty text-ink2 text-sm" aria-live="polite">
 				{failed
 					? "No se han podido cambiar. Comprueba la conexión y prueba otra vez."
@@ -56,7 +54,7 @@ function TimerNotices() {
 						? NOTICES[state]
 						: "Guarda primero el token de acceso."}
 			</p>
-		</GlassCard>
+		</div>
 	);
 }
 
@@ -82,7 +80,7 @@ export function Settings() {
 				<p className="font-semibold text-ink2 text-sm">Tanda</p>
 				<h1 className="font-bold text-3xl">Ajustes</h1>
 			</header>
-			<GlassCard className="rounded-card p-5">
+			<div className="card rounded-card p-5">
 				<form onSubmit={save} className="flex flex-col gap-4">
 					<label htmlFor="token" className="font-semibold">
 						Token de acceso
@@ -90,34 +88,26 @@ export function Settings() {
 					<p id="token-help" className="-mt-2 text-ink2 text-sm">
 						El mismo que usa el coach para publicar tu semana. Se guarda solo en este teléfono.
 					</p>
-					<GlassInput
-						id="token"
+					<Field
+						inputId="token"
 						name="token"
 						type="password"
-						size="lg"
-						className="w-full"
 						required
 						autoComplete="off"
 						autoCapitalize="none"
 						autoCorrect="off"
-						spellCheck={false}
+						spellCheck="false"
 						enterKeyHint="done"
 						placeholder="Pega aquí el token"
-						clearLabel="Borrar"
 						aria-describedby="token-help"
 						value={value}
-						onChange={(event) => setValue(event.currentTarget.value)}
+						onChange={(event) => setValue(event.target.value)}
 					/>
-					<GlassButton
-						type="submit"
-						size="xl"
-						material="tinted"
-						className="w-full bg-accent text-on-accent"
-					>
+					<Button large rounded component="button" type="submit">
 						Guardar y abrir la semana
-					</GlassButton>
+					</Button>
 				</form>
-			</GlassCard>
+			</div>
 			<TimerNotices />
 			<p className="px-1 text-ink2 text-sm" aria-live="polite">
 				{pending

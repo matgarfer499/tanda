@@ -3,7 +3,9 @@
 Loop state for the Tanda build. One section per phase; an item is done only with a commit or PR
 link and a check that showed it working.
 
-## State (2026-12-10)
+## State (2026-12-11)
+
+The UI moved from Liquid Glass UI to Konsta UI on 2026-12-11: see "Konsta UI" below.
 
 Phase 1 is closed by the owner: direction **Cristal**, prototype in `design/`. Phases 2 to 7 run
 in one autonomous build from `~/dev/app-recetas/loop-prompt.md`.
@@ -43,33 +45,18 @@ Decisions:
 
 ## Phase 4 · Screens
 
-Liquid Glass UI in WebKit and without WebGL2 (a page with every component used, driven with
-Playwright at 393×852 on 2026-12-10; the page was not kept):
-
-| Browser                           | WebGL2 | Result                                                                                                                                                                               |
-| --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| WebKit (Playwright 2388)          | yes    | Tabs, card, buttons, button group, badge, input, select, accordion, dialog, toast, action button, slide to confirm, checkbox and switch all draw and answer taps. No console errors. |
-| Chromium                          | yes    | The same.                                                                                                                                                                            |
-| Chromium with `--disable-3d-apis` | no     | Everything keeps a plain CSS look and works, **except `Checkbox` and `Switch`, which are invisible**: they draw only on the canvas. Their labels stay and still toggle.              |
-
-- The glass canvases draw a little past their box, which made the page scroll sideways in
-  WebKit: `body { overflow-x: clip }` in `src/app/styles.css`.
-- `GlassTabs` items are `role="radio"` in a `radiogroup`, not tabs.
-- Frame rate here means nothing (software GL: 16 fps in WebKit, 28 in Chromium, 61 without the
-  canvas): it has to be looked at on the iPhone.
-- For the owner: on a phone without WebGL2 the checkbox and the switch do not draw. Every iPhone
-  since iOS 15 has WebGL2, so the app keeps the library; the screens show the state of a row
-  in the row itself too (dimmed, struck through), so nothing depends on the canvas alone.
+The screens were first built on Liquid Glass UI (a WebGL canvas per control). It was replaced by
+Konsta UI on 2026-12-11: see "Konsta UI" below.
 
 ### What was built (PR #15)
 
-| Screen                      | Where                                | Proof (`pnpm e2e`, WebKit 393×852, real Worker on a local D1)                                                                                                          |
-| --------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Today, Week, the swap sheet | `src/features/today`, `week`, `swap` | `e2e/today.spec.ts` (8), `e2e/week.spec.ts` (6): hero and rows, swap written to the API and undone, next week                                                          |
-| Shopping, Pantry            | `src/features/shopping`, `pantry`    | `e2e/shopping.spec.ts` (9), `e2e/pantry.spec.ts` (6): ticks, hide ticked, "Finalizar compra" into the pantry, plus and minus, add a product, what tonight's dish lacks |
-| Recipe                      | `src/features/recipe`                | `e2e/recipe.spec.ts` (19): servings scale every amount, methods, ratings, cooked, photo upload                                                                         |
-| Cook mode                   | `src/features/cook`                  | `e2e/cook.spec.ts` (23): pager, vessel and heat, timers across steps and reloads, Shortcuts link, wake lock, send-off                                                  |
-| Settings                    | `src/features/settings`              | `e2e/smoke.spec.ts` (3): token entry, a wrong token says so                                                                                                            |
+| Screen                      | Where                                | Proof (`pnpm e2e`, WebKit 393×852, real Worker on a local D1)                                                                               |
+| --------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Today, Week, the swap sheet | `src/features/today`, `week`, `swap` | `e2e/today.spec.ts` (8), `e2e/week.spec.ts` (6): hero and rows, swap written to the API and undone, next week                               |
+| Shopping, Pantry            | `src/features/shopping`, `pantry`    | `e2e/shopping.spec.ts` (9), `e2e/pantry.spec.ts` (6): ticks, hide ticked, "Finalizar compra" into the pantry, plus and minus, add a product |
+| Recipe                      | `src/features/recipe`                | `e2e/recipe.spec.ts` (19): servings scale every amount, methods, ratings, cooked, photo upload                                              |
+| Cook mode                   | `src/features/cook`                  | `e2e/cook.spec.ts` (23): pager, vessel and heat, timers across steps and reloads, Shortcuts link, wake lock, send-off                       |
+| Settings                    | `src/features/settings`              | `e2e/smoke.spec.ts` (3): token entry, a wrong token says so                                                                                 |
 
 Each screen's screenshots (light and dark, WebKit and Chromium for the blur) were compared with
 the prototype's in `design/`.
@@ -159,6 +146,80 @@ Not proved anywhere yet: the receipt reader on a real receipt (the tests use a s
 local server cannot reach the model), a push arriving on a locked iPhone, and the CPU time of
 encrypting a push on the free plan.
 
+## Konsta UI (2026-12-11)
+
+The owner's decision after using the app on his iPhone: Liquid Glass UI (`src/shared/liquid-glass/`,
+`@ui-sdk/core`, `@ui-sdk/react`) is gone and every control is [Konsta UI](https://konstaui.com)
+5.6 (React, iOS theme). **Why:** the kit drew a WebGL canvas per control, so a screen of rows
+meant dozens of canvases and several backdrop blurs; on the phone it was slow and buggy, and no
+tuning of ours could change what the kit did per control. The look stays "Cristal", but only the
+chrome that floats is glass (the tab bar, a screen's bottom dock: one `backdrop-filter` layer on
+screen at most); everything in the page is a solid `card`. The rules are in `CLAUDE.md`, "UI work".
+
+**Found before starting:** `feat/round2` was not in main. It was open as PR #17 with CI green, and
+the Worker already served that build, so #17 was squash-merged first and this work starts from it.
+
+**What changed**
+
+- Every screen in `src/features/` and everything in `src/shared/ui/` is on Konsta. Screens, flows
+  and texts are the same. `Sheet` (follows the finger by its header, keeps the release velocity)
+  and `toast` (up to three, stacked) are ours on Motion, because Konsta's own bring a backdrop
+  blur and CSS transitions that cannot be caught mid-way.
+- **Week, a dish row that did not open.** Root cause: the link was an overlay the kit forced to its
+  button height (43 px) on rows 98 to 123 px tall, so most of the row was not the link. Now the
+  link is the row and the swap button sits beside it. `e2e/week.spec.ts` taps five spots on every
+  row of the week.
+- **The blur band at the top, standalone.** Root cause: the kit's top toast region, a full-width
+  haze row that was always mounted. It is gone; nothing at the top has a blur and content clears
+  the status bar with `env(safe-area-inset-top)`. `e2e/screens.spec.ts` fails on any
+  `backdrop-filter` in the top 47 px and on more than one such layer per screen.
+- **Pantry:** the card listing what tonight's dish lacks is removed with its code (`need.tsx`,
+  `tonight.ts`, `missingFor`, `usePantry().has`) and tests. The API was not used by anything else
+  on the phone and is unchanged (the Worker is out of scope).
+- Controls the keyboard and a screen reader can reach: Konsta's `Checkbox` and `Toggle` hide their
+  input, so the row is the control (`role="checkbox"`, `role="switch"`) and Konsta draws the mark.
+- Tests the agents had to change, all on selectors and none on behaviour: the recipe sections
+  (`[data-glass-accordion-*]` to `[data-fold]`), the letters of "Finalizar compra"
+  (`glass-letter` to `finish-letter`), the pantry's "Deshacer" (now inside its toast) and the
+  "Tienda" select (`option:checked`).
+
+**Fluidity, measured** with `pnpm perf` (`e2e/perf.spec.ts`: Chromium at 393×852, CPU slowed four
+times, a trace of each interaction). A long task is a main-thread task over 50 ms inside the
+interaction; dropped frames are the 16.7 ms slots between two animation frames that got none. The
+"after" window is 500 ms longer per interaction (it now includes the screen settling), so it can
+only find more: the comparison is not in the new build's favour.
+
+| Interaction              | Dropped before | Long tasks before (ms)   | Dropped after | Long tasks after (ms) |
+| ------------------------ | -------------- | ------------------------ | ------------- | --------------------- |
+| tab Semana               | 80             | 519, 95, 55, 52, 494, 55 | 2             | none                  |
+| tab Compra               | 70             | 445, 86, 63, 148, 54, 84 | 0             | none                  |
+| tab Despensa             | 50             | 56, 52, 465, 330         | 1             | none                  |
+| tab Hoy                  | 48             | 78, 586, 158             | 1             | none                  |
+| recipe open              | 42             | 470, 60, 787             | 1             | none                  |
+| recipe close             | 35             | 624, 51, 565             | 0             | none                  |
+| cook swipe forward       | 9              | 71                       | 2             | none                  |
+| cook swipe forward again | 4              | 84                       | 1             | none                  |
+| cook swipe back          | 2              | none                     | 1             | none                  |
+| shopping scroll down     | 20             | none                     | 0             | none                  |
+| shopping scroll up       | 19             | none                     | 0             | none                  |
+| **Total**                | **379**        | **27 tasks**             | **9**         | **0 tasks**           |
+
+Three long tasks were left after the migration itself (Week 76 ms, Shopping 52 ms, the first cook
+swipe 61 ms), all React rendering a whole screen in one go. Fixed in the app, the limit untouched:
+Week renders its days and Shopping its list one beat after the first frame, in slices
+(`useDeferredValue`), and the pager starts its slide with the finger's speed before React renders
+the step.
+
+**Not checked by any test here** (the list for the phone is in "Needs the owner's check on the
+iPhone"): the feel at 120 Hz, the top edge in standalone mode, the row tap on the device, iOS's
+native picker for the selects, the swipe and the sheet under a real finger. The `review-animations`
+skill named in `CLAUDE.md` is not installed on this machine, so that pass was done by hand with
+`interrupt-ui` and `animation-performance`.
+
+**Found on the way, not fixed:** `pnpm test` fails locally (32 Worker tests answer 401) while a
+`.dev.vars` file exists, because its token overrides the test harness's. CI has no such file and
+passes. The fix is in the Worker's test setup, which this change did not touch.
+
 ## Phase 1 · Design (closed)
 
 His decisions:
@@ -168,9 +229,10 @@ His decisions:
 - "Tupper" and "De tanda" are the same thing: one label, "De tanda".
 - Cook mode follows the system light/dark setting.
 - The app uses Liquid Glass UI components, no bare HTML controls; animation and icons follow the
-  skills named in `CLAUDE.md` › UI work (2026-12-10).
+  skills named in `CLAUDE.md` › UI work (2026-12-10). **Replaced on 2026-12-11**: the controls
+  are Konsta UI's, glass stays only on floating chrome ("Konsta UI" below).
 - Microwave and Thermomix drawings: not needed in the prototype, required in the app (phase 4).
-- Liquid Glass UI is vendored in `src/shared/liquid-glass/` (2026-12-10).
+- Liquid Glass UI is vendored in `src/shared/liquid-glass/` (2026-12-10). Deleted 2026-12-11.
 
 Owner's feedback on round 1 (his words, translated):
 
@@ -242,8 +304,10 @@ Round 2:
 
 - Install to the home screen from `https://tanda.matgarfer499.workers.dev`, paste the token in
   Ajustes.
-- The glass (WebGL) on the real phone: frame rate while scrolling Shopping (about 15 glass
-  checkboxes) and swiping in cook mode, and battery over a cooking session.
+- How it feels at 120 Hz: taps answering on touch-down, the swap sheet and the cook-mode pager
+  following the finger, scrolling Shopping, and battery over a cooking session.
+- Opened from the home-screen icon: the top of every screen is sharp (no blur band) and clear
+  of the status bar; in Week, a tap anywhere on a dish opens it.
 - Wake lock keeps the screen on in cook mode; a timer that ends with the app in the background
   rings when it comes back (iOS may want a tap first).
 - The "Sistema" button opens Shortcuts and starts the timer.

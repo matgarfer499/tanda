@@ -38,10 +38,18 @@
 	}
 }
 
-/* A folding section's header: a soft highlight inside its own box, only under a mouse. */
-.recipe-fold {
-	transition: background-color 150ms ease;
+/* What a folding section holds comes up into place as it opens; the section itself opens at once. */
+.recipe-open {
+	animation: recipe-open 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
+@keyframes recipe-open {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+/* A folding section's header: a soft highlight inside its own box, only under a mouse. */
 @media (hover: hover) and (pointer: fine) {
 	.recipe-fold:hover {
 		background-color: color-mix(in srgb, var(--ink) 7%, transparent);

@@ -1,5 +1,5 @@
 /*
- * The receipt while it is read: a beam sweeps down it and its lines come in behind the beam.
+ * The receipt while it is read: a beam sweeps down it and its lines brighten behind the beam.
  * Loops are keyframes: nothing here is touched or interrupted. With reduced motion the global
  * rule stops them after one pass and the words beside the drawing carry the wait.
  */
@@ -8,7 +8,6 @@
 }
 
 .receipt-lines {
-	stroke-dasharray: 1;
 	animation: receipt-lines 3.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
 }
 
@@ -34,12 +33,10 @@
 
 @keyframes receipt-lines {
 	0% {
-		stroke-dashoffset: 1;
 		opacity: 0.25;
 	}
 	50%,
 	100% {
-		stroke-dashoffset: 0;
 		opacity: 0.6;
 	}
 }

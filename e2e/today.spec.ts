@@ -188,6 +188,61 @@ test("Cancelar and a tap outside close the sheet without swapping", async ({ pag
 	expect(swaps.filter((swap) => swap.shows !== swap.meal)).toEqual([]);
 });
 
+test("the swap sheet follows the finger: a short pull springs back, a long one closes it", async ({
+	page,
+	server,
+}) => {
+	await page.goto("/");
+	const sheet = await openSwap(page, "Cambiar cena del miércoles");
+	const title = sheet.getByRole("heading", { name: "Cambiar cena del miércoles" });
+	const top = async () => (await sheet.boundingBox())?.y ?? Number.NaN;
+	// At rest once two readings agree.
+	const rest = async () => {
+		let last = Number.NaN;
+		await expect
+			.poll(async () => {
+				const now = await top();
+				const still = now === last;
+				last = now;
+				return still;
+			})
+			.toBe(true);
+		return last;
+	};
+	const home = await rest();
+	const grip = await title.boundingBox();
+	if (!grip) throw new Error("the sheet has no title");
+	const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+
+	// A finger: down, a few moves a frame apart, up. The test's clock runs the frames.
+	const pull = async (by: number) => {
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		for (let step = 1; step <= 8; step++) {
+			await page.mouse.move(x, y + (by * step) / 8);
+			await page.clock.runFor(16);
+		}
+	};
+
+	await pull(80);
+	// Under the finger it is where the finger is.
+	expect(Math.abs((await top()) - (home + 80))).toBeLessThanOrEqual(2);
+	// Held still, then let go: no flick, so it goes back up.
+	await page.clock.runFor(250);
+	await page.mouse.up();
+	await page.clock.runFor(800);
+	expect(await rest()).toBeCloseTo(home, 0);
+	await expect(sheet).toBeVisible();
+
+	// Pulled past half its height, it closes and nothing is swapped.
+	await pull(360);
+	await page.mouse.up();
+	await page.clock.runFor(800);
+	await expect(sheet).toBeHidden();
+	const swaps = (await server.writeBacks()).swaps;
+	expect(swaps.filter((swap) => swap.shows !== swap.meal)).toEqual([]);
+});
+
 test("a week that does not include today says so and points to the week", async ({ page }) => {
 	await page.clock.setSystemTime(new Date(`${day(6)}T12:00:00+01:00`).getTime() + 20 * 86_400_000);
 	await page.goto("/");

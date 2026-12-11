@@ -1,11 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
+import { KonstaProvider } from "konsta/react";
 import { useTimerAlarms } from "@/features/cook/timer-alarms";
 import { token } from "@/shared/data/api";
 import { AppBadge } from "@/shared/data/app-badge";
 import { useFlushOnReturn } from "@/shared/data/week";
-import { GlassStyles } from "@/shared/liquid-glass";
-import { GlassToaster } from "@/shared/liquid-glass/glass-toast";
+import { Toaster } from "@/shared/ui/toast";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
 	// Nothing can be read without the token: the first visit goes to where it is pasted.
@@ -19,15 +19,12 @@ function Root() {
 	useFlushOnReturn();
 	useTimerAlarms();
 	return (
-		<>
-			<GlassStyles />
+		// Konsta's own `App` wrapper is not used: it is a 100vh box, taller than what Safari shows.
+		// Its two classes (`k-ios`, `safe-areas`) are on <html>.
+		<KonstaProvider theme="ios" dark>
 			<AppBadge />
 			<Outlet />
-			<GlassToaster
-				side="top"
-				aria-label="Avisos"
-				labels={{ less: "Ver menos", clear: "Borrar" }}
-			/>
-		</>
+			<Toaster />
+		</KonstaProvider>
 	);
 }

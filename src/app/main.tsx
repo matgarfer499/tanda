@@ -27,6 +27,14 @@ declare module "@tanstack/react-router" {
 	}
 }
 
+// Konsta's dark styles follow a class; the app follows the system.
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const followSystem = () => document.documentElement.classList.toggle("dark", dark.matches);
+followSystem();
+dark.addEventListener("change", followSystem);
+// iOS Safari applies `:active` on touch only where something listens to touches.
+document.addEventListener("touchstart", () => {}, { passive: true });
+
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing from index.html");
 

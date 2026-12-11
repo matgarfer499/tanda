@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
+import { Button } from "konsta/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import type { Method, Recipe } from "@/contract/week";
@@ -6,13 +7,13 @@ import { clampServings } from "@/features/recipe/model";
 import type { Tanda } from "@/shared/data/week";
 import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
+import { ButtonLink, NEUTRAL } from "@/shared/ui/button";
 import { Ambient } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
 import type { DishSearch } from "@/shared/ui/search";
 import { servingsLabel } from "@/shared/ui/words";
 import { Pager } from "./pager.tsx";
-import { SendOff } from "./send-off.tsx";
+import { ACCENT, SendOff } from "./send-off.tsx";
 import { type Direction, Stage } from "./stage.tsx";
 import { StepPage } from "./step-page.tsx";
 import { isHot, stepRows, stepTitle } from "./step-view.ts";
@@ -33,9 +34,9 @@ export function CookScreen({ recipeId, search }: { recipeId: string; search: Dis
 			<Screen align="center" className="items-center gap-3 text-center">
 				<h1 className="font-bold text-2xl">No encuentro esta receta</h1>
 				<p className="text-ink2">No está en la semana que se está mostrando.</p>
-				<GlassButton asChild className="mt-3" material="tinted" size="lg">
-					<Link to="/">Volver a hoy</Link>
-				</GlassButton>
+				<ButtonLink className="mt-3 px-6" inline large rounded to="/">
+					Volver a hoy
+				</ButtonLink>
 			</Screen>
 		);
 	}
@@ -156,16 +157,19 @@ function Cooking({
 						</div>
 					))}
 				</div>
-				<GlassButton asChild className="h-11! w-11! px-0" material="clear" size="md">
-					<Link
-						aria-label="Salir del modo cocina"
-						params={{ recipeId }}
-						search={back}
-						to="/receta/$recipeId"
-					>
-						<Icon name="close" size={20} />
-					</Link>
-				</GlassButton>
+				<ButtonLink
+					aria-label="Salir del modo cocina"
+					className="size-11 shrink-0 px-0"
+					colors={NEUTRAL}
+					inline
+					params={{ recipeId }}
+					rounded
+					search={back}
+					to="/receta/$recipeId"
+					tonal
+				>
+					<Icon name="close" size={20} />
+				</ButtonLink>
 			</div>
 
 			<p className="mt-2 mb-3 px-5 font-semibold text-ink2 text-sm">
@@ -239,26 +243,29 @@ function Cooking({
 
 			<div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex w-full max-w-md justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 				<div className="glass flex w-full gap-2 rounded-[2rem] p-2">
-					<GlassButton
+					<Button
 						aria-label="Paso anterior"
-						className="h-16! w-16! bg-fill px-0 text-ink [&_svg]:size-6!"
+						className="size-16 shrink-0 px-0"
+						colors={NEUTRAL}
 						disabled={nav.step === 0}
-						icon={<Icon name="back" size={26} />}
-						material="tinted"
+						inline
 						onClick={() => go(nav.step - 1)}
-						size="xl"
-					/>
-					<GlassButton
-						className="h-16! min-w-0 flex-1 justify-between gap-3 bg-(--cook-accent) px-5 text-[1.05rem] text-white [&_svg]:size-6!"
-						icon={<Icon name={last ? "check" : "next"} size={26} />}
-						material="tinted"
+						rounded
+						tonal
+					>
+						<Icon name="back" size={26} />
+					</Button>
+					<Button
+						className="h-16 min-w-0 flex-1 justify-between gap-3 px-5 font-semibold text-[1.05rem]"
+						colors={ACCENT}
 						onClick={() => go(nav.step + 1)}
-						size="xl"
+						rounded
 					>
 						<span className="line-clamp-2 whitespace-normal text-left leading-tight">
 							{last ? "Terminar" : stepTitle(steps[nav.step + 1] ?? step)}
 						</span>
-					</GlassButton>
+						<Icon name={last ? "check" : "next"} size={26} />
+					</Button>
 				</div>
 			</div>
 		</main>

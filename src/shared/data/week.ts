@@ -269,7 +269,6 @@ export function usePantry() {
 		return {
 			/** What there is: what ran out (0) is left out. */
 			items: all.filter((item) => item.amount.value > 0),
-			has: (foodId: string) => all.some((item) => item.food_id === foodId && item.amount.value > 0),
 			/** Sets the amount at home of one food; 0 takes it off the list. */
 			set(item: Omit<PantryItem, "at">) {
 				write({ pantry: [{ ...fit(item), at: at() }] });

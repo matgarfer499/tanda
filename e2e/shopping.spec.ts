@@ -19,6 +19,8 @@ const left = (page: Page, left: number, of = 15) =>
 test.beforeEach(async ({ page }) => {
 	await page.goto("/compra");
 	await expect(page.getByRole("heading", { name: "Compra", level: 1 })).toBeVisible();
+	// The list mounts one beat after the heading, whole.
+	await expect(page.getByRole("checkbox").first()).toBeVisible();
 });
 
 test("the list is grouped by section with what is left and fits the phone", async ({ page }) => {
@@ -57,6 +59,30 @@ test("a tick reaches the API, survives a reload and unticking writes false", asy
 		.poll(async () => calabacin((await server.writeBacks()).ticks))
 		.toEqual([expect.objectContaining({ item: "super-calabacin", checked: false })]);
 	await left(page, 15);
+});
+
+test("going back to Shopping lands where the list was", async ({ page }) => {
+	// On CI's WebKit the page reports a scroll of 0 right after it is scrolled, before anything is
+	// navigated: not understood yet, so this runs on a laptop only (as `pnpm perf` does).
+	test.skip(Boolean(process.env.CI), "window.scrollY reads 0 after scrollTo on CI's WebKit");
+	await page.goto("/compra");
+	await expect(page.getByRole("heading", { level: 1, name: "Compra" })).toBeVisible();
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				window.scrollTo(0, 300);
+				return window.scrollY;
+			}),
+		)
+		.toBe(300);
+	// The router notes the scroll a moment after it stops.
+	await page.waitForTimeout(300);
+	await page.getByRole("radio", { name: "Despensa" }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Despensa" })).toBeVisible();
+	await page.goBack();
+	await expect(page.getByRole("heading", { level: 1, name: "Compra" })).toBeVisible();
+	// The list mounts one beat after the screen: its place is held, so the scroll is not lost.
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
 });
 
 test("what is ticked can be hidden, and the choice is remembered", async ({ page }) => {
@@ -142,14 +168,14 @@ test("pressing Finalizar compra twice quickly closes the lines once", async ({ p
 });
 
 test("the button's words come in once and a tick only rolls the count", async ({ page }) => {
-	// Every start of the kit's letter effect from here on.
+	// Every start of the letter effect from here on.
 	await page.evaluate(() => {
 		const seen = { letters: 0 };
 		Object.assign(window, { seen });
 		document.addEventListener(
 			"animationstart",
 			(event) => {
-				if (event.animationName.includes("glass-letter")) seen.letters++;
+				if (event.animationName.includes("finish-letter")) seen.letters++;
 			},
 			true,
 		);
@@ -165,7 +191,7 @@ test("the button's words come in once and a tick only rolls the count", async ({
 
 	// Tag the first letter, then tick two more: the words stay still, only the count changes.
 	await finish
-		.locator("[data-glass-letter]")
+		.locator(".finish-letter")
 		.first()
 		.evaluate((node) => {
 			node.setAttribute("data-probe", "same-node");
@@ -178,7 +204,7 @@ test("the button's words come in once and a tick only rolls the count", async ({
 	await page.waitForTimeout(800);
 	expect((await seen()).letters).toBe(before.letters);
 	await expect(finish.locator('[data-probe="same-node"]')).toHaveCount(1);
-	await expect(finish.locator("[data-glass-letter]")).toHaveCount(16);
+	await expect(finish.locator(".finish-letter")).toHaveCount(16);
 	await shot(page, "shopping-dock-3");
 
 	// Untick back to none: the button leaves; one tick again brings the words back in.

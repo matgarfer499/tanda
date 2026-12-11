@@ -1,4 +1,4 @@
-import type { Ingredient, Week } from "@/contract/week";
+import type { Week } from "@/contract/week";
 import type { PantryItem } from "@/contract/write-back";
 import type { Amount } from "@/shared/amounts";
 
@@ -45,18 +45,6 @@ export function groupStock(items: Stock[]): Section[] {
 			section: section || OTHER,
 			items: [...group].sort((a, b) => byName(a.name, b.name)),
 		}));
-}
-
-/**
- * What the dish needs that is not at home, by food: free seasoning (no amount) is never
- * missing. `total` counts the foods the dish names.
- */
-export function missingFor(ingredients: Ingredient[], has: (foodId: string) => boolean) {
-	const foods = new Map(ingredients.map((ingredient) => [ingredient.food_id, ingredient]));
-	const missing = [...foods.values()].filter(
-		(ingredient) => ingredient.amount !== null && !has(ingredient.food_id),
-	);
-	return { total: foods.size, missing };
 }
 
 /** A product the cook can pick when adding to the pantry. */

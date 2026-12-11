@@ -1,13 +1,11 @@
 /**
  * Timers on screen: the card on a step, and the chip of a timer that runs on another step.
- *
- * A glass button repeats a blur-in whenever what it shows changes, which would happen every
- * second for a dial. So what ticks lives in a face whose props never change, and reads its time
- * from a context; the button around it only ever sees the same element.
+ * `cook.css` colours both by `data-phase`.
  */
-import { createContext, type ReactNode, useContext } from "react";
+import { Button } from "konsta/react";
+import type { ReactNode } from "react";
 import { Icon } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
+import { NEUTRAL } from "@/shared/ui/button";
 import { unlockAudio } from "./alarm.ts";
 import { useNow } from "./timer-store.ts";
 import {
@@ -33,9 +31,8 @@ export type TimerSpec = {
 };
 
 type View = { phase: Phase; left: number; arc: number };
-const ViewContext = createContext<View>({ phase: "idle", left: 0, arc: 0 });
 
-/** Reads the clock while the timer runs and hands what to draw to `children`. */
+/** Reads the clock while the timer runs and hands what to draw to `children`: only it ticks. */
 function Live({
 	record,
 	seconds,
@@ -46,12 +43,11 @@ function Live({
 	children: (view: View) => ReactNode;
 }) {
 	const now = useNow(record?.status === "running");
-	const view: View = {
+	return children({
 		phase: phase(record, now),
 		left: secondsLeft(remainingMs(record, seconds, now)),
 		arc: elapsed(record, seconds, now),
-	};
-	return <ViewContext value={view}>{children(view)}</ViewContext>;
+	});
 }
 
 /** What a tap on the card does, for a screen reader. */
@@ -64,8 +60,7 @@ const action = (now: Phase, label: string) =>
 	})[now];
 
 /** The ring: its arc is what is left, and it turns hot when the time is up. */
-function Ring() {
-	const { phase: now, arc } = useContext(ViewContext);
+function Ring({ phase: now, arc }: View) {
 	return (
 		<span
 			className="cook-ring relative grid size-[3.25rem] shrink-0 place-items-center"
@@ -95,28 +90,6 @@ function Ring() {
 	);
 }
 
-/** What ticks: the dial and what it times. Constant props, so the glass around it stays calm. */
-function CardFace({ label, range }: { label: string; range: string }) {
-	const { phase: now, left } = useContext(ViewContext);
-	return (
-		<>
-			<Ring />
-			<span className="flex min-w-0 flex-1 flex-col items-start text-left">
-				<span
-					className="font-bold text-3xl tabular-nums leading-none"
-					role="timer"
-					aria-label={now === "done" ? "Listo" : undefined}
-				>
-					{now === "done" ? "Listo" : clock(left)}
-				</span>
-				<span className="mt-1 text-sm font-medium leading-tight opacity-80">
-					{label}, {range}
-				</span>
-			</span>
-		</>
-	);
-}
-
 /** The timer of a step: tap to start, pause, resume or dismiss, and a way to hand it to the system. */
 export function TimerCard({
 	timer,
@@ -132,63 +105,52 @@ export function TimerCard({
 		<Live record={record} seconds={timer.seconds}>
 			{(view) => (
 				<div className="flex items-stretch gap-2">
-					<GlassButton
+					<Button
 						aria-label={action(view.phase, timer.label)}
-						className={`cook-timer min-h-[4.75rem] min-w-0 flex-1 justify-start gap-3 rounded-card px-3.5 text-ink ${
-							view.phase === "idle" ? "bg-fill" : ""
-						}`}
+						// The "time is up" ping spreads past the card's edge.
+						className="cook-timer h-auto min-h-[4.75rem] min-w-0 flex-1 justify-start gap-3 overflow-visible rounded-(--radius-card) px-3.5"
+						colors={NEUTRAL}
 						data-phase={view.phase}
-						material="tinted"
 						onClick={() => {
 							unlockAudio();
 							onTap(timer.key, timer.seconds, timer.label);
 						}}
-						pull={false}
-						size="lg"
+						tonal
 					>
-						<CardFace label={timer.label} range={range} />
-					</GlassButton>
-					<GlassButton
-						asChild
-						className="min-h-[4.75rem] w-[4.5rem] flex-col gap-0.5 rounded-card bg-fill px-1 text-ink"
-						material="tinted"
-						pull={false}
-						size="lg"
+						<Ring {...view} />
+						<span className="flex min-w-0 flex-1 flex-col items-start text-left">
+							<span
+								aria-label={view.phase === "done" ? "Listo" : undefined}
+								className="font-bold text-3xl tabular-nums leading-none"
+								role="timer"
+							>
+								{view.phase === "done" ? "Listo" : clock(view.left)}
+							</span>
+							<span className="mt-1 font-medium text-sm leading-tight opacity-80">
+								{timer.label}, {range}
+							</span>
+						</span>
+					</Button>
+					<Button
+						aria-label="Temporizador del sistema"
+						className="h-auto min-h-[4.75rem] w-[4.5rem] flex-col gap-0.5 rounded-(--radius-card) px-1"
+						colors={NEUTRAL}
+						// A link dragged with a mouse starts the browser's own drag and ends the swipe.
+						draggable={false}
+						href={systemTimerUrl(
+							Math.max(1, Math.ceil(remainingMs(record, timer.seconds, Date.now()) / 1000)),
+						)}
+						inline
+						// Konsta calls everything it draws as a button a button; this one goes somewhere.
+						role="link"
+						tonal
 					>
-						<a
-							aria-label="Temporizador del sistema"
-							// A link dragged with a mouse starts the browser's own drag and ends the swipe.
-							draggable={false}
-							href={systemTimerUrl(
-								Math.max(1, Math.ceil(remainingMs(record, timer.seconds, Date.now()) / 1000)),
-							)}
-						>
-							<SystemFace />
-						</a>
-					</GlassButton>
+						<Icon name="clock" size={22} />
+						<span className="font-semibold text-xs leading-tight">Sistema</span>
+					</Button>
 				</div>
 			)}
 		</Live>
-	);
-}
-
-function SystemFace() {
-	return (
-		<>
-			<Icon name="clock" size={22} />
-			<span className="text-xs font-semibold leading-tight">Sistema</span>
-		</>
-	);
-}
-
-function ChipFace({ label }: { label: string }) {
-	const { phase: now, left } = useContext(ViewContext);
-	return (
-		<>
-			<Icon name={now === "done" ? "bell" : "timer"} play={now} size={18} />
-			<span className="max-w-[7rem] truncate">{label}</span>
-			<span className="font-bold tabular-nums">{now === "done" ? "listo" : clock(left)}</span>
-		</>
 	);
 }
 
@@ -204,18 +166,21 @@ export function TimerChip({
 }) {
 	return (
 		<Live record={record} seconds={timer.seconds}>
-			{(view) => (
-				<GlassButton
-					aria-label={`${timer.label}: ${view.phase === "done" ? "listo" : clock(view.left)}. Ir a su paso`}
-					className={`cook-chip h-11! shrink-0 gap-1.5 px-3.5 text-ink ${view.phase === "done" ? "" : "bg-fill"}`}
-					data-phase={view.phase}
-					material="tinted"
+			{({ phase: now, left }) => (
+				<Button
+					aria-label={`${timer.label}: ${now === "done" ? "listo" : clock(left)}. Ir a su paso`}
+					className="cook-chip h-11 shrink-0 gap-1.5 overflow-visible px-3.5"
+					colors={NEUTRAL}
+					data-phase={now}
+					inline
 					onClick={() => onGo(timer.step)}
-					pull={false}
-					size="md"
+					rounded
+					tonal
 				>
-					<ChipFace label={timer.label} />
-				</GlassButton>
+					<Icon name={now === "done" ? "bell" : "timer"} play={now} size={18} />
+					<span className="max-w-[7rem] truncate">{timer.label}</span>
+					<span className="font-bold tabular-nums">{now === "done" ? "listo" : clock(left)}</span>
+				</Button>
 			)}
 		</Live>
 	);

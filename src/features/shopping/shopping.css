@@ -1,0 +1,23 @@
+/*
+ * The words of "Finalizar compra" come in letter by letter, once, as the dock appears: opacity
+ * and transform only, so nothing is painted again while they move.
+ */
+@keyframes finish-letter {
+	from {
+		opacity: 0;
+		transform: translateY(40%);
+	}
+}
+.finish-letter {
+	display: inline-block;
+	/* An inline-block that only holds the space between the two words would collapse. */
+	white-space: pre;
+	animation: finish-letter 0.3s var(--ease-out) both;
+	animation-delay: calc(var(--letter) * 15ms);
+}
+/* The global stylesheet shortens the duration under reduced motion; the stagger goes here. */
+@media (prefers-reduced-motion: reduce) {
+	.finish-letter {
+		animation-delay: 0s;
+	}
+}

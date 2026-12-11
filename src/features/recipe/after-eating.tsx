@@ -1,19 +1,19 @@
 /** What the cook writes back once the dish is eaten: stars and a note, "cooked", the dish's photo. */
+import { Button } from "konsta/react";
 import { useRef, useState } from "react";
 import { useUploadPhoto } from "@/shared/data/photos";
 import type { Tanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { GlassButton, GlassCard } from "@/shared/liquid-glass";
-import { GlassInput } from "@/shared/liquid-glass/glass-input";
-import { toast } from "@/shared/liquid-glass/glass-toast";
+import { NEUTRAL } from "@/shared/ui/button";
+import { Field } from "@/shared/ui/field";
 import { starsLabel } from "@/shared/ui/ratings";
 import { Stars } from "@/shared/ui/stars";
+import { toast } from "@/shared/ui/toast";
 import { ratedOn } from "./model";
 import { usePreviousRating } from "./previous";
 
 /** A chosen control: the inverse of the page, readable in light and dark at any size. */
-const CHOSEN = "bg-accent-ink text-page";
-const OPEN = "bg-fill text-ink";
+const CHOSEN = { tonalBgIos: "bg-accent-ink active:bg-accent-ink/80", tonalTextIos: "text-page" };
 
 export function AfterEating({
 	recipeId,
@@ -68,7 +68,7 @@ export function AfterEating({
 	};
 
 	return (
-		<GlassCard className="flex flex-col gap-4 p-5" aria-labelledby="after-eating">
+		<div className="card flex flex-col gap-4 rounded-card p-5">
 			<h2 id="after-eating" className="font-bold text-ink text-xl">
 				Después de comer
 			</h2>
@@ -88,46 +88,46 @@ export function AfterEating({
 				<Stars value={current?.stars} onChange={(stars) => rate(stars)} />
 				{current ? <p className="text-ink2 text-sm">Valorada el {ratedOn(current.date)}</p> : null}
 			</div>
-			<GlassInput
+			<Field
 				aria-label="Qué cambiarías la próxima vez"
 				placeholder="¿Qué cambiarías la próxima vez?"
-				maxLength={500}
-				clearLabel="Borrar la nota"
 				enterKeyHint="done"
-				className="w-full"
+				maxLength={500}
+				inputClassName="text-ellipsis"
 				value={note}
-				onValueChange={type}
+				onChange={(event) => type(event.target.value)}
 				onBlur={() => saveNote(note)}
 			/>
 			<div className="flex flex-col gap-3">
 				{meal ? (
-					<GlassButton
-						material="tinted"
-						size="lg"
-						pull={false}
+					<Button
+						large
+						rounded
+						tonal
+						colors={cooked ? CHOSEN : NEUTRAL}
 						aria-pressed={cooked}
-						icon={<Icon name="check" size={20} play={cooked} />}
-						iconPosition="start"
 						onClick={() =>
 							write({ cooked: [{ ...stamp(), meal, recipe: recipeId, cooked: !cooked }] })
 						}
-						className={`h-12! w-full ${cooked ? CHOSEN : OPEN}`}
+						className="gap-2"
 					>
+						<Icon name="check" size={20} play={cooked} />
 						Cocinado
-					</GlassButton>
+					</Button>
 				) : null}
-				<GlassButton
-					size="lg"
-					pull={false}
+				<Button
+					large
+					rounded
+					tonal
+					colors={NEUTRAL}
 					disabled={busy}
 					aria-busy={busy}
-					icon={<Icon name="camera" size={20} play={busy} />}
-					iconPosition="start"
 					onClick={() => file.current?.click()}
-					className="w-full"
+					className="gap-2"
 				>
+					<Icon name="camera" size={20} play={busy} />
 					{busy ? "Subiendo la foto…" : "Añadir tu foto"}
-				</GlassButton>
+				</Button>
 				{/* The one native control: the phone's own camera and library picker. Not shown. */}
 				<input
 					ref={file}
@@ -143,6 +143,6 @@ export function AfterEating({
 					}}
 				/>
 			</div>
-		</GlassCard>
+		</div>
 	);
 }

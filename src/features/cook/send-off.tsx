@@ -1,13 +1,18 @@
-import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { Recipe } from "@/contract/week";
 import type { Tanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
+import { ButtonLink } from "@/shared/ui/button";
 import { Ambient, DishPhoto } from "@/shared/ui/dish-photo";
 import { Stars } from "@/shared/ui/stars";
 import { servingsLabel } from "@/shared/ui/words";
+
+/** Cook mode's one action, for a Konsta `Button`: white on the blue that reads at 4.5:1. */
+export const ACCENT = {
+	fillBgIos: "bg-(--cook-accent) active:opacity-85",
+	fillTextIos: "text-white",
+};
 
 const KEEP: Record<string, string> = {
 	fridge: "En la nevera",
@@ -35,7 +40,7 @@ function Keeping({ storage }: { storage: NonNullable<Recipe["storage"]> }) {
 		...(storage.finish ? [["Al servir", storage.finish] as [string, string]] : []),
 	];
 	return (
-		<section aria-labelledby="cook-keep" className="glass rounded-card p-4">
+		<section aria-labelledby="cook-keep" className="card rounded-card p-4">
 			<h2 className="flex items-center gap-2 font-bold text-lg" id="cook-keep">
 				<Icon name="box" size={22} />
 				Para guardar
@@ -190,14 +195,9 @@ export function SendOff({
 
 			<div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex w-full max-w-md justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 				<div className="glass w-full rounded-[2rem] p-2">
-					<GlassButton
-						asChild
-						className="h-16! w-full bg-(--cook-accent) text-lg text-white"
-						material="tinted"
-						size="xl"
-					>
-						<Link to="/">Volver a hoy</Link>
-					</GlassButton>
+					<ButtonLink className="h-16 font-semibold text-lg" colors={ACCENT} rounded to="/">
+						Volver a hoy
+					</ButtonLink>
 				</div>
 			</div>
 		</main>

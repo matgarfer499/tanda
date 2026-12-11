@@ -4,23 +4,20 @@ import type { Receipt } from "@/contract/receipt";
 import { useReceiptAliases } from "@/shared/data/receipts";
 import { usePantry, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { toast } from "@/shared/liquid-glass/glass-toast";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
+import { toast } from "@/shared/ui/toast";
 import { AddForm } from "./add-form";
-import { Need } from "./need";
 import { Review } from "./review";
 import { Scan } from "./scan";
 import { groupStock, type Stock, stepAmount } from "./stock";
 import { StockRow } from "./stock-row";
-import { tonightsDish } from "./tonight";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 export function Pantry() {
-	const { week, days, today } = useTanda();
+	const { week } = useTanda();
 	const pantry = usePantry();
-	const tonight = tonightsDish(days, week.recipes, today);
 	const sections = useMemo(() => groupStock(pantry.items), [pantry.items]);
 
 	// The row swiped open, if any. A scroll or a touch anywhere else closes it.
@@ -81,14 +78,12 @@ export function Pantry() {
 					<h1 className="font-bold text-4xl leading-tight">Despensa</h1>
 				</header>
 
-				{tonight ? <Need tonight={tonight} has={pantry.has} /> : null}
-
 				{pantry.items.length === 0 ? (
 					<motion.div
 						initial={{ opacity: 0, y: 12 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.3, ease: EASE_OUT }}
-						className="glass mt-6 flex flex-col items-center gap-3 rounded-card px-6 py-8 text-center"
+						className="card mt-6 flex flex-col items-center gap-3 rounded-card px-6 py-8 text-center"
 					>
 						<span className="grid size-14 place-items-center rounded-full bg-fill text-ink2">
 							<Icon name="pantry" size={28} />
@@ -116,7 +111,8 @@ export function Pantry() {
 								/>
 							</motion.div>
 							<motion.div
-								className="glass relative rounded-card"
+								// The rows are solid and cover the card's hairline in the dark: drawn again over them.
+								className="card relative rounded-card after:pointer-events-none after:absolute after:inset-0 after:z-2 after:rounded-card dark:after:shadow-lift"
 								variants={{ out: { opacity: 0, transition: { duration: 0.2 } } }}
 								exit="out"
 							>

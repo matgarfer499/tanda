@@ -112,6 +112,52 @@ test("a row opens its recipe", async ({ page }) => {
 	);
 });
 
+test("every dish row opens its recipe wherever the finger lands on it", async ({ page }) => {
+	await page.goto("/semana");
+	await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+	const rows = page.locator('a[href^="/receta/"]');
+	const count = await rows.count();
+	expect(count).toBeGreaterThan(8);
+	// Across the row and near its edges: the photo, the words, the top and bottom of the row.
+	const SPOTS = [
+		[0.08, 0.5],
+		[0.5, 0.5],
+		[0.5, 0.1],
+		[0.5, 0.9],
+		[0.78, 0.5],
+	] as const;
+	for (let index = 0; index < count; index++) {
+		const row = rows.nth(index);
+		const href = (await row.getAttribute("href")) ?? "";
+		for (const [fx, fy] of SPOTS) {
+			// Mid-screen, clear of the tab bar that floats over the bottom rows.
+			await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+			// The entrance has ended and the row stands still.
+			await page.waitForTimeout(350);
+			const box = await row.boundingBox();
+			if (!box) throw new Error(`row ${index} has no box`);
+			const [x, y] = [box.x + box.width * fx, box.y + box.height * fy];
+			// The swap button beside the dish is not part of the row's own target.
+			const onSwap = await page.evaluate(
+				([px, py]) =>
+					Boolean(
+						document.elementFromPoint(px ?? 0, py ?? 0)?.closest('button[aria-label^="Cambiar"]'),
+					),
+				[x, y],
+			);
+			if (onSwap) continue;
+			// One touch at that point, with no retry: what a thumb does.
+			await page.touchscreen.tap(x, y);
+			await expect(page, `row ${index} (${href}) at ${fx},${fy}`).toHaveURL(
+				(url) => `${url.pathname}${url.search}` === href,
+				{ timeout: 5_000 },
+			);
+			await page.goBack();
+			await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+		}
+	}
+});
+
 test("swapping dinner with Friday's changes both days, reaches the API, survives a reload and swaps back", async ({
 	page,
 	server,

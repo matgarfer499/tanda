@@ -1,11 +1,17 @@
 @import "tailwindcss";
+/* Konsta UI: the app's controls (iOS theme). It makes `dark:` follow a `.dark` class, which
+   src/app/main.tsx keeps in step with the system. */
+@import "konsta/react/theme.css";
 
 /*
- * Cristal: translucent glass over the colours of the dish. The tokens come from the approved
- * prototype (design/app.css). Tailwind reads them as colours (bg-card, text-ink2), radii and
- * easings, and they change with the system's light/dark and reduced-transparency settings.
+ * Cristal: solid surfaces, and translucent glass only on the chrome that floats (the bars at the
+ * bottom). The tokens come from the approved prototype (design/app.css). Tailwind reads them as
+ * colours (bg-card, text-ink2), radii and easings, and they change with the system's light/dark
+ * and reduced-transparency settings.
  */
 @theme {
+	/* Konsta derives its pressed and tinted blues from this one. */
+	--color-brand-primary: #0a84ff;
 	--font-sans: -apple-system, system-ui, "Helvetica Neue", sans-serif;
 	--color-page: var(--page);
 	--color-card: var(--card);
@@ -23,16 +29,21 @@
 	--ease-swell: cubic-bezier(0.34, 1.56, 0.64, 1);
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--shadow-edge: var(--edge);
+	--shadow-lift: var(--lift);
 }
 
 :root {
 	color-scheme: light dark;
 	--gutter: 16px;
 	/* Height of the floating bar at the bottom, to pad what scrolls under it. */
-	--bar: 78px;
+	--bar: 5.25rem;
+	/* Where a screen's own floating action stands: just over the tab bar. */
+	--dock: calc(env(safe-area-inset-bottom, 0px) + 5.75rem);
+	--k-color-primary: var(--accent);
 	--page: #e9edf2;
-	--card: rgb(255 255 255 / 0.62);
-	--fill: rgb(255 255 255 / 0.55);
+	--card: #fff;
+	--glass: rgb(255 255 255 / 0.62);
+	--fill: rgb(116 124 142 / 0.14);
 	--line: rgb(20 30 50 / 0.1);
 	--ink: #0e1420;
 	--ink2: #47505f;
@@ -43,12 +54,14 @@
 	--edge:
 		inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.18),
 		0 8px 28px rgb(15 25 50 / 0.14);
+	--lift: 0 1px 2px rgb(15 25 50 / 0.05), 0 6px 18px rgb(15 25 50 / 0.06);
 }
 @media (prefers-color-scheme: dark) {
 	:root {
 		--page: #0b0d12;
-		--card: rgb(40 44 54 / 0.58);
-		--fill: rgb(70 76 90 / 0.5);
+		--card: #1c1f27;
+		--glass: rgb(40 44 54 / 0.58);
+		--fill: rgb(132 142 164 / 0.24);
 		--line: rgb(255 255 255 / 0.1);
 		--ink: #f3f5f9;
 		--ink2: #aab1bf;
@@ -58,21 +71,40 @@
 		--edge:
 			inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.05),
 			0 8px 28px rgb(0 0 0 / 0.4);
+		--lift: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 	}
 }
-/* Opaque surfaces for who asks for less transparency: no dish behind, solid cards. */
+/* For who asks for less transparency: no dish behind, and the floating bars go solid. */
 @media (prefers-reduced-transparency: reduce) {
 	:root {
-		--card: #fff;
-		--fill: #f1f3f6;
+		--glass: #fff;
 		--ambient-opacity: 0;
 	}
 }
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
 	:root {
-		--card: #1c1f27;
-		--fill: #2a2e39;
+		--glass: #1c1f27;
 	}
+}
+/* Konsta's own glass (the tab bar's pill) goes solid too. */
+@media (prefers-reduced-transparency: reduce) {
+	.k-glass {
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		background: var(--glass);
+	}
+}
+/* Konsta paints a dark page black; the page keeps its own colours. */
+html.dark {
+	background: var(--page);
+	color: var(--ink);
+}
+/* Every Konsta button gives a little under the finger, the moment it lands. */
+.k-button {
+	transition-property: color, background-color, border-color, scale;
+}
+.k-button:active {
+	scale: 0.97;
 }
 
 @layer base {
@@ -88,10 +120,6 @@
 		line-height: 1.35;
 		-webkit-font-smoothing: antialiased;
 	}
-	body {
-		/* The kit's glass draws a little past its box; without this the page scrolls sideways. */
-		overflow-x: clip;
-	}
 	h1,
 	h2 {
 		text-wrap: balance;
@@ -101,7 +129,8 @@
 	}
 	/* Under 16px iOS zooms into a field on focus and does not zoom back. */
 	input,
-	textarea {
+	textarea,
+	select {
 		font-size: 16px;
 	}
 	button,
@@ -115,24 +144,40 @@
 		user-select: none;
 		-webkit-touch-callout: none;
 	}
-	:focus-visible {
-		outline: 3px solid var(--accent);
-		outline-offset: 2px;
-	}
+}
+/* Outside the layers: Konsta's controls carry `focus:outline-none`, which a layered rule loses to. */
+:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* A solid surface for what is in the page: cards, lists, tiles. */
+@utility card {
+	background: var(--card);
+	box-shadow: var(--lift);
 }
 
 /*
- * Frosted surface for top-level cards and floating bars only: nested blur costs frames and
- * stacks translucent on translucent.
+ * Frosted glass, for the one bar that floats over a screen and nothing else: a backdrop blur is
+ * drawn again on every frame of whatever moves under it, so there is never a second one, and
+ * never one on something that scrolls or moves.
  */
 @utility glass {
-	background: var(--card);
+	background: var(--glass);
 	box-shadow: var(--edge);
 	-webkit-backdrop-filter: blur(22px) saturate(1.8);
 	backdrop-filter: blur(22px) saturate(1.8);
 	@media (prefers-reduced-transparency: reduce) {
 		-webkit-backdrop-filter: none;
 		backdrop-filter: none;
+	}
+}
+
+/* A row or tile that is a link or a control: it darkens the moment the finger lands. */
+@utility press {
+	transition: background-color 100ms var(--ease-out);
+	&:active {
+		background-color: var(--fill);
 	}
 }
 

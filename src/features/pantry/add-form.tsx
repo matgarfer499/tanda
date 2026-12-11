@@ -1,12 +1,12 @@
+import { Button } from "konsta/react";
 import { AnimatePresence, motion } from "motion/react";
 import { type FormEvent, useMemo, useState } from "react";
 import type { Week } from "@/contract/week";
 import { usePantry } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
-import { GlassInput } from "@/shared/liquid-glass/glass-input";
-import { GlassSelect } from "@/shared/liquid-glass/glass-select";
-import { toast } from "@/shared/liquid-glass/glass-toast";
+import { NEUTRAL } from "@/shared/ui/button";
+import { Field } from "@/shared/ui/field";
+import { toast } from "@/shared/ui/toast";
 import {
 	addTo,
 	knownProducts,
@@ -18,11 +18,60 @@ import {
 } from "./stock";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const UNITS = [
-	{ value: "g", label: "g" },
-	{ value: "ml", label: "ml" },
-	{ value: "unit", label: "uds" },
-];
+
+/** The units an amount comes in, as the options of a select. */
+export function UnitOptions() {
+	return (
+		<>
+			<option value="g">g</option>
+			<option value="ml">ml</option>
+			<option value="unit">uds</option>
+		</>
+	);
+}
+
+/** A product's name: a field that offers to empty itself while it holds something. */
+export function ProductField({
+	value,
+	onValue,
+	...props
+}: {
+	value: string;
+	onValue: (value: string) => void;
+	"aria-label": string;
+	placeholder: string;
+}) {
+	return (
+		<div className="relative">
+			<Field
+				autoComplete="off"
+				autoCapitalize="sentences"
+				enterKeyHint="next"
+				inputClassName="pe-8"
+				value={value}
+				onChange={(event) => onValue(event.target.value)}
+				{...props}
+			/>
+			{value ? (
+				<Button
+					type="button"
+					clear
+					rounded
+					colors={{ textIos: "text-ink2", clearBgIos: "bg-transparent active:bg-fill" }}
+					className="absolute end-0 top-0 size-11 px-0"
+					aria-label="Borrar el producto"
+					onClick={(event) => {
+						onValue("");
+						// The keyboard stays up: the cook is about to type another name.
+						event.currentTarget.parentElement?.querySelector("input")?.focus();
+					}}
+				>
+					<Icon name="close" size={18} />
+				</Button>
+			) : null}
+		</div>
+	);
+}
 
 /**
  * Adds something to the pantry: a known product (every food of the week and of the pantry,
@@ -55,21 +104,10 @@ export function AddForm({ week }: { week: Week }) {
 	return (
 		<form
 			onSubmit={submit}
-			className="glass mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 overflow-x-clip rounded-card p-4"
+			className="card mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 overflow-x-clip rounded-card p-4"
 		>
 			<h2 className="font-semibold text-ink2 text-sm">Añadir un producto</h2>
-			<GlassInput
-				size="lg"
-				className="w-full"
-				aria-label="Producto"
-				placeholder="Producto"
-				autoComplete="off"
-				autoCapitalize="sentences"
-				enterKeyHint="next"
-				clearLabel="Borrar el producto"
-				value={name}
-				onValueChange={(next: string) => setName(next)}
-			/>
+			<ProductField aria-label="Producto" placeholder="Producto" value={name} onValue={setName} />
 			<ul className="-mt-1 flex flex-wrap gap-2 empty:hidden" aria-label="Productos conocidos">
 				<AnimatePresence mode="popLayout" initial={false}>
 					{options.map((item) => (
@@ -80,51 +118,51 @@ export function AddForm({ week }: { week: Week }) {
 							animate={{ opacity: 1, scale: 1, transition: { duration: 0.18, ease: EASE_OUT } }}
 							exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.12 } }}
 						>
-							<GlassButton
-								material="tinted"
-								size="lg"
-								className="h-11 bg-fill text-ink"
+							<Button
+								type="button"
+								tonal
+								rounded
+								inline
+								colors={NEUTRAL}
+								className="h-11 px-4"
 								onClick={() => setName(item.name)}
 							>
 								{item.name}
-							</GlassButton>
+							</Button>
 						</motion.li>
 					))}
 				</AnimatePresence>
 			</ul>
-			{/* One height in rem for the three: the kit sizes the input in px and the others in rem, and its select keeps a gap for a label that is not shown. */}
 			<div className="flex items-center gap-2">
-				<div className="min-w-0 flex-1">
-					<GlassInput
-						size="lg"
-						className="h-12! w-full"
-						aria-label="Cantidad"
-						placeholder="Cantidad"
-						inputMode="decimal"
-						autoComplete="off"
-						enterKeyHint="done"
-						clearable={false}
-						value={amount}
-						onValueChange={(next: string) => setAmount(next)}
-					/>
-				</div>
-				<GlassSelect
-					label={<span className="sr-only">Unidad</span>}
-					className="w-24! shrink-0 gap-0!"
-					value={unit}
-					options={UNITS}
-					onValueChange={(next) => next && setPicked(next as Unit)}
+				<Field
+					className="min-w-0 flex-1"
+					aria-label="Cantidad"
+					placeholder="Cantidad"
+					inputMode="decimal"
+					enterKeyHint="done"
+					autoComplete="off"
+					value={amount}
+					onChange={(event) => setAmount(event.target.value)}
 				/>
-				<GlassButton
+				<Field
+					type="select"
+					dropdown
+					className="w-24 shrink-0"
+					aria-label="Unidad"
+					value={unit}
+					onChange={(event) => setPicked(event.target.value as Unit)}
+				>
+					<UnitOptions />
+				</Field>
+				<Button
 					type="submit"
-					material="tinted"
-					size="lg"
-					className="size-12 bg-accent px-0! text-on-accent [&_svg]:size-5"
+					rounded
+					className="size-11 shrink-0 px-0"
 					aria-label="Añadir a la despensa"
 					disabled={!product || value === null}
 				>
 					<Icon name="plus" size={20} play={value} />
-				</GlassButton>
+				</Button>
 			</div>
 		</form>
 	);
