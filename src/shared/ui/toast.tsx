@@ -1,5 +1,6 @@
-import { Button, Toast } from "konsta/react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Button } from "konsta/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useSyncExternalStore } from "react";
 
 type Options = {
 	description?: string;
@@ -8,11 +9,13 @@ type Options = {
 };
 type Shown = Options & { id: number; title: string };
 
-let current: Shown | null = null;
+/** The most on screen at once: a fourth pushes the oldest out. */
+const MOST = 3;
+let shown: Shown[] = [];
 let count = 0;
 const listeners = new Set<() => void>();
-const show = (next: Shown | null) => {
-	current = next;
+const set = (next: Shown[]) => {
+	shown = next;
 	for (const listener of listeners) listener();
 };
 const subscribe = (listener: () => void) => {
@@ -21,62 +24,66 @@ const subscribe = (listener: () => void) => {
 		listeners.delete(listener);
 	};
 };
+const dismiss = (id: number) => set(shown.filter((toast) => toast.id !== id));
 
 /**
- * Says that something happened, over whatever screen is open. One at a time: a new one takes
- * the place of the last.
+ * Says that something happened, over whatever screen is open. Each one stays a few seconds (a
+ * little longer when it offers something to do) and they stack, so the "Deshacer" of one
+ * deletion is still there after the next.
  */
 export function toast(title: string, options: Options = {}) {
-	show({ ...options, title, id: ++count });
+	const id = ++count;
+	set([...shown, { ...options, title, id }].slice(-MOST));
+	setTimeout(() => dismiss(id), options.action ? 6000 : 3500);
 }
 toast.success = toast;
 toast.error = toast;
 
 /**
  * Where the toasts show: under the status bar, clear of the tab bar and the docks. Mounted once,
- * at the root. Konsta's toast is frosted glass that moves; here it is solid, so nothing is
- * blurred while it slides.
+ * at the root. Solid, not Konsta's frosted toast: nothing is blurred while it moves. A tap
+ * sends one away.
  */
 export function Toaster() {
-	const shown = useSyncExternalStore(subscribe, () => current);
-	// It keeps its words while it leaves.
-	const last = useRef(shown);
-	if (shown) last.current = shown;
-	const view = shown ?? last.current;
-
-	useEffect(() => {
-		if (!shown) return;
-		const wait = setTimeout(() => show(null), shown.action ? 6000 : 3500);
-		return () => clearTimeout(wait);
-	}, [shown]);
-
+	const toasts = useSyncExternalStore(subscribe, () => shown);
+	const reduce = useReducedMotion();
+	const away = { opacity: 0, y: reduce ? 0 : -16 };
 	return (
-		<Toast
-			opened={shown !== null}
-			position="center"
-			role="status"
-			onClick={() => show(null)}
-			className={`top-[max(0.75rem,env(safe-area-inset-top))] bottom-auto! [transition-property:transform,translate,opacity,visibility] [&>.k-glass]:bg-ink! [&>.k-glass]:text-page! [&>.k-glass]:shadow-lg! [&>.k-glass]:backdrop-blur-none! ${shown ? "" : "invisible -translate-y-full!"}`}
-			button={
-				view?.action ? (
-					<Button
-						clear
-						inline
-						rounded
-						className="h-11 px-3 font-semibold"
-						onClick={() => view.action?.onAction()}
+		<div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md flex-col gap-2 px-4">
+			<AnimatePresence initial={false} mode="popLayout">
+				{toasts.map((item) => (
+					<motion.div
+						key={item.id}
+						layout="position"
+						role="status"
+						initial={away}
+						animate={{ opacity: 1, y: 0 }}
+						exit={away}
+						transition={{ type: "spring", duration: 0.4, bounce: 0 }}
+						onClick={() => dismiss(item.id)}
+						className="pointer-events-auto flex min-h-12 items-center gap-3 rounded-2xl bg-ink py-2 ps-4 pe-2 text-page shadow-lg"
 					>
-						{view.action.label}
-					</Button>
-				) : undefined
-			}
-		>
-			<div className="min-w-0">
-				<p className="font-semibold leading-snug">{view?.title}</p>
-				{view?.description ? (
-					<p className="text-sm leading-snug opacity-75">{view.description}</p>
-				) : null}
-			</div>
-		</Toast>
+						<div className="min-w-0 flex-1 py-1">
+							<p className="font-semibold leading-snug">{item.title}</p>
+							{item.description ? (
+								<p className="text-sm leading-snug opacity-75">{item.description}</p>
+							) : null}
+						</div>
+						{item.action ? (
+							<Button
+								clear
+								inline
+								rounded
+								colors={{ textIos: "text-page", clearBgIos: "bg-transparent active:bg-page/20" }}
+								className="h-11 shrink-0 px-3 font-semibold"
+								onClick={() => item.action?.onAction()}
+							>
+								{item.action.label}
+							</Button>
+						) : null}
+					</motion.div>
+				))}
+			</AnimatePresence>
+		</div>
 	);
 }

@@ -48,13 +48,13 @@ Konsta UI on 2026-12-11: see "Konsta UI" below.
 
 ### What was built (PR #15)
 
-| Screen                      | Where                                | Proof (`pnpm e2e`, WebKit 393×852, real Worker on a local D1)                                                                                                          |
-| --------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Today, Week, the swap sheet | `src/features/today`, `week`, `swap` | `e2e/today.spec.ts` (8), `e2e/week.spec.ts` (6): hero and rows, swap written to the API and undone, next week                                                          |
+| Screen                      | Where                                | Proof (`pnpm e2e`, WebKit 393×852, real Worker on a local D1)                                                                               |
+| --------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Today, Week, the swap sheet | `src/features/today`, `week`, `swap` | `e2e/today.spec.ts` (8), `e2e/week.spec.ts` (6): hero and rows, swap written to the API and undone, next week                               |
 | Shopping, Pantry            | `src/features/shopping`, `pantry`    | `e2e/shopping.spec.ts` (9), `e2e/pantry.spec.ts` (6): ticks, hide ticked, "Finalizar compra" into the pantry, plus and minus, add a product |
-| Recipe                      | `src/features/recipe`                | `e2e/recipe.spec.ts` (19): servings scale every amount, methods, ratings, cooked, photo upload                                                                         |
-| Cook mode                   | `src/features/cook`                  | `e2e/cook.spec.ts` (23): pager, vessel and heat, timers across steps and reloads, Shortcuts link, wake lock, send-off                                                  |
-| Settings                    | `src/features/settings`              | `e2e/smoke.spec.ts` (3): token entry, a wrong token says so                                                                                                            |
+| Recipe                      | `src/features/recipe`                | `e2e/recipe.spec.ts` (19): servings scale every amount, methods, ratings, cooked, photo upload                                              |
+| Cook mode                   | `src/features/cook`                  | `e2e/cook.spec.ts` (23): pager, vessel and heat, timers across steps and reloads, Shortcuts link, wake lock, send-off                       |
+| Settings                    | `src/features/settings`              | `e2e/smoke.spec.ts` (3): token entry, a wrong token says so                                                                                 |
 
 Each screen's screenshots (light and dark, WebKit and Chromium for the blur) were compared with
 the prototype's in `design/`.

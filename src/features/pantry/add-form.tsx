@@ -46,6 +46,7 @@ export function ProductField({
 			<Field
 				autoComplete="off"
 				autoCapitalize="sentences"
+				enterKeyHint="next"
 				inputClassName="pe-8"
 				value={value}
 				onChange={(event) => onValue(event.target.value)}
@@ -138,6 +139,7 @@ export function AddForm({ week }: { week: Week }) {
 					aria-label="Cantidad"
 					placeholder="Cantidad"
 					inputMode="decimal"
+					enterKeyHint="done"
 					autoComplete="off"
 					value={amount}
 					onChange={(event) => setAmount(event.target.value)}

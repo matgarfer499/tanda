@@ -227,6 +227,7 @@ export function Review({ receipt, week, aliases, remember, onClose }: Props) {
 													aria-label={`Cantidad de ${row.raw}`}
 													placeholder="Cantidad"
 													inputMode="decimal"
+													enterKeyHint="done"
 													autoComplete="off"
 													value={row.amount}
 													onChange={(event) => change(index, { amount: event.target.value })}

@@ -144,10 +144,11 @@ html.dark {
 		user-select: none;
 		-webkit-touch-callout: none;
 	}
-	:focus-visible {
-		outline: 3px solid var(--accent);
-		outline-offset: 2px;
-	}
+}
+/* Outside the layers: Konsta's controls carry `focus:outline-none`, which a layered rule loses to. */
+:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
 }
 
 /* A solid surface for what is in the page: cards, lists, tiles. */
