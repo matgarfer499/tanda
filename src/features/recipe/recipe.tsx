@@ -1,15 +1,10 @@
-import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { Button, Segmented, SegmentedButton } from "konsta/react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { GlassButton, GlassTabs } from "@/shared/liquid-glass";
-import {
-	GlassAccordion,
-	GlassAccordionContent,
-	GlassAccordionItem,
-	GlassAccordionTrigger,
-} from "@/shared/liquid-glass/glass-accordion";
+import { ButtonLink, NEUTRAL } from "@/shared/ui/button";
 import { Ambient, DishPhoto, useDishImage } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
 import type { DishSearch } from "@/shared/ui/search";
@@ -27,9 +22,9 @@ function NotFound() {
 			<p className="text-ink2">
 				Puede que el coach haya cambiado el menú. Vuelve a Hoy para verlo.
 			</p>
-			<GlassButton asChild size="lg" material="tinted" className="mt-3 bg-accent text-on-accent">
-				<Link to="/">Volver a Hoy</Link>
-			</GlassButton>
+			<ButtonLink large rounded inline className="mt-3 px-6" to="/">
+				Volver a Hoy
+			</ButtonLink>
 		</Screen>
 	);
 }
@@ -37,11 +32,45 @@ function NotFound() {
 const rise = (n: number) => ({ "--i": n }) as CSSProperties;
 
 /**
- * The folding sections' header: no underline (the kit underlines on hover), a soft highlight
- * only for a mouse (recipe.css). The accordion itself runs with `bounce={false}`: its bounce
- * sinks a closing tile below nothing, so the tile ends shorter than its own title.
+ * A folding section of the recipe. It opens and closes at once: no height is animated, and a
+ * closed section is not in the page at all. What moves is the arrow, which turns over, and the
+ * content as it opens, which fades in from a few px lower (recipe.css).
  */
-const FOLD = "recipe-fold -mx-2 px-2 no-underline! hover:no-underline!";
+function Fold({
+	title,
+	defaultOpen = false,
+	children,
+}: {
+	title: string;
+	defaultOpen?: boolean;
+	children: ReactNode;
+}) {
+	const [open, setOpen] = useState(defaultOpen);
+	const id = useId();
+	return (
+		<div data-fold="">
+			<h3>
+				<button
+					type="button"
+					aria-expanded={open}
+					aria-controls={id}
+					onClick={() => setOpen(!open)}
+					className="press recipe-fold flex min-h-14 w-full items-center justify-between gap-4 px-5 text-left font-semibold text-ink focus-visible:outline-offset-[-3px]"
+				>
+					{title}
+					<Icon
+						name="down"
+						size={20}
+						className={`text-ink2 transition-transform duration-200 ease-out ${open ? "rotate-180" : ""}`}
+					/>
+				</button>
+			</h3>
+			<div id={id} data-fold-panel="" hidden={!open} className="overflow-clip">
+				{open ? <div className="recipe-open px-5 pt-1 pb-5">{children}</div> : null}
+			</div>
+		</div>
+	);
+}
 
 /** The dish's photo edge to edge under the status bar; it gives way as the page scrolls. */
 function Hero({
@@ -130,40 +159,56 @@ function RecipeView({ recipeId, search }: { recipeId: string; search: DishSearch
 							<Icon name="box" size={20} />
 							Raciones
 						</span>
-						<GlassButton
-							material="tinted"
-							pull={false}
+						<Button
+							tonal
+							rounded
+							colors={NEUTRAL}
 							aria-label="Una ración menos"
 							disabled={servings <= MIN_SERVINGS}
 							onClick={() => setServings(servings - 1)}
-							icon={<Icon name="minus" size={20} play={servings} />}
-							className="size-11! bg-fill px-0! text-ink"
-						/>
+							className="size-11 shrink-0 px-0"
+						>
+							<Icon name="minus" size={20} play={servings} />
+						</Button>
 						<output
 							aria-label="Raciones elegidas"
 							className="min-w-9 text-center font-bold text-2xl text-ink tabular-nums"
 						>
 							<Roll text={String(servings)} dir={dir} />
 						</output>
-						<GlassButton
-							material="tinted"
-							pull={false}
+						<Button
+							tonal
+							rounded
+							colors={NEUTRAL}
 							aria-label="Una ración más"
 							disabled={servings >= MAX_SERVINGS}
 							onClick={() => setServings(servings + 1)}
-							icon={<Icon name="plus" size={20} play={servings} />}
-							className="size-11! bg-fill px-0! text-ink"
-						/>
+							className="size-11 shrink-0 px-0"
+						>
+							<Icon name="plus" size={20} play={servings} />
+						</Button>
 					</fieldset>
 					{recipe.methods.length > 1 ? (
-						<GlassTabs
+						<Segmented
+							strong
+							rounded
+							role="radiogroup"
 							aria-label="Método"
-							size="lg"
-							value={method.id}
-							onValueChange={(id) => choose({ method: id })}
-							options={recipe.methods.map((m) => ({ value: m.id, label: m.label }))}
-							className="w-full [&_[role=radio]]:h-11 [&_[role=radio]]:flex-1"
-						/>
+							colors={{ strongBgIos: "bg-fill", strongHighlightBgIos: "bg-card" }}
+						>
+							{recipe.methods.map((m) => (
+								<SegmentedButton
+									key={m.id}
+									role="radio"
+									aria-checked={m.id === method.id}
+									active={m.id === method.id}
+									className={`h-11 ${m.id === method.id ? "text-ink!" : "text-ink2!"}`}
+									onClick={() => choose({ method: m.id })}
+								>
+									{m.label}
+								</SegmentedButton>
+							))}
+						</Segmented>
 					) : null}
 				</div>
 
@@ -171,38 +216,20 @@ function RecipeView({ recipeId, search }: { recipeId: string; search: DishSearch
 					<h2 id="the-recipe" className="sr-only">
 						La receta
 					</h2>
-					<GlassAccordion
-						variant="tiles"
-						bounce={false}
-						multiple
-						defaultValue={["ingredientes"]}
-						className="w-full"
-					>
-						<GlassAccordionItem value="plato">
-							<GlassAccordionTrigger className={FOLD}>El plato</GlassAccordionTrigger>
-							<GlassAccordionContent>
-								<Plato recipe={recipe} method={method} />
-							</GlassAccordionContent>
-						</GlassAccordionItem>
-						<GlassAccordionItem value="nutricion">
-							<GlassAccordionTrigger className={FOLD}>Nutrición por ración</GlassAccordionTrigger>
-							<GlassAccordionContent>
-								<Nutricion method={method} />
-							</GlassAccordionContent>
-						</GlassAccordionItem>
-						<GlassAccordionItem value="ingredientes">
-							<GlassAccordionTrigger className={FOLD}>Ingredientes</GlassAccordionTrigger>
-							<GlassAccordionContent>
-								<Ingredientes recipe={recipe} method={method} servings={servings} dir={dir} />
-							</GlassAccordionContent>
-						</GlassAccordionItem>
-						<GlassAccordionItem value="pasos">
-							<GlassAccordionTrigger className={FOLD}>Pasos</GlassAccordionTrigger>
-							<GlassAccordionContent>
-								<Pasos recipeId={recipeId} method={method} search={search} />
-							</GlassAccordionContent>
-						</GlassAccordionItem>
-					</GlassAccordion>
+					<div className="card overflow-clip rounded-card divide-y divide-line">
+						<Fold title="El plato">
+							<Plato recipe={recipe} method={method} />
+						</Fold>
+						<Fold title="Nutrición por ración">
+							<Nutricion method={method} />
+						</Fold>
+						<Fold title="Ingredientes" defaultOpen>
+							<Ingredientes recipe={recipe} method={method} servings={servings} dir={dir} />
+						</Fold>
+						<Fold title="Pasos">
+							<Pasos recipeId={recipeId} method={method} search={search} />
+						</Fold>
+					</div>
 				</section>
 
 				<div className="recipe-rise mt-2" style={rise(3)}>
@@ -234,27 +261,27 @@ function RecipeView({ recipeId, search }: { recipeId: string; search: DishSearch
 				className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
 			>
 				<div className="glass flex items-center gap-2 rounded-full p-2">
-					<GlassButton
-						material="tinted"
-						size="lg"
-						pull={false}
+					<Button
+						tonal
+						rounded
+						colors={NEUTRAL}
 						aria-label="Volver"
 						onClick={() => (canGoBack ? router.history.back() : void navigate({ to: "/" }))}
-						icon={<Icon name="back" size={22} />}
-						className="size-12! bg-fill px-0! text-ink"
-					/>
-					<GlassButton
-						asChild
-						material="tinted"
-						size="lg"
-						icon={<Icon name="play" size={20} />}
-						iconPosition="start"
-						className="h-12! min-w-0 flex-1 bg-accent font-bold! text-lg text-on-accent"
+						className="size-12 shrink-0 px-0"
 					>
-						<Link to="/cocina/$recipeId" params={{ recipeId }} search={fromTheStart}>
-							Empezar a cocinar
-						</Link>
-					</GlassButton>
+						<Icon name="back" size={22} />
+					</Button>
+					<ButtonLink
+						large
+						rounded
+						className="min-w-0 flex-1 gap-2"
+						to="/cocina/$recipeId"
+						params={{ recipeId }}
+						search={fromTheStart}
+					>
+						<Icon name="play" size={20} />
+						Empezar a cocinar
+					</ButtonLink>
 				</div>
 			</nav>
 		</main>

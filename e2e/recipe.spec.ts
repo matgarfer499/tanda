@@ -566,14 +566,14 @@ async function watchFold(page: Page, name: string) {
 		const trigger = [...document.querySelectorAll("button")].find(
 			(b) => b.textContent?.trim() === title,
 		);
-		const item = trigger?.closest("[data-glass-accordion-item]");
+		const item = trigger?.closest("[data-fold]");
 		if (!trigger || !item) throw new Error(`no section ${title}`);
 		const span = (el: Element): Span => {
 			const box = el.getBoundingClientRect();
 			return [box.top, box.bottom];
 		};
 		const tick = () => {
-			const panel = item.querySelector("[data-glass-accordion-panel]");
+			const panel = item.querySelector("[data-fold-panel]");
 			const next =
 				item.nextElementSibling ?? document.getElementById("after-eating")?.parentElement;
 			w.__fold.push({
@@ -600,7 +600,7 @@ function expectFoldInsideItsBox(frames: Frame[]) {
 	expect(frames.length, "frames recorded").toBeGreaterThan(1);
 	for (const [n, frame] of frames.entries()) {
 		const at = `frame ${n}`;
-		// The title never leaves its own tile (the kit's bounce used to sink the tile under it).
+		// The title never leaves its own tile.
 		expect(frame.trigger[1], `${at}: the title is inside the tile`).toBeLessThanOrEqual(
 			frame.item[1] + 0.5,
 		);
@@ -706,9 +706,7 @@ test.describe("with a mouse", () => {
 		});
 		expect(hovered.line).toBe("none");
 		expect(hovered.background, "a highlight under the mouse").not.toBe(rest);
-		const tile = await header
-			.locator("xpath=ancestor::*[@data-glass-accordion-item][1]")
-			.boundingBox();
+		const tile = await header.locator("xpath=ancestor::*[@data-fold][1]").boundingBox();
 		const box = await header.boundingBox();
 		expect(tile && box && inside(box, tile), "the highlight stays in its tile").toBe(true);
 		await page.screenshot({ path: `${SHOTS}/recipe-light-fold-hover.png` });
@@ -721,9 +719,7 @@ test.describe("with a mouse", () => {
 		await openSection(page, "Pasos");
 		await expect(stepRows(page)).toHaveCount(4);
 		await page.waitForTimeout(900);
-		const panel = page
-			.locator("[data-glass-accordion-panel]")
-			.filter({ has: stepRows(page).first() });
+		const panel = page.locator("[data-fold-panel]").filter({ has: stepRows(page).first() });
 		await panel.scrollIntoViewIfNeeded();
 		const rows = stepRows(page);
 		for (let n = 0; n < 4; n++) {
