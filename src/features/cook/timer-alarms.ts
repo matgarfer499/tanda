@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { toast } from "@/shared/liquid-glass/glass-toast";
+import { toast } from "@/shared/ui/toast";
 import { ring } from "./alarm.ts";
 import { useTimers } from "./timer-store.ts";
 
