@@ -19,6 +19,8 @@ const left = (page: Page, left: number, of = 15) =>
 test.beforeEach(async ({ page }) => {
 	await page.goto("/compra");
 	await expect(page.getByRole("heading", { name: "Compra", level: 1 })).toBeVisible();
+	// The list mounts one beat after the heading, whole.
+	await expect(page.getByRole("checkbox").first()).toBeVisible();
 });
 
 test("the list is grouped by section with what is left and fits the phone", async ({ page }) => {
@@ -62,7 +64,11 @@ test("a tick reaches the API, survives a reload and unticking writes false", asy
 test("going back to Shopping lands where the list was", async ({ page }) => {
 	await page.goto("/compra");
 	await expect(page.getByRole("heading", { level: 1, name: "Compra" })).toBeVisible();
-	await page.evaluate(() => window.scrollTo(0, 600));
+	const at = await page.evaluate(() => {
+		window.scrollTo(0, 300);
+		return window.scrollY;
+	});
+	expect(at).toBeGreaterThan(0);
 	// The router notes the scroll a moment after it stops.
 	await page.waitForTimeout(300);
 	await page.getByRole("radio", { name: "Despensa" }).click();
@@ -70,7 +76,7 @@ test("going back to Shopping lands where the list was", async ({ page }) => {
 	await page.goBack();
 	await expect(page.getByRole("heading", { level: 1, name: "Compra" })).toBeVisible();
 	// The list mounts one beat after the screen: its place is held, so the scroll is not lost.
-	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(at);
 });
 
 test("what is ticked can be hidden, and the choice is remembered", async ({ page }) => {
