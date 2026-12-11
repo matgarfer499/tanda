@@ -16,6 +16,13 @@ ticking the list, marking dishes, rating, swapping meals and changing the pantry
 A read asks the network first and falls back to the kept answer only when the connection
 fails. A refusal from the server (401, 404) is shown as it is, never replaced by an old answer.
 
+On startup the app asks the browser to keep all of this (`navigator.storage.persist()`), so iOS
+is less likely to evict it. Timer notifications (`docs/api.md`) are the one thing that needs
+the server: a timer started with no connection is not scheduled there, so it rings in the open
+app as always and sends no notification to a locked phone. The number on the app's icon (lines
+of this week's list still to buy) is set from the kept week while the app is open, and only
+with notifications switched on in Ajustes, since iOS shows no badge without that permission.
+
 ## Writes
 
 Every write goes to the queue first and the screen shows it at once. The queue is sent as one
@@ -46,8 +53,9 @@ returns. Writes made while a batch travels go in the next batch, sent as soon as
    week no longer has is kept and simply shows nowhere.
 6. **A swap is two placements sent in one batch**, so the two days change together or not at
    all. After a swap the published totals of both days are hidden until the coach recalculates.
-7. **The pantry holds absolute amounts.** "Finalizar compra" adds on the phone and writes the
-   sum; two phones adding to the same food at once would keep the later sum only. One cook, one
-   phone: accepted.
+7. **The pantry holds absolute amounts.** "Finalizar compra" does not touch it: it only closes
+   the purchase (the ticked lines are written `bought: true` and leave the list). What is at home
+   is set from the Despensa screen and from receipts; two phones setting the same food at once
+   would keep the later amount only. One cook, one phone: accepted.
 8. **Photos are not queued.** An upload needs a connection and says so when there is none; the
    last upload for a recipe replaces the one before.

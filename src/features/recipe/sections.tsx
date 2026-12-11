@@ -5,15 +5,7 @@ import { Icon, Vessel } from "@/shared/icons";
 import { GlassButton } from "@/shared/liquid-glass";
 import type { DishSearch } from "@/shared/ui/search";
 import { plural } from "@/shared/ui/words";
-import {
-	grams,
-	groupIngredients,
-	HEAT_LEVEL,
-	ingredientAmount,
-	KEEP,
-	stepDetail,
-	vesselOf,
-} from "./model";
+import { grams, HEAT_LEVEL, ingredientAmount, KEEP, stepDetail, vesselOf } from "./model";
 import { Roll } from "./roll";
 
 const NBSP = " ";
@@ -139,31 +131,21 @@ export function Ingredientes({
 	servings: number;
 	dir: 1 | -1;
 }) {
+	// One plain list in the published order: the contract's `group` is not shown.
 	return (
-		<div className="flex flex-col gap-3">
-			{groupIngredients(method.ingredients).map((group) => (
-				<div key={group.title ?? "-"}>
-					{group.title ? (
-						<p className="pb-1 font-semibold text-ink2 text-sm">{group.title}</p>
-					) : null}
-					<ul aria-label={group.title ?? "Ingredientes"} className="divide-y divide-line">
-						{group.items.map((item) => (
-							<li key={item.id} className="flex items-baseline justify-between gap-4 py-2.5">
-								<span className="min-w-0 text-ink">
-									{item.food}
-									{item.prep ? (
-										<small className="block text-ink2 text-sm">{item.prep}</small>
-									) : null}
-								</span>
-								<b className="shrink-0 font-bold text-ink tabular-nums">
-									<Roll text={ingredientAmount(item, servings, recipe.yields)} dir={dir} />
-								</b>
-							</li>
-						))}
-					</ul>
-				</div>
+		<ul aria-label="Ingredientes" className="divide-y divide-line">
+			{method.ingredients.map((item) => (
+				<li key={item.id} className="flex items-baseline justify-between gap-4 py-2.5">
+					<span className="min-w-0 text-ink">
+						{item.food}
+						{item.prep ? <small className="block text-ink2 text-sm">{item.prep}</small> : null}
+					</span>
+					<b className="shrink-0 font-bold text-ink tabular-nums">
+						<Roll text={ingredientAmount(item, servings, recipe.yields)} dir={dir} />
+					</b>
+				</li>
 			))}
-		</div>
+		</ul>
 	);
 }
 
@@ -178,7 +160,9 @@ export function Pasos({
 	search: DishSearch;
 }) {
 	return (
-		<ol className="flex flex-col gap-2">
+		// The glass of a row swells up to 6 px on hover and press, and the panel around it clips: the
+		// padding is that room, so a row never grows out of the card.
+		<ol className="flex flex-col gap-2 p-2">
 			{method.steps.map((step, index) => {
 				const level = step.heat ? HEAT_LEVEL[step.heat] : 0;
 				return (
@@ -186,6 +170,7 @@ export function Pasos({
 						<GlassButton
 							asChild
 							material="tinted"
+							pull={false}
 							className="h-auto! min-h-16 w-full justify-start! rounded-2xl bg-fill py-2 pr-3 pl-2 font-normal! text-ink whitespace-normal!"
 						>
 							<Link
@@ -203,7 +188,9 @@ export function Pasos({
 									/>
 									<span className="min-w-0 flex-1">
 										<b className="block font-bold">{step.title ?? "Montar"}</b>
-										<small className="block text-ink2 text-sm">{stepDetail(step)}</small>
+										<small className="block text-balance text-ink2 text-sm">
+											{stepDetail(step)}
+										</small>
 									</span>
 									<Icon name="next" size={20} className="text-ink2" />
 								</span>

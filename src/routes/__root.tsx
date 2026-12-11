@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
 import { useTimerAlarms } from "@/features/cook/timer-alarms";
 import { token } from "@/shared/data/api";
+import { AppBadge } from "@/shared/data/app-badge";
 import { useFlushOnReturn } from "@/shared/data/week";
 import { GlassStyles } from "@/shared/liquid-glass";
 import { GlassToaster } from "@/shared/liquid-glass/glass-toast";
@@ -20,6 +21,7 @@ function Root() {
 	return (
 		<>
 			<GlassStyles />
+			<AppBadge />
 			<Outlet />
 			<GlassToaster
 				side="top"

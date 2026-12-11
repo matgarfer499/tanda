@@ -92,11 +92,12 @@ export function AddForm({ week }: { week: Week }) {
 					))}
 				</AnimatePresence>
 			</ul>
-			<div className="flex items-start gap-2">
+			{/* One height in rem for the three: the kit sizes the input in px and the others in rem, and its select keeps a gap for a label that is not shown. */}
+			<div className="flex items-center gap-2">
 				<div className="min-w-0 flex-1">
 					<GlassInput
 						size="lg"
-						className="w-full"
+						className="h-12! w-full"
 						aria-label="Cantidad"
 						placeholder="Cantidad"
 						inputMode="decimal"
@@ -109,7 +110,7 @@ export function AddForm({ week }: { week: Week }) {
 				</div>
 				<GlassSelect
 					label={<span className="sr-only">Unidad</span>}
-					className="w-24! shrink-0"
+					className="w-24! shrink-0 gap-0!"
 					value={unit}
 					options={UNITS}
 					onValueChange={(next) => next && setPicked(next as Unit)}

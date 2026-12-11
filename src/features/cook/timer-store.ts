@@ -3,6 +3,7 @@
  * every screen. A timer is its end time (see `timers.ts`): nothing here counts.
  */
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { pushTimer } from "@/shared/data/push";
 import { prune, type TimerRecord, type Timers, tap } from "./timers.ts";
 
 const KEY = "tanda.timers";
@@ -53,9 +54,18 @@ function subscribe(listener: () => void) {
 	};
 }
 
-function set(key: string, record: TimerRecord | undefined) {
+function set(key: string, record: TimerRecord | undefined, label = "Temporizador") {
 	const { [key]: _gone, ...rest } = read();
 	write(record ? { ...rest, [key]: record } : rest);
+	// The server sends a notification at the end, for a phone that is locked by then.
+	if (record?.status !== "running") pushTimer(key);
+	else if (!record.alerted) {
+		// A timer is tapped on its own step, so this page is where the notification leads.
+		const url = location.pathname + location.search;
+		pushTimer(key, { endsAt: record.endsAt, title: label, url });
+	}
+	// It rang here. In sight, that was enough; out of sight, the notification still goes.
+	else if (!document.hidden) pushTimer(key);
 }
 
 /** The timers, and what a tap, a reset and "the alarm went off" do to one. */
@@ -63,9 +73,10 @@ export function useTimers() {
 	const all = useSyncExternalStore(subscribe, read);
 	return {
 		all,
-		/** Start, pause, resume or dismiss, by what the timer is doing now. */
+		/** Start, pause, resume or dismiss, by what the timer is doing now. `label` names it in its notification. */
 		tap: useCallback(
-			(key: string, seconds: number) => set(key, tap(read()[key], seconds, Date.now())),
+			(key: string, seconds: number, label?: string) =>
+				set(key, tap(read()[key], seconds, Date.now()), label),
 			[],
 		),
 		reset: useCallback((key: string) => set(key, undefined), []),

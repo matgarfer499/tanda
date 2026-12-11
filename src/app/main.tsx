@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { routeTree } from "@/routeTree.gen";
 import { ApiError } from "@/shared/data/api";
+import { resumePush } from "@/shared/data/push";
 import "./styles.css";
 
 const queryClient = new QueryClient({
@@ -36,6 +37,10 @@ createRoot(root).render(
 		</QueryClientProvider>
 	</StrictMode>,
 );
+
+// Asks the browser not to evict the kept week, the queue and the photos. No answer is needed.
+void navigator.storage?.persist?.().catch(() => {});
+void resumePush();
 
 // The service worker keeps the app's own files for opening it without a connection.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

@@ -1,0 +1,94 @@
+{
+	"title": "Tanda receipt aliases",
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"aliases": {
+			"maxItems": 500,
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"chain": {
+						"type": "string",
+						"maxLength": 60
+					},
+					"raw": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 120
+					},
+					"product": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"food_id": {
+										"type": "string",
+										"maxLength": 64,
+										"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+									},
+									"name": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 80
+									},
+									"section": {
+										"default": "",
+										"type": "string",
+										"maxLength": 80
+									},
+									"unit": {
+										"type": "string",
+										"enum": [
+											"g",
+											"ml",
+											"unit"
+										]
+									},
+									"amount": {
+										"default": null,
+										"anyOf": [
+											{
+												"type": "number",
+												"exclusiveMinimum": 0
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"food_id",
+									"name",
+									"unit"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+					}
+				},
+				"required": [
+					"chain",
+					"raw",
+					"product",
+					"at"
+				],
+				"additionalProperties": false
+			}
+		}
+	},
+	"required": [
+		"aliases"
+	],
+	"additionalProperties": false
+}

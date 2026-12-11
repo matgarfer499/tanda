@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sampleWeek } from "./fixtures/sample-week.ts";
 import { jsonSchemas, serialise } from "./json-schema.ts";
+import { MAX_RECEIPT_LINES, Receipt, ReceiptAlias } from "./receipt.ts";
 import { Week } from "./week.ts";
 import { PantryItem, Rating, WriteBatch } from "./write-back.ts";
 
@@ -142,15 +143,22 @@ describe("Week dates and batches", () => {
 });
 
 describe("Rating", () => {
-	it("uses the coach's rating scale", () => {
-		const rating = {
-			week_id: "2026-01-05",
-			recipe: "pollo-al-limon",
-			date: "2026-01-05",
-			at: "2026-01-05T14:00:00Z",
-		};
-		expect(Rating.safeParse({ ...rating, rating: "loved" }).success).toBe(true);
-		expect(Rating.safeParse({ ...rating, rating: "5" }).success).toBe(false);
+	const rating = {
+		week_id: "2026-01-05",
+		recipe: "pollo-al-limon",
+		date: "2026-01-05",
+		at: "2026-01-05T14:00:00Z",
+	};
+	it("is one to five stars, whole", () => {
+		for (const stars of [1, 3, 5])
+			expect(Rating.safeParse({ ...rating, stars }).success).toBe(true);
+		for (const stars of [0, 6, 3.5, "5", null]) {
+			expect(Rating.safeParse({ ...rating, stars }).success).toBe(false);
+		}
+	});
+	it("has no other scale: the old four-value `rating` is refused", () => {
+		expect(Rating.safeParse({ ...rating, stars: 4, rating: "liked" }).success).toBe(false);
+		expect(Rating.safeParse({ ...rating, rating: "liked" }).success).toBe(false);
 	});
 });
 
@@ -164,6 +172,40 @@ describe("write-backs", () => {
 		const item = { food_id: "arroz", name: "Arroz", at: "2026-01-05T14:00:00Z" };
 		expect(PantryItem.safeParse({ ...item, amount: { value: 0, unit: "g" } }).success).toBe(true);
 		expect(PantryItem.safeParse({ ...item, amount: { value: -1, unit: "g" } }).success).toBe(false);
+	});
+});
+
+describe("receipts", () => {
+	const line = { raw: "TOM TRITURADO" };
+
+	it("a line needs only its text: the rest is unknown until read or corrected", () => {
+		expect(Receipt.parse({ lines: [line] })).toEqual({
+			chain: "",
+			date: null,
+			lines: [{ raw: "TOM TRITURADO", name: "", quantity: null, amount: null, food: true }],
+		});
+	});
+
+	it("refuses a receipt with no lines, too many, or an amount that is not a quantity", () => {
+		expect(Receipt.safeParse({ lines: [] }).success).toBe(false);
+		const many = Array.from({ length: MAX_RECEIPT_LINES + 1 }, () => line);
+		expect(Receipt.safeParse({ lines: many }).success).toBe(false);
+		const priced = { ...line, amount: { value: 2, unit: "eur" } };
+		expect(Receipt.safeParse({ lines: [priced] }).success).toBe(false);
+		expect(Receipt.safeParse({ lines: [{ ...line, price: 1.2 }] }).success).toBe(false);
+	});
+
+	it("an alias names a product, or null for a line the cook leaves out", () => {
+		const alias = { chain: "Mercadona", raw: "tom triturado", at: "2026-01-05T14:00:00Z" };
+		const product = { food_id: "tomate-triturado", name: "Tomate triturado", unit: "g" };
+		expect(ReceiptAlias.parse({ ...alias, product }).product).toEqual({
+			...product,
+			section: "",
+			amount: null,
+		});
+		expect(ReceiptAlias.safeParse({ ...alias, product: null }).success).toBe(true);
+		expect(ReceiptAlias.safeParse(alias).success).toBe(false);
+		expect(ReceiptAlias.safeParse({ ...alias, raw: "", product: null }).success).toBe(false);
 	});
 });
 

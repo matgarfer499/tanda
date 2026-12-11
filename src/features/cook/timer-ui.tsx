@@ -125,7 +125,7 @@ export function TimerCard({
 }: {
 	timer: TimerSpec;
 	record: TimerRecord | undefined;
-	onTap: (key: string, seconds: number) => void;
+	onTap: (key: string, seconds: number, label: string) => void;
 }) {
 	const range = rangeLabel(timer.seconds, timer.maxSeconds);
 	return (
@@ -141,7 +141,7 @@ export function TimerCard({
 						material="tinted"
 						onClick={() => {
 							unlockAudio();
-							onTap(timer.key, timer.seconds);
+							onTap(timer.key, timer.seconds, timer.label);
 						}}
 						pull={false}
 						size="lg"

@@ -356,36 +356,35 @@ test.describe("the send-off", () => {
 		await expect(page.getByText("Cazo a fuego medio con un chorrito de agua")).toBeVisible();
 		await expect(page.getByText("Unas gotas de vinagre al servir.")).toBeVisible();
 
-		// The four ratings, one tap each; the last one stands. (A rating cannot be taken back, so a
-		// rating left by an earlier run is not assumed away.)
-		const rating = (name: string) => page.getByRole("button", { name, exact: true });
-		for (const name of ["Me encantó", "Me gustó", "No me gustó", "Nunca más"]) {
-			await expect(rating(name)).toHaveAttribute("aria-pressed", /true|false/);
-		}
-		await rating("Me gustó").click();
-		await expect(rating("Me gustó")).toHaveAttribute("aria-pressed", "true");
-		await rating("Me encantó").click();
-		await expect(rating("Me encantó")).toHaveAttribute("aria-pressed", "true");
-		await expect(rating("Me gustó")).toHaveAttribute("aria-pressed", "false");
+		// Five stars, one tap each; the last one stands. (Each test starts from a week nobody has
+		// rated.)
+		const star = (n: number) => page.getByRole("radio", { name: `${n} de 5 estrellas` });
+		const group = page.getByRole("radiogroup", { name: "Valoración del plato" });
+		await expect(group.getByRole("radio")).toHaveCount(5);
+		await expect(group).toHaveAccessibleDescription("Toca una estrella");
+		await star(3).click();
+		await expect(star(3)).toBeChecked();
+		await expect(group).toHaveAccessibleDescription("Correcto");
+		await star(5).click();
+		await expect(star(5)).toBeChecked();
+		await expect(star(3)).not.toBeChecked();
+		await expect(group).toHaveAccessibleDescription("Excelente");
 		await expect
 			.poll(async () => (await server.writeBacks()).ratings)
-			.toContainEqual(
+			.toEqual([
 				expect.objectContaining({
 					recipe: "lentejas-con-verduras",
-					rating: "loved",
+					stars: 5,
 					note: "",
 					date: day(2),
 				}),
-			);
+			]);
 		await expectNoSidewaysScroll(page);
 
-		// A reload stays on the send-off with the rating it was given, and writes nothing new.
+		// A reload stays on the send-off with the stars it was given, and writes nothing new.
 		await page.reload();
 		await expect(page.getByRole("heading", { level: 1, name: "¡A disfrutar!" })).toBeVisible();
-		await expect(page.getByRole("button", { name: "Me encantó" })).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		await expect(page.getByRole("radio", { name: "5 de 5 estrellas" })).toBeChecked();
 		expect((await server.writeBacks()).cooked).toHaveLength(1);
 
 		await page.getByRole("link", { name: "Volver a hoy" }).click();
@@ -395,10 +394,10 @@ test.describe("the send-off", () => {
 	test("without a meal there is nothing to mark cooked", async ({ page, server }) => {
 		await page.goto("/cocina/salmon-con-patatas?servings=2&step=2");
 		await expect(page.getByRole("heading", { level: 1, name: "¡A disfrutar!" })).toBeVisible();
-		await page.getByRole("button", { name: "Me gustó", exact: true }).click();
+		await page.getByRole("radio", { name: "4 de 5 estrellas" }).click();
 		await expect
 			.poll(async () => (await server.writeBacks()).ratings)
-			.toContainEqual(expect.objectContaining({ recipe: "salmon-con-patatas", rating: "liked" }));
+			.toContainEqual(expect.objectContaining({ recipe: "salmon-con-patatas", stars: 4 }));
 		expect((await server.writeBacks()).cooked.filter((mark) => mark.cooked)).toEqual([]);
 	});
 

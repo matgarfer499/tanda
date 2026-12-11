@@ -6,7 +6,7 @@
  * database, and a real phone never shows it (the app only looks at this week and the next).
  */
 import { type APIRequestContext, test as base, expect } from "@playwright/test";
-import { LOCAL_TOKEN } from "../playwright.config.ts";
+import { LOCAL_TOKEN, port } from "../playwright.config.ts";
 import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
 import type { WeekInput } from "../src/contract/week.ts";
 import type { Pantry, WriteBacks, WriteBatchInput } from "../src/contract/write-back.ts";
@@ -66,9 +66,19 @@ export function api(request: APIRequestContext) {
 }
 
 /** Puts back everything a write can change: nothing ticked, cooked or swapped, an empty pantry. */
+let pantryChecked = false;
 async function clear(request: APIRequestContext) {
 	const server = api(request);
 	const [state, pantry] = await Promise.all([server.writeBacks(), server.pantry()]);
+	// The pantry belongs to no week: against the deployed app it is the cook's own, and this
+	// suite empties it. It runs there only while the pantry is empty.
+	if (
+		process.env.E2E_BASE_URL &&
+		!pantryChecked &&
+		pantry.items.some((item) => item.amount.value > 0)
+	)
+		throw new Error("The deployed pantry holds stock and this suite would empty it: not run.");
+	pantryChecked = true;
 	const at = new Date().toISOString();
 	await server.write({
 		ticks: state.ticks.map((tick) => ({ ...tick, checked: false, bought: false, at })),
@@ -79,6 +89,12 @@ async function clear(request: APIRequestContext) {
 }
 
 export const test = base.extend<{ server: ReturnType<typeof api> }>({
+	// Each Playwright worker has a local Worker and a database to itself; a deployed app is one.
+	baseURL: async ({ baseURL }, use, testInfo) => {
+		await use(
+			process.env.E2E_BASE_URL ? baseURL : `http://localhost:${port + testInfo.parallelIndex}`,
+		);
+	},
 	server: async ({ request }, use) => {
 		await use(api(request));
 	},

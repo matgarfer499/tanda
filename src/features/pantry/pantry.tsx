@@ -1,13 +1,17 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { Receipt } from "@/contract/receipt";
+import { useReceiptAliases } from "@/shared/data/receipts";
 import { usePantry, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { Ambient } from "@/shared/ui/dish-photo";
+import { toast } from "@/shared/liquid-glass/glass-toast";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
 import { AddForm } from "./add-form";
 import { Need } from "./need";
-import { groupStock, stepAmount } from "./stock";
+import { Review } from "./review";
+import { Scan } from "./scan";
+import { groupStock, type Stock, stepAmount } from "./stock";
 import { StockRow } from "./stock-row";
 import { tonightsDish } from "./tonight";
 
@@ -19,10 +23,59 @@ export function Pantry() {
 	const tonight = tonightsDish(days, week.recipes, today);
 	const sections = useMemo(() => groupStock(pantry.items), [pantry.items]);
 
+	// The row swiped open, if any. A scroll or a touch anywhere else closes it.
+	const [open, setOpen] = useState<string | null>(null);
+	useEffect(() => {
+		if (!open) return;
+		const close = () => setOpen(null);
+		const elsewhere = (event: PointerEvent) => {
+			const row = (event.target as Element).closest?.("[data-stock]");
+			if (row?.getAttribute("data-stock") !== open) close();
+		};
+		window.addEventListener("scroll", close, { passive: true, capture: true });
+		document.addEventListener("pointerdown", elsewhere, true);
+		return () => {
+			window.removeEventListener("scroll", close, true);
+			document.removeEventListener("pointerdown", elsewhere, true);
+		};
+	}, [open]);
+
+	const remove = (item: Stock) => {
+		setOpen(null);
+		pantry.set({ ...item, amount: { ...item.amount, value: 0 } });
+		toast(`${item.name}, fuera de la despensa`, {
+			action: { label: "Deshacer", onAction: () => pantry.set(item) },
+		});
+	};
+
+	// A receipt just read, while the cook reviews it: the review takes the screen.
+	const [receipt, setReceipt] = useState<Receipt | null>(null);
+	const { aliases, remember } = useReceiptAliases();
+	if (receipt) {
+		return (
+			<MotionConfig reducedMotion="user">
+				<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.5rem)]">
+					{/* Opacity only: a transform here would unpin the dock inside. */}
+					<div className="receipt-in">
+						<Review
+							receipt={receipt}
+							week={week}
+							aliases={aliases}
+							remember={remember}
+							onClose={() => {
+								setReceipt(null);
+								window.scrollTo(0, 0);
+							}}
+						/>
+					</div>
+				</Screen>
+			</MotionConfig>
+		);
+	}
+
 	return (
 		<MotionConfig reducedMotion="user">
-			{tonight ? <Ambient recipeId={tonight.dish.recipe} recipe={tonight.recipe} /> : null}
-			<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)]">
+			<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.5rem)]">
 				<header className="pt-1">
 					<p className="font-semibold text-ink2 text-sm">Lo que tienes en casa</p>
 					<h1 className="font-bold text-4xl leading-tight">Despensa</h1>
@@ -69,15 +122,23 @@ export function Pantry() {
 							>
 								<ul className="relative">
 									<AnimatePresence mode="popLayout" initial={false} propagate>
-										{items.map((item) => (
-											<StockRow
-												key={`${item.food_id}/${item.amount.unit}`}
-												item={item}
-												onStep={(direction) =>
-													pantry.set({ ...item, amount: stepAmount(item.amount, direction) })
-												}
-											/>
-										))}
+										{items.map((item) => {
+											const key = `${item.food_id}/${item.amount.unit}`;
+											return (
+												<StockRow
+													key={key}
+													item={item}
+													open={open === key}
+													onOpen={(opened) =>
+														setOpen((was) => (opened ? key : was === key ? null : was))
+													}
+													onStep={(direction) =>
+														pantry.set({ ...item, amount: stepAmount(item.amount, direction) })
+													}
+													onDelete={() => remove(item)}
+												/>
+											);
+										})}
 									</AnimatePresence>
 								</ul>
 							</motion.div>
@@ -91,6 +152,13 @@ export function Pantry() {
 					El coach ve esta lista al preparar la semana y puede proponerte recetas con lo que tienes.
 				</p>
 			</Screen>
+			<Scan
+				onRead={(read) => {
+					setOpen(null);
+					setReceipt(read);
+					window.scrollTo(0, 0);
+				}}
+			/>
 		</MotionConfig>
 	);
 }

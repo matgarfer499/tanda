@@ -5,7 +5,7 @@ import { Checkbox } from "@/shared/liquid-glass/controls/Checkbox";
 import { lineAmount } from "./lines";
 import { hasWebGL2 } from "./webgl";
 
-/** Where a bought line flies on "Finalizar compra": its offset from where it stands. */
+/** Where a bought line goes on "Finalizar compra": its offset from where it stands. */
 export type Flight = Record<string, { x: number; y: number; delay: number }>;
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -67,11 +67,11 @@ export function LineRow({ line, ticked, onTick }: RowProps) {
 						? {
 								x: f.x,
 								y: f.y,
-								scale: 0.2,
+								scale: 0.94,
 								opacity: 0,
 								// Not tappable on the way out: a tick now would bring a bought line back.
 								pointerEvents: "none",
-								transition: { duration: 0.55, delay: f.delay, ease: EASE_IN_OUT },
+								transition: { duration: 0.3, delay: f.delay, ease: EASE_IN_OUT },
 							}
 						: {
 								opacity: 0,
