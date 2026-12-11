@@ -3,15 +3,14 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ShoppingItem } from "@/contract/week";
 import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { Switch } from "@/shared/liquid-glass/controls/Switch";
-import { toast } from "@/shared/liquid-glass/glass-toast";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
+import { Switch } from "@/shared/ui/switch";
+import { toast } from "@/shared/ui/toast";
 import { plural } from "@/shared/ui/words";
 import { FinishButton } from "./finish-button";
 import { countLeft, groupShopping } from "./lines";
 import { type Flight, LineRow } from "./row";
-import { hasWebGL2 } from "./webgl";
 
 const HIDE_KEY = "tanda.shopping.hide-ticked";
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -29,20 +28,6 @@ const listFormat = new Intl.ListFormat("es", { style: "long", type: "conjunction
 function leaving(lines: ShoppingItem[]): Flight {
 	return Object.fromEntries(
 		lines.map((line, index) => [line.id, { x: 48, y: 0, delay: Math.min(index * 0.03, 0.18) }]),
-	);
-}
-
-/** The Switch's own stand-in, for a phone where its WebGL2 canvas does not draw. */
-function SwitchStandIn({ on }: { on: boolean }) {
-	return (
-		<span
-			aria-hidden="true"
-			className={`pointer-events-none absolute top-1/2 right-0 h-7 w-16 -translate-y-1/2 rounded-full transition-colors duration-200 ${on ? "bg-accent" : "bg-fill"}`}
-		>
-			<span
-				className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform duration-200 ease-out ${on ? "translate-x-9" : ""}`}
-			/>
-		</span>
 	);
 }
 
@@ -66,7 +51,7 @@ function Empty({
 			initial={{ opacity: 0, y: 12 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.3, ease: EASE_OUT }}
-			className="glass mt-8 flex flex-col items-center gap-3 rounded-card px-6 py-10 text-center"
+			className="card mt-8 flex flex-col items-center gap-3 rounded-card px-6 py-10 text-center"
 		>
 			<span className="grid size-16 place-items-center rounded-full bg-accent text-on-accent">
 				<Icon name={icon} size={32} play={play} />
@@ -103,7 +88,7 @@ export function Shopping() {
 		for (const line of taken) bought.current.add(line.id);
 		setFlight(leaving(taken));
 		finishShopping(taken);
-		// The toast makes the page lean in and blur: it waits until the lines have left.
+		// The toast waits until the lines have left.
 		const wait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500;
 		const message = `Compra cerrada: ${plural(taken.length, "producto", "productos")}`;
 		setTimeout(() => toast(message), wait);
@@ -113,12 +98,11 @@ export function Shopping() {
 
 	const names = [...new Set(week.shopping.map((line) => line.chain))];
 	const several = groupShopping(lines).length > 1;
-	const gl = hasWebGL2();
 
 	return (
 		<MotionConfig reducedMotion="user">
-			{/* The tab bar's top edge is its safe-area padding plus 3.75rem; the dock stands 0.75rem above it. */}
-			<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.25rem)]">
+			{/* The list ends clear of the dock: where it stands, its 3rem and some air. */}
+			<Screen className="pb-[calc(var(--dock)+4.25rem)]">
 				<header className="pt-1">
 					<p className="font-semibold text-ink2 text-sm">
 						{names.length ? `${listFormat.format(names)}, por pasillos` : "Lista de la compra"}
@@ -161,15 +145,12 @@ export function Shopping() {
 									"Todo en el carro"
 								)}
 							</p>
-							<div className="relative -mx-3 mt-3 min-h-11 overflow-x-clip px-3 [&>div]:flex [&>div]:min-h-11 [&>div]:w-full [&>div]:justify-between [&_label>span]:text-ink [&_label>span]:text-base">
-								{gl ? null : <SwitchStandIn on={hide} />}
-								<Switch
-									label="Ocultar lo tachado"
-									labelSide="left"
-									checked={hide}
-									onChange={setHide}
-								/>
-							</div>
+							<Switch
+								label="Ocultar lo tachado"
+								className="card mt-3 rounded-2xl px-4 py-2"
+								checked={hide}
+								onChange={setHide}
+							/>
 						</>
 					) : null}
 				</header>
@@ -224,7 +205,7 @@ export function Shopping() {
 											</span>
 										</motion.div>
 										<motion.div
-											className="glass relative rounded-card"
+											className="card relative rounded-card"
 											variants={{
 												out: (f: Flight | null) =>
 													f && Object.keys(f).length
@@ -254,10 +235,7 @@ export function Shopping() {
 				</div>
 			</Screen>
 
-			<div
-				className="pointer-events-none fixed inset-x-0 z-10 flex justify-center px-5"
-				style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.5rem)" }}
-			>
+			<div className="pointer-events-none fixed inset-x-0 bottom-(--dock) z-10 flex justify-center px-5">
 				<AnimatePresence>
 					{ticked.length ? (
 						<motion.div

@@ -142,14 +142,14 @@ test("pressing Finalizar compra twice quickly closes the lines once", async ({ p
 });
 
 test("the button's words come in once and a tick only rolls the count", async ({ page }) => {
-	// Every start of the kit's letter effect from here on.
+	// Every start of the letter effect from here on.
 	await page.evaluate(() => {
 		const seen = { letters: 0 };
 		Object.assign(window, { seen });
 		document.addEventListener(
 			"animationstart",
 			(event) => {
-				if (event.animationName.includes("glass-letter")) seen.letters++;
+				if (event.animationName.includes("finish-letter")) seen.letters++;
 			},
 			true,
 		);
@@ -165,7 +165,7 @@ test("the button's words come in once and a tick only rolls the count", async ({
 
 	// Tag the first letter, then tick two more: the words stay still, only the count changes.
 	await finish
-		.locator("[data-glass-letter]")
+		.locator(".finish-letter")
 		.first()
 		.evaluate((node) => {
 			node.setAttribute("data-probe", "same-node");
@@ -178,7 +178,7 @@ test("the button's words come in once and a tick only rolls the count", async ({
 	await page.waitForTimeout(800);
 	expect((await seen()).letters).toBe(before.letters);
 	await expect(finish.locator('[data-probe="same-node"]')).toHaveCount(1);
-	await expect(finish.locator("[data-glass-letter]")).toHaveCount(16);
+	await expect(finish.locator(".finish-letter")).toHaveCount(16);
 	await shot(page, "shopping-dock-3");
 
 	// Untick back to none: the button leaves; one tick again brings the words back in.
