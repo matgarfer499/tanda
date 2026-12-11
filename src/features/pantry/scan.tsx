@@ -2,13 +2,20 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Segmented, SegmentedButton } from "konsta/react";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useRef, useState } from "react";
-import { CHAINS, type Chain, type ReceiptScan } from "@/contract/receipt";
+import type { Chain, ReceiptScan } from "@/contract/receipt";
 import { discardScan, ScanError, scansQuery, submitReceipt } from "@/shared/data/receipts";
 import { Icon } from "@/shared/icons";
 import { NEUTRAL } from "@/shared/ui/button";
 import { Sheet } from "@/shared/ui/sheet";
 import { toast } from "@/shared/ui/toast";
 import "./receipt.css";
+
+// The contract's chains, checked by type alone: importing its CHAINS would bring Zod and every
+// schema into the pantry's bundle (a long task when the tab first opens).
+const CHAINS = Object.keys({ Mercadona: true, Lidl: true } satisfies Record<
+	Chain,
+	true
+>) as Chain[];
 
 /** Why a ticket could not be sent or read, in words: [title, what to do]. */
 const PROBLEMS: Record<ScanError["reason"] | "exhausted", [title: string, description: string]> = {
@@ -72,7 +79,7 @@ function ReadingReceipt() {
 /** The chain picked last time: one cook mostly shops at the same place. */
 function lastChain(): Chain {
 	const kept = localStorage.getItem(CHAIN_KEY);
-	return CHAINS.find((chain) => chain === kept) ?? CHAINS[0];
+	return CHAINS.find((chain) => chain === kept) ?? "Mercadona";
 }
 
 /**
