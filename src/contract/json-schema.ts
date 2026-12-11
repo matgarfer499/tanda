@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Receipt, ReceiptAliases } from "./receipt.ts";
+import { Catalogue, Receipt, ReceiptAliases, ReceiptScans } from "./receipt.ts";
 import { Week } from "./week.ts";
 import { Pantry, WriteBacks, WriteBatch } from "./write-back.ts";
 
@@ -19,6 +19,8 @@ export function jsonSchemas(): Record<string, unknown> {
 		"pantry.schema.json": emit(Pantry, "Tanda pantry"),
 		"receipt.schema.json": emit(Receipt, "Tanda receipt"),
 		"receipt-aliases.schema.json": emit(ReceiptAliases, "Tanda receipt aliases"),
+		"receipt-scans.schema.json": emit(ReceiptScans, "Tanda receipt scans"),
+		"catalogue.schema.json": emit(Catalogue, "Tanda chain catalogue"),
 	};
 }
 

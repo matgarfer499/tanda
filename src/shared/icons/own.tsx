@@ -175,6 +175,25 @@ export const CameraIcon = createIcon("CameraIcon", (controls) => (
 	</>
 ));
 
+/** The photo library: the front picture lifts off the pile. */
+export const ImagesIcon = createIcon("ImagesIcon", (controls) => (
+	<>
+		<path d="M18 22H4a2 2 0 0 1-2-2V6" />
+		<motion.g
+			animate={controls}
+			initial="normal"
+			variants={{
+				normal: { x: 0, y: 0 },
+				animate: { x: [0, 1.5, 0], y: [0, -1.5, 0], transition: { duration: 0.45 } },
+			}}
+		>
+			<path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18" />
+			<circle cx="12" cy="8" r="2" />
+			<rect width="16" height="16" x="6" y="2" rx="2" />
+		</motion.g>
+	</>
+));
+
 export const UtensilsIcon = createIcon("UtensilsIcon", (controls) => (
 	<motion.g
 		animate={controls}

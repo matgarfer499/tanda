@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestHarness, experimental_readRawConfig } from "wrangler";
 import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
-import { Receipt } from "../src/contract/receipt.ts";
+import { ReceiptScans } from "../src/contract/receipt.ts";
 import { fromBase64Url, toBase64Url } from "./webpush.ts";
 
 const TOKEN = "test-token";
@@ -103,7 +103,11 @@ describe("the bearer token", () => {
 		["PUT", "/api/photos/pollo-al-limon"],
 		["GET", "/api/photos/pollo-al-limon"],
 		["DELETE", "/api/photos/pollo-al-limon"],
-		["POST", "/api/receipts"],
+		["POST", "/api/receipts?chain=Lidl"],
+		["GET", "/api/receipts"],
+		["GET", "/api/catalogues"],
+		["PUT", "/api/catalogues/Lidl"],
+		["POST", "/api/images/lentejas/generate"],
 		["GET", "/api/receipt-aliases"],
 		["POST", "/api/receipt-aliases"],
 		["DELETE", "/api/receipt-aliases"],
@@ -322,31 +326,86 @@ describe("photos", () => {
 
 describe("receipts", () => {
 	const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-	const scan = (bytes: Uint8Array<ArrayBuffer>) =>
-		api("/api/receipts", { method: "POST", body: bytes });
+	const scan = (bytes: Uint8Array<ArrayBuffer>, chain = "Mercadona") =>
+		api(`/api/receipts?chain=${chain}`, { method: "POST", body: bytes });
+	const scans = async () => ReceiptScans.parse(await (await api("/api/receipts")).json()).scans;
+	/** The scan once the background reader is through with it. */
+	const finished = async (id: string) => {
+		for (let i = 0; i < 100; i++) {
+			const found = (await scans()).find((one) => one.id === id);
+			if (found && found.status !== "reading") return found;
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		}
+		throw new Error("the scan was never read");
+	};
+	/** Made up, in the style of the rows the publisher uploads: no real range. */
+	const catalogue = {
+		chain: "Mercadona",
+		generated_at: "2026-01-04T10:00:00Z",
+		products: [
+			{ key: "off:1", name: "Huevos camperos L docena", pack_size: 12, pack_unit: "g" },
+			{ key: "off:2", name: "Yogur natural pack 6", pack_size: 750, pack_unit: "g" },
+		],
+	};
 
-	it("answers what the reader made of a JPEG, in the contract's shape", async () => {
+	it("takes the photo at once and reads it in the background, packs from the chain's range", async () => {
+		expect((await send("PUT", "/api/catalogues/mercadona", catalogue)).status).toBe(200);
 		const response = await scan(jpeg);
-		expect(response.status).toBe(200);
-		const receipt = Receipt.parse(await response.json());
-		expect(receipt.chain).toBe("MERCADONA, S.A.");
-		expect(receipt.date).toBe("2026-01-07");
-		expect(receipt.lines[1]).toEqual({
+		expect(response.status).toBe(202);
+		const { id } = (await response.json()) as { id: string };
+		const done = await finished(id);
+		expect(done).toMatchObject({ id, chain: "Mercadona", status: "done", reason: null });
+		const receipt = done.receipt;
+		// The chain he picked, whatever the header says ("MERCADONA, S.A.").
+		expect(receipt?.chain).toBe("Mercadona");
+		expect(receipt?.date).toBe("2026-01-07");
+		expect(receipt?.lines[1]).toEqual({
 			raw: "LENTEJA PARD",
 			name: "Lenteja pardina",
 			quantity: 2,
 			amount: { value: 500, unit: "g" },
 			food: true,
 		});
-		expect(receipt.lines.filter((line) => !line.food).map((line) => line.raw)).toEqual([
+		// No amount on the ticket: one pack of the range's product.
+		expect(receipt?.lines.find((line) => line.raw === "YOGUR NATURAL X6")?.amount).toEqual({
+			value: 750,
+			unit: "g",
+		});
+		expect(receipt?.lines.filter((line) => !line.food).map((line) => line.raw)).toEqual([
 			"LAVAVAJILLAS LIMON",
 			"BOLSA PLASTICO",
 		]);
 	});
 
-	it("refuses what is not a JPEG, what is too large, and other methods and paths", async () => {
+	it("tells the phone by push when a ticket is read", async () => {
+		const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+			"deriveBits",
+		]);
+		const p256dh = toBase64Url(await crypto.subtle.exportKey("raw", pair.publicKey));
+		const auth = toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
+		await send("PUT", "/api/push/subscription", {
+			endpoint: `http://${PUSH_HOST}/sub/scan`,
+			keys: { p256dh, auth },
+		});
+		const { id } = (await (await scan(jpeg, "Lidl")).json()) as { id: string };
+		await finished(id);
+		for (let i = 0; i < 40 && !pushed.length; i++) await new Promise((r) => setTimeout(r, 50));
+		expect(pushed.map((one) => one.path)).toEqual(["/sub/scan"]);
+	});
+
+	it("forgets a scan when asked, and keeps nothing of the photo anywhere else", async () => {
+		const { id } = (await (await scan(jpeg)).json()) as { id: string };
+		await finished(id);
+		expect((await api(`/api/receipts/${id}`, { method: "DELETE" })).status).toBe(204);
+		expect((await api(`/api/receipts/${id}`, { method: "DELETE" })).status).toBe(204);
+		expect(await scans()).toEqual([]);
+		expect(await (await api("/api/photos")).json()).toEqual({ photos: [] });
+		expect(await (await api("/api/pantry")).json()).toEqual({ items: [] });
+	});
+
+	it("refuses what is not a JPEG, too large, a chain it has no range for, other methods and paths", async () => {
 		const html = new TextEncoder().encode("<script>alert(1)</script>");
-		const lying = await api("/api/receipts", {
+		const lying = await api("/api/receipts?chain=Lidl", {
 			method: "POST",
 			body: html,
 			headers: { "content-type": "image/jpeg" },
@@ -355,14 +414,50 @@ describe("receipts", () => {
 		const huge = new Uint8Array(1_000_001);
 		huge.set(jpeg);
 		expect((await scan(huge)).status).toBe(413);
-		expect((await api("/api/receipts")).status).toBe(405);
-		expect((await api("/api/receipts/1", { method: "POST", body: jpeg })).status).toBe(404);
+		expect((await scan(jpeg, "Carrefour")).status).toBe(400);
+		expect((await api("/api/receipts", { method: "POST", body: jpeg })).status).toBe(400);
+		expect((await api("/api/receipts", { method: "PUT", body: jpeg })).status).toBe(405);
+		expect((await api("/api/receipts/1", { method: "DELETE" })).status).toBe(404);
+		expect((await api(`/api/receipts/${crypto.randomUUID()}`)).status).toBe(405);
+		expect((await api(`/api/receipts/${crypto.randomUUID()}/x`)).status).toBe(404);
 	});
 
-	it("stores nothing of the photo", async () => {
-		await scan(jpeg);
-		expect(await (await api("/api/photos")).json()).toEqual({ photos: [] });
-		expect(await (await api("/api/pantry")).json()).toEqual({ items: [] });
+	it("keeps ten tickets at most", async () => {
+		for (let i = 0; i < 10; i++) expect((await scan(jpeg)).status).toBe(202);
+		expect((await scan(jpeg)).status).toBe(429);
+	});
+});
+
+describe("catalogues", () => {
+	const range = (chain = "Lidl", extra: object = {}) => ({
+		chain,
+		generated_at: "2026-01-04T10:00:00Z",
+		products: [
+			{ key: "off:9", name: "Garbanzos cocidos", pack_size: 400, pack_unit: "g", ...extra },
+		],
+	});
+
+	it("keeps each chain's range and says how big and how fresh it is", async () => {
+		expect(await (await api("/api/catalogues")).json()).toEqual({ catalogues: [] });
+		const put = await send("PUT", "/api/catalogues/Lidl", range());
+		expect(await put.json()).toEqual({
+			chain: "Lidl",
+			generated_at: "2026-01-04T10:00:00.000Z",
+			products: 1,
+		});
+		expect(await (await api("/api/catalogues")).json()).toEqual({
+			catalogues: [{ chain: "Lidl", generated_at: "2026-01-04T10:00:00.000Z", products: 1 }],
+		});
+	});
+
+	it("refuses a price, another chain than the URL's, an unknown chain, other methods", async () => {
+		expect((await send("PUT", "/api/catalogues/Lidl", range("Lidl", { price: 1.2 }))).status).toBe(
+			400,
+		);
+		expect((await send("PUT", "/api/catalogues/Lidl", range("Mercadona"))).status).toBe(400);
+		expect((await send("PUT", "/api/catalogues/Dia", range())).status).toBe(404);
+		expect((await api("/api/catalogues/Lidl")).status).toBe(405);
+		expect((await api("/api/catalogues", { method: "POST" })).status).toBe(405);
 	});
 });
 
@@ -407,6 +502,21 @@ describe("receipt aliases", () => {
 });
 
 describe("images", () => {
+	it("draws a picture of a dish the publisher has none for, kept as an upload with no preview", async () => {
+		const made = await send("POST", "/api/images/lentejas/generate", {
+			title: "Lentejas estofadas",
+		});
+		expect(made.status).toBe(200);
+		expect(await made.json()).toMatchObject({ recipe: "lentejas", generated: true });
+		const { images } = (await (await api("/api/images")).json()) as { images: object[] };
+		expect(images).toEqual([{ recipe: "lentejas", at: expect.any(String) }]);
+		const picture = await api("/api/images/lentejas");
+		expect(picture.headers.get("content-type")).toBe("image/jpeg");
+		expect((await send("POST", "/api/images/lentejas/generate", {})).status).toBe(400);
+		expect((await api("/api/images/lentejas/generate")).status).toBe(405);
+		expect((await api("/api/images/lentejas/other")).status).toBe(404);
+	});
+
 	const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 	const preview = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 9, 9]);
 	const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));

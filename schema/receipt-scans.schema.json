@@ -1,0 +1,174 @@
+{
+	"title": "Tanda receipt scans",
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"scans": {
+			"maxItems": 10,
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uuid",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+					},
+					"chain": {
+						"type": "string",
+						"enum": [
+							"Mercadona",
+							"Lidl"
+						]
+					},
+					"at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"reading",
+							"done",
+							"failed"
+						]
+					},
+					"reason": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"unreadable",
+									"exhausted",
+									"failed"
+								]
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"receipt": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"chain": {
+										"default": "",
+										"type": "string",
+										"maxLength": 60
+									},
+									"date": {
+										"default": null,
+										"anyOf": [
+											{
+												"type": "string",
+												"format": "date",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"lines": {
+										"minItems": 1,
+										"maxItems": 80,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"raw": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 120
+												},
+												"name": {
+													"default": "",
+													"type": "string",
+													"maxLength": 80
+												},
+												"quantity": {
+													"default": null,
+													"anyOf": [
+														{
+															"type": "number",
+															"exclusiveMinimum": 0,
+															"maximum": 999
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"amount": {
+													"default": null,
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"value": {
+																	"type": "number",
+																	"exclusiveMinimum": 0
+																},
+																"unit": {
+																	"type": "string",
+																	"enum": [
+																		"g",
+																		"ml",
+																		"unit"
+																	]
+																}
+															},
+															"required": [
+																"value",
+																"unit"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"food": {
+													"default": true,
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"raw"
+											],
+											"additionalProperties": false
+										}
+									}
+								},
+								"required": [
+									"lines"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"chain",
+					"at",
+					"status",
+					"reason",
+					"receipt"
+				],
+				"additionalProperties": false
+			}
+		}
+	},
+	"required": [
+		"scans"
+	],
+	"additionalProperties": false
+}

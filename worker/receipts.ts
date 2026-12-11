@@ -1,11 +1,12 @@
 /**
- * Receipts: a photo of one is read by a vision model on Workers AI and answered as suggestions
- * (`Receipt`); what the cook corrects is kept as aliases, so the same line comes right next time.
- * The photo is never stored and nothing of it is logged. The model's answer is untrusted input:
- * it only leaves this file through `readAnswer`.
+ * Receipts: a photo of one is read by a vision model on Workers AI, in the background
+ * (`scans.ts`), and answered as suggestions (`Receipt`); what the cook corrects is kept as
+ * aliases, so the same line comes right next time. The photo is kept only until it is read and
+ * nothing of it is logged. The model's answer is untrusted input: it only leaves this file
+ * through `readAnswer`.
  */
-import type { z } from "zod";
-import { ReceiptAliases } from "../src/contract/receipt.ts";
+import { z } from "zod";
+import { Chain, type Receipt, ReceiptAliases, type ReceiptScans } from "../src/contract/receipt.ts";
 import type { StateRow } from "./index.ts";
 import { readAnswer, SAMPLE_ANSWER } from "./receipt-answer.ts";
 
@@ -79,14 +80,14 @@ function base64(bytes: Uint8Array): string {
 	return btoa(binary);
 }
 
-async function readWithModel(ai: Ai, jpeg: Uint8Array): Promise<unknown> {
+async function readWithModel(ai: Ai, jpeg: Uint8Array, chain: string): Promise<unknown> {
 	const answer = await ai.run(MODEL, {
 		messages: [
 			{ role: "system", content: PROMPT },
 			{
 				role: "user",
 				content: [
-					{ type: "text", text: "Read this receipt." },
+					{ type: "text", text: `Read this ${chain} receipt.` },
 					{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${base64(jpeg)}` } },
 				],
 			},
@@ -98,39 +99,78 @@ async function readWithModel(ai: Ai, jpeg: Uint8Array): Promise<unknown> {
 	return (answer as { response?: unknown }).response;
 }
 
-/** `POST /api/receipts`: a JPEG in, what it says out. */
+/** Why a ticket could not be read, as the phone says it. */
+export class ReadError extends Error {
+	constructor(readonly reason: "unreadable" | "exhausted" | "failed") {
+		super(`read ${reason}`);
+	}
+}
+
+/** What a ticket says, read by the model or, for local runs and tests, the stand-in. */
+export async function readReceipt(
+	ai: Ai,
+	jpeg: Uint8Array,
+	sample: boolean,
+	chain: string,
+): Promise<Receipt> {
+	let answer: unknown;
+	try {
+		answer = sample ? SAMPLE_ANSWER : await readWithModel(ai, jpeg, chain);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		// 3036: the day's free neurons are spent. 5035: the model asks for the paid plan.
+		if (/\b(3036|5035)\b|daily free allocation/i.test(message)) throw new ReadError("exhausted");
+		// Workers AI's error code only: its message could quote what was sent.
+		const code = /\b\d{4}\b/.exec(message)?.[0] ?? null;
+		console.error(JSON.stringify({ message: "receipt reader failed", code }));
+		throw new ReadError("failed");
+	}
+	const receipt = readAnswer(answer);
+	if (!receipt) throw new ReadError("unreadable");
+	return receipt;
+}
+
+/**
+ * `POST /api/receipts?chain=<chain>`: a JPEG in, a scan id out (202); it is read in the
+ * background (`scans.ts`). `GET` lists the scans; `DELETE /api/receipts/<id>` forgets one.
+ */
 export async function receipts(
 	request: Request,
 	env: Env & { RECEIPT_READER?: string },
 	api: Api,
 	rest?: string,
 ): Promise<Response> {
-	if (rest !== undefined) return api.fail(404, "not found");
+	const scans = env.RECEIPT_SCANS.get(env.RECEIPT_SCANS.idFromName("receipts"));
+	if (rest !== undefined) {
+		if (request.method !== "DELETE") return api.fail(405, "method not allowed");
+		if (!z.uuid().safeParse(rest).success) return api.fail(404, "not found");
+		await scans.remove(rest);
+		return api.done();
+	}
+	if (request.method === "GET") return api.json({ scans: await scans.list() } as ReceiptScans);
 	if (request.method !== "POST") return api.fail(405, "method not allowed");
+	const url = new URL(request.url);
+	const chain = Chain.safeParse(url.searchParams.get("chain"));
+	if (!chain.success) return api.fail(400, "chain must be one of Mercadona, Lidl");
 	const bytes = new Uint8Array(await api.body(request, MAX_RECEIPT_BYTES));
 	if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
 		return api.fail(415, "not a JPEG");
 	}
 	// Under `wrangler dev` the AI binding is the real one and an undeclared var in .dev.vars is
 	// not read: a local run that forgot the var must still spend nothing of the allocation.
-	const local = ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
-	let answer: unknown;
-	try {
-		answer =
-			local || env.RECEIPT_READER === "sample" ? SAMPLE_ANSWER : await readWithModel(env.AI, bytes);
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		// 3036: the day's free neurons are spent. 5035: the model asks for the paid plan.
-		if (/\b(3036|5035)\b|daily free allocation/i.test(message)) {
-			return api.fail(429, "allocation exhausted");
-		}
-		// Workers AI's error code only: its message could quote what was sent.
-		const code = /\b\d{4}\b/.exec(message)?.[0] ?? null;
-		console.error(JSON.stringify({ message: "receipt reader failed", code }));
-		return api.fail(502, "reader failed");
-	}
-	const receipt = readAnswer(answer);
-	return receipt ? api.json(receipt) : api.fail(422, "unreadable receipt");
+	const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+	const id = crypto.randomUUID();
+	const kept = await scans.submit(
+		{
+			id,
+			chain: chain.data,
+			at: new Date().toISOString(),
+			origin: url.origin,
+			sample: local || env.RECEIPT_READER === "sample",
+		},
+		bytes,
+	);
+	return kept ? api.json({ id }, 202) : api.fail(429, "too many scans");
 }
 
 /** `GET`, `POST`, `DELETE /api/receipt-aliases`: what the cook taught the app about receipt lines. */

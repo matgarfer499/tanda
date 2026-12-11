@@ -48,6 +48,8 @@ type Props = {
 	week: Week;
 	aliases: ReceiptAlias[];
 	remember: (aliases: ReceiptAlias[]) => void;
+	/** The foods that went to the pantry. */
+	onAdded: (foods: string[]) => void;
 	onClose: () => void;
 };
 
@@ -57,7 +59,7 @@ type Props = {
  * "Añadir a la despensa"; then the amounts add onto what is at home and every correction is
  * remembered for the next receipt.
  */
-export function Review({ receipt, week, aliases, remember, onClose }: Props) {
+export function Review({ receipt, week, aliases, remember, onAdded, onClose }: Props) {
 	const pantry = usePantry();
 	const known = useMemo(() => products(week, pantry.items, aliases), [week, pantry.items, aliases]);
 	const chains = useMemo(
@@ -76,6 +78,7 @@ export function Review({ receipt, week, aliases, remember, onClose }: Props) {
 		const written = confirm(rows, known, pantry.items, chain, new Date().toISOString());
 		for (const item of written.items) pantry.set(item);
 		remember(written.aliases);
+		onAdded(written.items.map((item) => item.food_id));
 		toast.success(
 			ready === 1 ? "1 producto, en la despensa" : `${ready} productos, en la despensa`,
 			{ description: "He apuntado tus correcciones para el próximo ticket." },

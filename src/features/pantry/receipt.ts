@@ -264,3 +264,18 @@ export function confirm(
 	}
 	return { items: [...items.values()], aliases: [...aliases.values()] };
 }
+
+/**
+ * The week's shopping lines a confirmed ticket bought: their food came home and they are not
+ * ticked yet. Ticking them takes them off what is still to buy (the icon's number, "Quedan").
+ */
+export function boughtLines(
+	shopping: Week["shopping"],
+	foods: string[],
+	tick: (item: string) => { checked: boolean } | undefined,
+): string[] {
+	const came = new Set(foods);
+	return shopping
+		.filter((line) => came.has(line.food_id) && !tick(line.id)?.checked)
+		.map((line) => line.id);
+}

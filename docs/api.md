@@ -21,12 +21,17 @@ shapes of `src/contract/` (JSON Schema in `schema/`); a body that does not match
 | `PUT /api/images/:recipe`             | coach | A dish picture: a JPEG of at most 500 KB, plus its preview (below)                                 |
 | `GET /api/images/:recipe?at=<at>`     | phone | The JPEG; `immutable` when `at` is the stored one, else `no-cache`                                 |
 | `DELETE /api/images/:recipe`          | coach | Removes the picture, 204                                                                           |
+| `POST /api/images/:recipe/generate`   | coach | `{ title }`: Workers AI draws a picture of the dish and stores it as an upload with no preview     |
 | `GET /api/push`                       | phone | `{ public_key, timers: [{ id, ends_at }] }`: the VAPID key to subscribe with, the timers scheduled |
 | `PUT /api/push/subscription`          | phone | `{ endpoint, keys: { p256dh, auth } }`, what the browser's `PushSubscription` gives, 204           |
 | `DELETE /api/push/subscription`       | phone | `{ endpoint }`, 204                                                                                |
 | `PUT /api/push/timers`                | phone | `{ id, ends_at, title, url }`: a running timer and when it ends, 204                               |
 | `DELETE /api/push/timers`             | phone | `{ id }`: the timer was paused, reset, or rang with the app in sight, 204                          |
-| `POST /api/receipts`                  | phone | A JPEG of a receipt, at most 1 MB; answers what it says (`receipt.schema.json`)                    |
+| `POST /api/receipts?chain=<chain>`    | phone | A JPEG of a receipt, at most 1 MB, from Mercadona or Lidl; 202 `{ id }`, read in the background    |
+| `GET /api/receipts`                   | phone | `{ scans }` (`receipt-scans.schema.json`): tickets being read, read or failed, newest first        |
+| `DELETE /api/receipts/:id`            | phone | Forgets a ticket (verified or discarded), 204                                                      |
+| `GET /api/catalogues`                 | coach | `{ catalogues: [{ chain, generated_at, products }] }`: each chain's range, its date and size       |
+| `PUT /api/catalogues/:chain`          | coach | A chain's whole range (`catalogue.schema.json`): name and pack size, no prices; replaces the last  |
 | `GET /api/receipt-aliases`            | both  | `{ aliases }` (`receipt-aliases.schema.json`): what receipt lines mean                             |
 | `POST /api/receipt-aliases`           | phone | Aliases to keep, in the same shape, 204                                                            |
 | `DELETE /api/receipt-aliases`         | phone | Forgets every alias, 204                                                                           |
@@ -91,27 +96,48 @@ Photos are the exception: the last upload wins by arrival, since an image has no
 
 ## Receipts
 
-`POST /api/receipts` takes the photo of a shop receipt (a JPEG by its first bytes, whatever the
-header says) and answers the shop, the date and one entry per product line: the text as printed,
-a plain name, how many were bought, what one holds and whether it is food. A vision model on
-Workers AI reads it (`MODEL` in `worker/receipts.ts`, binding `AI`). The photo is not stored and
-nothing of it is logged. The model's answer is untrusted: only what `readAnswer`
-(`worker/receipt-answer.ts`) could fit into the contract is answered, with the lines and every
-text capped. The reading is a suggestion: the phone shows it for the cook to correct and writes
-the pantry itself, through `POST /api/writes`.
+`POST /api/receipts?chain=Mercadona|Lidl` takes the photo of a shop receipt (a JPEG by its first
+bytes, whatever the header says) and answers `202 { id }` at once. The Durable Object
+`ReceiptScans` (`worker/scans.ts`) keeps the photo and reads it on an alarm: a vision model on
+Workers AI (`MODEL` in `worker/receipts.ts`, binding `AI`) gives the shop's lines, and each line
+the ticket gives no amount for gets what one pack holds from the chain's catalogue
+(`worker/catalogue-match.ts`, a port of the coach's matcher). Then the photo is deleted, the
+reading waits in the object and every subscribed phone gets a Web Push ("Ticket leído"). The
+photo is kept only until it is read; nothing of it is logged. The model's answer is untrusted:
+only what `readAnswer` (`worker/receipt-answer.ts`) could fit into the contract is kept.
 
-| Status | `error`                | When                                                                                   |
-| ------ | ---------------------- | -------------------------------------------------------------------------------------- |
-| 413    | `too large`            | The body is over 1 MB                                                                  |
-| 415    | `not a JPEG`           | The body does not start as a JPEG                                                      |
-| 422    | `unreadable receipt`   | The model answered nothing that fits: no product lines                                 |
-| 429    | `allocation exhausted` | The account's free Workers AI allocation for the day is spent (it resets at 00:00 UTC) |
-| 502    | `reader failed`        | Workers AI failed in any other way                                                     |
+`GET /api/receipts` lists the scans: `reading`, `done` with the `receipt`, or `failed` with a
+`reason` (`unreadable`: no product lines; `exhausted`: the day's free Workers AI allocation is
+spent, it resets at 00:00 UTC; `failed`: anything else). The phone shows a finished one as
+"Verifica los productos" in the pantry, writes the pantry itself through `POST /api/writes`, and
+then `DELETE`s the scan. An alarm that is cut short is tried once more without asking the model
+again (its reading is kept before the matching); the second failure hands over the reading
+without packs, or `failed`. Ten scans are kept at most.
+
+| Status | `error`           | When                                                  |
+| ------ | ----------------- | ----------------------------------------------------- |
+| 400    | `chain must be …` | `chain` is missing or not Mercadona or Lidl           |
+| 413    | `too large`       | The body is over 1 MB                                 |
+| 415    | `not a JPEG`      | The body does not start as a JPEG                     |
+| 429    | `too many scans`  | Ten tickets wait already: verify or discard one first |
 
 With the var `RECEIPT_READER=sample`, or when the request is for `localhost`, no model is called:
 every photo answers the same synthetic receipt (`SAMPLE_ANSWER`). The second rule is there because
 under `wrangler dev` the `AI` binding is the real one, on the account Wrangler is logged into: a
-local run or a test must never spend the allocation, whatever its flags.
+local run or a test must never spend the allocation, whatever its flags. The decision is taken at
+the request and kept with the scan, since the alarm has no request. The same rule stores a tiny
+grey stand-in for `POST /api/images/:recipe/generate`.
+
+## Chain catalogues
+
+The publisher uploads each chain's range with `PUT /api/catalogues/:chain`: per product a key, a
+name and what one pack holds (`pack_size`, `pack_unit` g or ml). No price field exists, and the
+schema refuses any field it does not list. The coach builds it from its own private cache, which
+follows its sourcing rules (`docs/plan-supermarkets.md` there), and uploads it on demand
+(`coach mealplan catalogue`) or when it publishes a week and the stored one is a week old. It is
+one row per chain in the `state` table (kind `catalogue`), so a scan never sees half an upload
+and keeps working when a source is down. No catalogue data is in this repo or its fixtures:
+Lidl's terms forbid reproducing its content.
 
 An alias is what the cook taught the app about one receipt line: for a shop (`chain`, compared
 without case) and a line's text (`raw`: lowercase, no accents, single spaces), the product it is

@@ -146,6 +146,36 @@ Not proved anywhere yet: the receipt reader on a real receipt (the tests use a s
 local server cannot reach the model), a push arriving on a locked iPhone, and the CPU time of
 encrypting a push on the free plan.
 
+## Round 3 · tickets, quantities, gallery, the pending count, dish pictures (2026-12-11)
+
+What the owner reported after the Konsta build, the cause found, and what changed.
+
+| Problem                             | Cause                                                                                                                                                                                                      | Change                                                                                                                                                                                                                             |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scanning blocks the app and is slow | The reading was one long request owned by the Pantry screen: leaving it lost the result. The slow part is the vision model                                                                                 | Background job: the Durable Object `ReceiptScans` keeps the photo, reads it on an alarm, deletes the photo, sends a Web Push; Pantry shows "Leyendo…" and then "Verifica los productos", which opens nothing by itself             |
+| No quantities                       | The model only gives a size the ticket prints; nothing knew a pack                                                                                                                                         | Mercadona/Lidl picker; the coach uploads each chain's range (name, pack size, no prices) to `PUT /api/catalogues/:chain`, kept in D1; the job fills each line from it (`worker/catalogue-match.ts`, a port of the coach's matcher) |
+| Camera only                         | `capture="environment"` on the one file input                                                                                                                                                              | The upload sheet has "Hacer foto" and "Elegir de la galería" (a second input without `capture`)                                                                                                                                    |
+| "32 pendientes"                     | The icon counts the week's lines not ticked: 32 lines. His shop went in through a scanned ticket, which writes the pantry and never ticked a line. The deployed data gives 28 today (4 finished on 11 Dec) | Confirming a ticket ticks the week's lines its foods cover; icon and "Quedan" share one rule. His existing lines were left as they are                                                                                             |
+| No dish photos                      | Missing in the data: 0 rows in `images`, every `recipe.image` null. The coach never publishes one: `coach mealplan image` runs only by hand with a file                                                    | `POST /api/images/:recipe/generate` draws one with Workers AI; the coach calls it on publish for dishes without a picture (coach PR)                                                                                               |
+
+Decisions:
+
+- **The job is a Durable Object alarm**, already used by the timers and on the free plan; no
+  Queue or paid feature. Its reading is kept before the matching, so a cut-short alarm never asks
+  the model twice.
+- **The matching runs in the Durable Object, not the Worker**: on his real cache it takes 9 to
+  19 ms of CPU (measured on this laptop), over the Worker's 10 ms on the free plan.
+- **The coach refreshes the catalogue**: Lidl's range is ~900 paced page reads and Open Food Facts
+  needs a contact and rate limits, which a free Worker cannot do. "Weekly" rides on the weekly
+  publish; the coach's own cache is refreshed with `coach supermarkets sync`.
+- **Generated pictures** carry no credit line and no claim to be his dish; his own photo still wins.
+
+Checks: `pnpm test` 252 passed; `pnpm e2e` 147 passed; `pnpm perf` passed on the second run
+(the first had one 51 ms task in a cook-mode swipe, code this round does not touch).
+
+Needs the phone: the push when a ticket is read, the photo library in the iOS picker, a real
+ticket against the real catalogue once the coach has uploaded it.
+
 ## Konsta UI (2026-12-11)
 
 The owner's decision after using the app on his iPhone: Liquid Glass UI (`src/shared/liquid-glass/`,

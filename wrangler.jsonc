@@ -24,8 +24,18 @@
 	// with `wrangler dev --local` and the tests drop it, and both read a sample receipt.
 	"ai": { "binding": "AI" },
 	// Timer notifications (worker/push.ts): the running timers, and the alarm for the next end.
-	"durable_objects": { "bindings": [{ "name": "PUSH_TIMERS", "class_name": "PushTimers" }] },
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["PushTimers"] }],
+	// Tickets read in the background (worker/scans.ts): the photo until it is read, the reading
+	// until the cook verifies it.
+	"durable_objects": {
+		"bindings": [
+			{ "name": "PUSH_TIMERS", "class_name": "PushTimers" },
+			{ "name": "RECEIPT_SCANS", "class_name": "ReceiptScans" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["PushTimers"] },
+		{ "tag": "v2", "new_sqlite_classes": ["ReceiptScans"] }
+	],
 	"vars": {
 		// The public half of the VAPID pair (docs/dev-setup.md); the private half is the secret
 		// VAPID_PRIVATE_KEY. Empty: no notifications.

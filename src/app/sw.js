@@ -62,7 +62,8 @@ self.addEventListener("push", (event) => {
 	);
 });
 
-// Where a notification may lead: cook mode on this origin, or the app's first screen.
+// Where a notification may lead: cook mode or the pantry (a ticket read, worker/scans.ts) on
+// this origin, or the app's first screen.
 function target(link) {
 	let url;
 	try {
@@ -70,7 +71,8 @@ function target(link) {
 	} catch {
 		return "/";
 	}
-	const ours = url.origin === self.location.origin && /^\/cocina\/[a-z0-9-]+$/.test(url.pathname);
+	const ours =
+		url.origin === self.location.origin && /^\/(cocina\/[a-z0-9-]+|despensa)$/.test(url.pathname);
 	return ours ? url.pathname + url.search : "/";
 }
 
