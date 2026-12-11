@@ -86,6 +86,14 @@
 		--glass: #1c1f27;
 	}
 }
+/* Konsta's own glass (the tab bar's pill) goes solid too. */
+@media (prefers-reduced-transparency: reduce) {
+	.k-glass {
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		background: var(--glass);
+	}
+}
 /* Konsta paints a dark page black; the page keeps its own colours. */
 html.dark {
 	background: var(--page);

@@ -97,6 +97,7 @@ export function Settings() {
 						autoCapitalize="none"
 						autoCorrect="off"
 						spellCheck="false"
+						enterKeyHint="done"
 						placeholder="Pega aquí el token"
 						aria-describedby="token-help"
 						value={value}

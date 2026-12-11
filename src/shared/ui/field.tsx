@@ -4,7 +4,8 @@ import type { AriaAttributes, ComponentProps } from "react";
 /**
  * One Konsta input (or select, with `type="select"` and its options as children) in a rounded
  * box of its own. Konsta hands the input no attributes but its own, so the `aria-*` ones (the
- * name of a field with no label in sight, what describes it) are set on it here.
+ * name of a field with no label in sight, what describes it) and the return key's word are set
+ * on it here.
  */
 export function Field({
 	className = "",

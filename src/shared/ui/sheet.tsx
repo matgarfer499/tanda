@@ -102,6 +102,8 @@ export function Sheet({
 		const before = document.activeElement as HTMLElement | null;
 		const app = document.getElementById("root");
 		app?.setAttribute("inert", "");
+		// The page behind stays where it is while the sheet is up.
+		document.documentElement.style.overflow = "hidden";
 		panel.current?.focus({ preventScroll: true });
 		const key = (event: KeyboardEvent) => {
 			if (event.key === "Escape") close.current();
@@ -109,6 +111,7 @@ export function Sheet({
 		document.addEventListener("keydown", key);
 		return () => {
 			app?.removeAttribute("inert");
+			document.documentElement.style.overflow = "";
 			document.removeEventListener("keydown", key);
 			before?.focus({ preventScroll: true });
 		};

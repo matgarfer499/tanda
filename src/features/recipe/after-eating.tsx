@@ -91,6 +91,7 @@ export function AfterEating({
 			<Field
 				aria-label="Qué cambiarías la próxima vez"
 				placeholder="¿Qué cambiarías la próxima vez?"
+				enterKeyHint="done"
 				maxLength={500}
 				inputClassName="text-ellipsis"
 				value={note}
