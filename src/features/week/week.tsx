@@ -1,8 +1,8 @@
+import { Segmented, SegmentedButton } from "konsta/react";
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { SwapSheet } from "@/features/swap/swap-sheet";
 import { useTanda } from "@/shared/data/week";
-import { GlassCard, GlassTabs } from "@/shared/liquid-glass";
 import { Screen } from "@/shared/ui/screen";
 import { DayTotals } from "./day-totals";
 import { MealRow } from "./meal-row";
@@ -17,17 +17,31 @@ export function WeekScreen() {
 	const [view, setView] = useState<View>("current");
 	const showing = view === "next" && weeks.next ? weeks.next : undefined;
 	const tabs = weeks.next ? (
-		<GlassTabs<View>
+		<Segmented
+			strong
+			rounded
+			role="radiogroup"
 			aria-label="Semana en pantalla"
-			size="lg"
-			value={view}
-			onValueChange={setView}
-			className="w-full [&_[role=radio]]:flex-1"
-			options={[
-				{ value: "current", label: "Esta semana" },
-				{ value: "next", label: "La próxima" },
-			]}
-		/>
+			colors={{ strongBgIos: "bg-fill", strongHighlightBgIos: "bg-card" }}
+		>
+			{(
+				[
+					["current", "Esta semana"],
+					["next", "La próxima"],
+				] as const
+			).map(([value, label]) => (
+				<SegmentedButton
+					key={value}
+					role="radio"
+					aria-checked={view === value}
+					active={view === value}
+					className={`h-11 ${view === value ? "text-ink!" : "text-ink2!"}`}
+					onClick={() => setView(value)}
+				>
+					{label}
+				</SegmentedButton>
+			))}
+		</Segmented>
 	) : null;
 	return (
 		<Screen className="gap-5 pb-[calc(var(--bar)+1.5rem)]">
@@ -84,8 +98,9 @@ function WeekBody({ weekId, tabs }: { weekId: string | undefined; tabs: ReactNod
 						// Past days stay, quieter.
 						animate={{ opacity: past ? 0.62 : 1, y: 0 }}
 						transition={{
-							duration: 0.4,
-							ease: [0.23, 1, 0.32, 1],
+							type: "spring",
+							duration: 0.5,
+							bounce: 0,
 							delay: reduce || entered ? 0 : (DELAYS[position] ?? 0.22),
 						}}
 					>
@@ -104,7 +119,7 @@ function WeekBody({ weekId, tabs }: { weekId: string | undefined; tabs: ReactNod
 							) : null}
 						</h2>
 						{lines.length ? (
-							<GlassCard className="rounded-card">
+							<div className="card rounded-card">
 								{lines.map((line, index) => (
 									<MealRow
 										key={line.meal.id}
@@ -117,7 +132,7 @@ function WeekBody({ weekId, tabs }: { weekId: string | undefined; tabs: ReactNod
 										onSwap={past ? undefined : () => setSwapping(line.meal.id)}
 									/>
 								))}
-							</GlassCard>
+							</div>
 						) : null}
 						<DayTotals
 							totals={day.totals}

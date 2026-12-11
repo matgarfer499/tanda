@@ -1,11 +1,12 @@
 /**
  * The five-star rating, as the recipe screen and the end of cook mode both take it: a radio group
- * of five glass buttons, each at least 44 pt, and a word under them for the value. Tapping a star
+ * of five buttons, each at least 44 pt, and a word under them for the value. Tapping a star
  * sets it; tapping the one already chosen changes nothing (a rating cannot be taken back, so a
  * stray tap must not clear it). The stars up to the chosen one fill in turn.
  */
+import { Button } from "konsta/react";
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef } from "react";
-import { GlassButton } from "@/shared/liquid-glass";
+import { NEUTRAL } from "./button";
 import { STARS, starDelay, starName, starsLabel } from "./ratings";
 
 /** Lucide's star (ISC). */
@@ -81,8 +82,11 @@ export function Stars({
 				onKeyDown={key}
 			>
 				{STARS.map((star) => (
-					<GlassButton
+					<Button
 						key={star}
+						tonal
+						rounded
+						colors={NEUTRAL}
 						ref={(el: HTMLButtonElement | null) => {
 							buttons.current[star - 1] = el;
 						}}
@@ -91,14 +95,12 @@ export function Stars({
 						aria-label={starName(star)}
 						tabIndex={star === value || (value === undefined && star === 1) ? 0 : -1}
 						data-on={star <= now ? "" : undefined}
-						material="tinted"
-						pull={false}
 						onClick={() => choose(star)}
 						style={{ "--d": `${starDelay(star, from, now)}ms` } as CSSProperties}
-						className="group/star h-14! max-w-14 min-w-0! flex-1 bg-fill px-0!"
+						className="group/star h-14 min-w-0 max-w-14 flex-1 px-0"
 					>
 						<StarShape />
-					</GlassButton>
+					</Button>
 				))}
 			</div>
 			<p id={id} aria-live="polite" className="min-h-6 font-semibold text-ink text-base">

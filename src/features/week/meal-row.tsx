@@ -4,7 +4,6 @@ import { tv } from "tailwind-variants";
 import { SwapButton } from "@/features/swap/swap-button";
 import { Icon } from "@/shared/icons";
 import { Vessel } from "@/shared/icons/vessel";
-import { GlassButton } from "@/shared/liquid-glass";
 import { DishPhoto } from "@/shared/ui/dish-photo";
 import { cookedOn, type MealKind, type MealLine, minutes } from "./meals";
 
@@ -59,9 +58,10 @@ type MealRowProps = {
 };
 
 /**
- * One meal: photo, which meal it is, the dish and how it gets to the plate. The whole row opens
- * the recipe; the swap button sits beside it. Under a swap the photo travels to the slot it
- * moved to (a shared layout animation) and the words come in.
+ * One meal: photo, which meal it is, the dish and how it gets to the plate. The row itself is
+ * the link to the recipe, so a touch anywhere on it opens it; the swap button sits beside it,
+ * outside the link. Under a swap the photo travels to the slot it moved to (a shared layout
+ * animation, done with transforms) and the words come in.
  */
 export function MealRow({
 	line,
@@ -84,29 +84,8 @@ export function MealRow({
 				: line.minutes !== null
 					? minutes(line.minutes)
 					: "";
-	return (
-		<motion.div
-			className={`relative flex items-center gap-2 p-3 ${divided ? "border-line border-t" : ""}`}
-			initial={delay === undefined ? false : { opacity: 0, y: reduce ? 0 : 10 }}
-			animate={{ opacity: 1, y: 0 }}
-			transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1], delay: reduce ? 0 : (delay ?? 0) }}
-		>
-			{/* The row is the link: a glass layer over it takes the press, the content moves under it. */}
-			{recipeId ? (
-				<GlassButton
-					asChild
-					pull={false}
-					material="tinted"
-					className="absolute inset-0 z-10 rounded-[calc(var(--radius-card)-0.5rem)]! bg-transparent"
-				>
-					<Link
-						to="/receta/$recipeId"
-						params={{ recipeId }}
-						search={{ meal: meal.id, ...(week ? { week } : {}) }}
-						aria-label={`${meal.meal}: ${line.title}. ${LABELS[line.kind]}${detail ? `, ${detail}` : ""}`}
-					/>
-				</GlassButton>
-			) : null}
+	const content = (
+		<>
 			<motion.div
 				{...(reduce ? {} : { layoutId: `photo-${origin}` })}
 				transition={spring}
@@ -126,7 +105,6 @@ export function MealRow({
 				animate={{ opacity: 1, x: 0 }}
 				transition={{ ...spring, delay: 0.08 }}
 				className="min-w-0 flex-1"
-				aria-hidden={recipeId ? true : undefined}
 			>
 				<p className="text-ink2 text-sm">{meal.meal}</p>
 				<p className="font-semibold text-[1.0625rem] leading-snug">{line.title}</p>
@@ -135,7 +113,30 @@ export function MealRow({
 					{detail ? <span>{detail}</span> : null}
 				</p>
 			</motion.div>
-			{onSwap ? <SwapButton onClick={onSwap} label={swapLabel} /> : null}
+		</>
+	);
+	const face = "flex min-w-0 flex-1 items-center gap-2 p-3";
+	return (
+		<motion.div
+			className={`group/row flex items-center ${divided ? "border-line border-t" : ""}`}
+			initial={delay === undefined ? false : { opacity: 0, y: reduce ? 0 : 10 }}
+			animate={{ opacity: 1, y: 0 }}
+			transition={{ type: "spring", duration: 0.5, bounce: 0, delay: reduce ? 0 : (delay ?? 0) }}
+		>
+			{recipeId ? (
+				<Link
+					to="/receta/$recipeId"
+					params={{ recipeId }}
+					search={{ meal: meal.id, ...(week ? { week } : {}) }}
+					aria-label={`${meal.meal}: ${line.title}. ${LABELS[line.kind]}${detail ? `, ${detail}` : ""}`}
+					className={`press ${face} rounded-2xl group-first/row:rounded-t-card group-last/row:rounded-b-card`}
+				>
+					{content}
+				</Link>
+			) : (
+				<div className={face}>{content}</div>
+			)}
+			{onSwap ? <SwapButton onClick={onSwap} label={swapLabel} className="mr-3" /> : null}
 		</motion.div>
 	);
 }

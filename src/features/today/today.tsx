@@ -18,7 +18,7 @@ import {
 } from "@/features/week/meals";
 import { type Tanda, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { GlassButton, GlassCard } from "@/shared/liquid-glass";
+import { ButtonLink, NEUTRAL } from "@/shared/ui/button";
 import { DishPhoto } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
 import { servingsLabel } from "@/shared/ui/words";
@@ -28,7 +28,6 @@ const shortName = (title: string) => (title.split(" ")[0] ?? title).toLowerCase(
 
 /** Uneven gaps: the hero first, then the rows in a quickening run. */
 const DELAYS = [0.1, 0.16, 0.21, 0.25, 0.28];
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 /** Today: the dish to cook, the rest of the day, what to do ahead and how the day adds up. */
 export function Today() {
@@ -58,7 +57,7 @@ export function Today() {
 			<motion.header
 				initial={{ opacity: 0, y: reduce ? 0 : 8 }}
 				animate={{ opacity: 1, y: 0 }}
-				transition={{ duration: 0.35, ease: EASE_OUT }}
+				transition={{ type: "spring", duration: 0.45, bounce: 0 }}
 			>
 				<p className="font-semibold text-ink2">
 					{dayName(day.date)} {dayNumber(day.date)}
@@ -73,22 +72,15 @@ export function Today() {
 					animate={{ opacity: 1, y: 0, scale: 1 }}
 					transition={{ type: "spring", duration: 0.55, bounce: 0.1, delay: reduce ? 0 : 0.05 }}
 				>
-					<GlassCard className="flex flex-col gap-3 rounded-card p-3">
-						{/* The photo and the words open the recipe; the glass over them takes the press. */}
-						<div className="relative flex flex-col gap-3">
-							<GlassButton
-								asChild
-								pull={false}
-								material="tinted"
-								className="absolute inset-0 z-10 rounded-[1.1rem]! bg-transparent"
-							>
-								<Link
-									to="/receta/$recipeId"
-									params={{ recipeId: hero.recipeId }}
-									search={{ meal: hero.meal.id }}
-									aria-label={`Ver la receta de ${hero.title}`}
-								/>
-							</GlassButton>
+					<div className="card flex flex-col gap-3 rounded-card p-3">
+						{/* The photo and the words are the link to the recipe. */}
+						<Link
+							to="/receta/$recipeId"
+							params={{ recipeId: hero.recipeId }}
+							search={{ meal: hero.meal.id }}
+							aria-label={`Ver la receta de ${hero.title}`}
+							className="press flex flex-col gap-3 rounded-[1.1rem] pb-1"
+						>
 							<div className="relative">
 								<motion.div
 									key={hero.recipeId}
@@ -126,31 +118,25 @@ export function Today() {
 									) : null}
 								</p>
 							</div>
-						</div>
+						</Link>
 						<div className="flex items-center gap-2">
-							<GlassButton
-								asChild
-								size="lg"
-								pull={false}
-								material="tinted"
-								icon={<PressIcon name="play" />}
-								iconPosition="start"
-								className="flex-1 bg-accent text-on-accent"
+							<ButtonLink
+								large
+								rounded
+								className="min-w-0 flex-1 gap-2"
+								to="/cocina/$recipeId"
+								params={{ recipeId: hero.recipeId }}
+								search={{ meal: hero.meal.id }}
 							>
-								<Link
-									to="/cocina/$recipeId"
-									params={{ recipeId: hero.recipeId }}
-									search={{ meal: hero.meal.id }}
-								>
-									{cooked ? "Cocinar otra vez" : "Empezar a cocinar"}
-								</Link>
-							</GlassButton>
+								<PressIcon name="play" />
+								{cooked ? "Cocinar otra vez" : "Empezar a cocinar"}
+							</ButtonLink>
 							<SwapButton
 								label={swapLabel(hero.meal.meal)}
 								onClick={() => setSwapping(hero.meal.id)}
 							/>
 						</div>
-					</GlassCard>
+					</div>
 				</motion.div>
 			) : (
 				<motion.p
@@ -167,14 +153,14 @@ export function Today() {
 					<h2 id="notes" className="font-semibold text-ink2">
 						Para ir adelantando
 					</h2>
-					<GlassCard className="flex flex-col gap-3 rounded-card p-4">
+					<div className="card flex flex-col gap-3 rounded-card p-4">
 						{day.notes.map((note) => (
 							<p key={note} className="flex gap-3">
 								<Icon name="bulb" size={22} className="mt-0.5 text-hot" />
 								<span>{note}</span>
 							</p>
 						))}
-					</GlassCard>
+					</div>
 				</section>
 			) : null}
 
@@ -183,7 +169,7 @@ export function Today() {
 					<h2 id="rest" className="font-semibold text-ink2">
 						El resto del día
 					</h2>
-					<GlassCard className="rounded-card">
+					<div className="card rounded-card">
 						{rest.map((line, index) => (
 							<MealRow
 								key={line.meal.id}
@@ -196,7 +182,7 @@ export function Today() {
 								onSwap={routine.has(line.meal.meal) ? undefined : () => setSwapping(line.meal.id)}
 							/>
 						))}
-					</GlassCard>
+					</div>
 				</section>
 			) : null}
 
@@ -207,12 +193,18 @@ export function Today() {
 				className="px-1"
 			/>
 
-			<GlassButton asChild size="md" pull={false} className="self-center">
-				<Link to="/ajustes" aria-label="Ajustes">
-					<Icon name="settings" size={18} />
-					Ajustes
-				</Link>
-			</GlassButton>
+			<ButtonLink
+				tonal
+				rounded
+				inline
+				colors={NEUTRAL}
+				className="h-11 gap-2 self-center px-5"
+				to="/ajustes"
+				aria-label="Ajustes"
+			>
+				<Icon name="settings" size={18} />
+				Ajustes
+			</ButtonLink>
 
 			<SwapSheet tanda={tanda} mealId={swapping} onClose={() => setSwapping(null)} />
 		</Screen>
@@ -230,9 +222,9 @@ function OutsideWeek({ tanda }: { tanda: Tanda }) {
 			<p className="text-ink2">
 				{`La semana publicada va ${range.charAt(0).toLowerCase()}${range.slice(1)}.`}
 			</p>
-			<GlassButton asChild size="lg" className="self-start">
-				<Link to="/semana">Ver la semana</Link>
-			</GlassButton>
+			<ButtonLink large rounded inline className="self-start px-6" to="/semana">
+				Ver la semana
+			</ButtonLink>
 		</Screen>
 	);
 }

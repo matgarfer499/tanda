@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/shared/icons";
 
 /**
- * An animated icon that plays when the button or link around it is pressed. It listens to the
- * host itself, so the glass button holding it sees the same element every render (a changed
- * `icon` would make the glass swap it for a new one, and nothing would play).
+ * An animated icon that plays the moment the button or link around it is pressed: it listens
+ * to the host's pointer-down itself, so the host needs no wiring.
  */
 export function PressIcon({ name }: { name: IconName }) {
 	const ref = useRef<HTMLSpanElement>(null);

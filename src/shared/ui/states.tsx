@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ErrorComponentProps, Link } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
+import { Button } from "konsta/react";
 import { ApiError } from "@/shared/data/api";
 import { NoWeekError } from "@/shared/data/week";
-import { GlassButton } from "@/shared/liquid-glass";
+import { ButtonLink, NEUTRAL } from "@/shared/ui/button";
 import { Screen } from "@/shared/ui/screen";
 
 /** Shown while a screen reads its week. Appears late, so a fast read shows nothing at all. */
@@ -44,13 +45,13 @@ export function Problem({ error, reset }: ErrorComponentProps) {
 			<h1 className="font-bold text-2xl">{title}</h1>
 			<p className="text-ink2">{detail}</p>
 			<div className="mt-3 flex gap-3">
-				<GlassButton size="lg" onClick={retry}>
+				<Button large rounded inline tonal colors={NEUTRAL} className="px-6" onClick={retry}>
 					Reintentar
-				</GlassButton>
+				</Button>
 				{settings ? (
-					<GlassButton size="lg" material="tinted" className="bg-accent text-on-accent" asChild>
-						<Link to="/ajustes">Abrir Ajustes</Link>
-					</GlassButton>
+					<ButtonLink large rounded inline className="px-6" to="/ajustes">
+						Abrir Ajustes
+					</ButtonLink>
 				) : null}
 			</div>
 		</Screen>
