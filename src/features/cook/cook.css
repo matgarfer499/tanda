@@ -49,7 +49,11 @@
 	stroke: var(--accent);
 	stroke-linecap: round;
 	stroke-dasharray: 1;
-	transition: stroke-dashoffset 0.3s linear;
+}
+/* A chip floats over the page that scrolls under it, so it is solid. */
+.cook-chip {
+	background: var(--card);
+	box-shadow: var(--lift);
 }
 .cook-timer[data-phase="running"],
 .cook-chip[data-phase="running"] {
@@ -102,31 +106,14 @@
 	}
 }
 
-/* ── What a step uses: a ring that fills and a tick that draws itself ── */
-.cook-check {
-	border: 2px solid var(--ink2);
+/* ── What a step uses: the tick springs into its ring ── */
+.cook-use .k-checkbox svg {
 	transition:
-		background-color 0.2s ease,
-		border-color 0.2s ease;
+		scale 0.3s var(--cook-spring),
+		opacity 0.12s ease;
 }
-.cook-check path {
-	stroke-dasharray: 1;
-	stroke-dashoffset: 1;
-	transition: stroke-dashoffset 0.28s var(--ease-out) 0.06s;
-}
-[aria-checked="true"] > .cook-check,
-[aria-checked="true"] .cook-check {
-	background: var(--cook-accent);
-	border-color: var(--cook-accent);
-	animation: cook-pop 0.42s var(--cook-spring);
-}
-[aria-checked="true"] .cook-check path {
-	stroke-dashoffset: 0;
-}
-@keyframes cook-pop {
-	from {
-		transform: scale(0.78);
-	}
+.cook-use[aria-checked="false"] .k-checkbox svg {
+	scale: 0.4;
 }
 .cook-use-name {
 	transition: opacity 0.25s ease;

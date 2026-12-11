@@ -55,7 +55,7 @@ export function Stage({
 	return (
 		<section
 			aria-label="Utensilio y fuego"
-			className="glass mx-5 flex h-[5.75rem] shrink-0 items-center gap-3 rounded-card px-4"
+			className="card mx-5 flex h-[5.75rem] shrink-0 items-center gap-3 rounded-card px-4"
 		>
 			<div className="relative h-14 w-[5.25rem] shrink-0 text-ink">
 				<AnimatePresence custom={direction} initial={false} mode="popLayout">

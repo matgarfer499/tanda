@@ -1,35 +1,22 @@
 import type { ReactNode } from "react";
 import type { Step } from "@/contract/week";
 import { Icon } from "@/shared/icons";
-import { GlassButton } from "@/shared/liquid-glass";
+import { CheckMark } from "@/shared/ui/check";
 import { lowerFirst } from "@/shared/ui/words";
 import { stepTitle, type UseRow } from "./step-view.ts";
 import { TimerCard, type TimerSpec } from "./timer-ui.tsx";
 import type { TimerRecord } from "./timers.ts";
 
-/** One row of what the step uses. Its tick is `aria-checked`; the drawing follows it in CSS. */
-function UseFace({ food, hint, amount }: Pick<UseRow, "food" | "hint" | "amount">) {
+/** One row of what the step uses: the row is the checkbox, the mark is its drawing. */
+function UseFace({
+	food,
+	hint,
+	amount,
+	checked,
+}: Pick<UseRow, "food" | "hint" | "amount"> & { checked: boolean }) {
 	return (
 		<>
-			<span
-				aria-hidden="true"
-				className="cook-check grid size-7 shrink-0 place-items-center rounded-full"
-			>
-				<svg
-					aria-hidden="true"
-					className="size-4!"
-					fill="none"
-					height="16"
-					stroke="#fff"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-					strokeWidth="3.2"
-					viewBox="0 0 24 24"
-					width="16"
-				>
-					<path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
-				</svg>
-			</span>
+			<CheckMark checked={checked} className="[&>i]:size-7" />
 			<span className="cook-use-name min-w-0 flex-1 text-left text-lg leading-tight">
 				{food}
 				{hint ? (
@@ -97,20 +84,24 @@ export function StepPage({ step, rows, timers, ticked, onTick, onTimer, active }
 				</div>
 			) : null}
 			{rows.length ? (
-				<ul aria-label="Ingredientes de este paso" className="glass overflow-hidden rounded-card">
+				<ul aria-label="Ingredientes de este paso" className="card overflow-hidden rounded-card">
 					{rows.map((row) => (
 						<li className="border-line border-b last:border-b-0" key={row.id}>
-							<GlassButton
+							{/* biome-ignore lint/a11y/useSemanticElements: Konsta's own checkbox input is display:none, so the row is the control */}
+							<button
 								aria-checked={ticked.has(row.id)}
-								className="min-h-14 w-full justify-start gap-3 rounded-none px-4 py-2 text-ink"
-								material="tinted"
+								className="cook-use press flex min-h-14 w-full items-center gap-3 px-4 py-2 text-ink"
 								onClick={() => onTick(row.id)}
-								pull={false}
 								role="checkbox"
-								size="lg"
+								type="button"
 							>
-								<UseFace amount={row.amount} food={row.food} hint={row.hint} />
-							</GlassButton>
+								<UseFace
+									amount={row.amount}
+									checked={ticked.has(row.id)}
+									food={row.food}
+									hint={row.hint}
+								/>
+							</button>
 						</li>
 					))}
 				</ul>
