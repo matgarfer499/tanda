@@ -1,6 +1,7 @@
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import {
 	type ReactNode,
+	startTransition,
 	useDeferredValue,
 	useEffect,
 	useLayoutEffect,
@@ -109,10 +110,10 @@ export function Pager({
 					if (next === index) settle(-index * width, velocity.x);
 					else {
 						// The slide starts now, with the finger's speed; the page's own content (a render
-						// of the whole step) follows in a task of its own and never holds this frame up.
+						// of the whole step) follows as a transition, rendered in slices between frames.
 						heading.current = next;
 						settle(-next * width, velocity.x);
-						setTimeout(() => onChange(next));
+						setTimeout(() => startTransition(() => onChange(next)));
 					}
 				}}
 				onDragStart={() => {
