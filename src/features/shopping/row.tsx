@@ -1,9 +1,8 @@
 import { motion } from "motion/react";
 import { tv } from "tailwind-variants";
 import type { ShoppingItem } from "@/contract/week";
-import { Checkbox } from "@/shared/liquid-glass/controls/Checkbox";
+import { CheckMark } from "@/shared/ui/check";
 import { lineAmount } from "./lines";
-import { hasWebGL2 } from "./webgl";
 
 /** Where a bought line goes on "Finalizar compra": its offset from where it stands. */
 export type Flight = Record<string, { x: number; y: number; delay: number }>;
@@ -11,45 +10,26 @@ export type Flight = Record<string, { x: number; y: number; delay: number }>;
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
 
+// A ticked line is struck at once and dims: opacity is all that animates.
 const name = tv({
-	base: "min-w-0 flex-1 font-semibold text-[1.0625rem] leading-snug line-through decoration-2 decoration-transparent transition-[color,text-decoration-color] duration-200 ease-out [text-wrap:pretty]",
-	variants: { ticked: { true: "text-ink2 decoration-ink2", false: "text-ink" } },
+	base: "min-w-0 flex-1 font-semibold text-[1.0625rem] leading-snug transition-opacity duration-200 ease-out [text-wrap:pretty]",
+	variants: { ticked: { true: "line-through decoration-2 opacity-60", false: "" } },
 });
 
 /**
- * The tick, as a ring that fills and draws its check. The kit's Checkbox does it in WebGL2;
- * without WebGL2 it is invisible, so this one stands in, drawn in CSS and SVG.
+ * The tick: the mark gives under the finger the moment it lands, and its check swells in as the
+ * line is ticked. Transitions on transform, so a second tap turns them round. Konsta's empty ring
+ * is too faint on the card to read as a control: it takes the ink of the amounts.
  */
-function StandIn({ checked }: { checked: boolean }) {
-	return (
-		<span
-			aria-hidden="true"
-			className={`pointer-events-none absolute inset-0 grid place-items-center rounded-full border-2 transition-[background-color,border-color] duration-200 ease-out ${checked ? "border-accent bg-accent" : "border-ink2"}`}
-		>
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 24 24"
-				className="size-5 fill-none stroke-white stroke-[3]"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-			>
-				<path
-					d="M6 12.5l4 4 8-9"
-					pathLength={1}
-					strokeDasharray={1}
-					strokeDashoffset={checked ? 0 : 1}
-					className="transition-[stroke-dashoffset] delay-75 duration-300 ease-out"
-				/>
-			</svg>
-		</span>
-	);
-}
+const mark = tv({
+	base: "transition-transform duration-200 ease-swell group-active:scale-85 [&_svg]:transition-transform [&_svg]:duration-200 [&_svg]:ease-swell",
+	variants: { ticked: { true: "", false: "[&>i]:border-ink2 [&_svg]:scale-50" } },
+});
 
 type RowProps = { line: ShoppingItem; ticked: boolean; onTick: (checked: boolean) => void };
 
 /**
- * One line of the list. The whole row is the target; the kit's Checkbox inside is the control
- * keyboards and screen readers use, named with the line and its amount.
+ * One line of the list. The whole row is the checkbox, named with the line and its amount.
  */
 export function LineRow({ line, ticked, onTick }: RowProps) {
 	const amount = lineAmount(line);
@@ -84,33 +64,19 @@ export function LineRow({ line, ticked, onTick }: RowProps) {
 			exit="out"
 			style={{ zIndex: 1 }}
 		>
-			{/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the checkbox inside is the control for keyboards and screen readers; the row only widens the target for a thumb */}
-			<div
-				className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[inherit] px-4 py-2 transition-colors duration-100 active:bg-fill"
-				onClick={(event) => {
-					if ((event.target as HTMLElement).closest('[role="checkbox"], label')) return;
-					onTick(!ticked);
-				}}
+			{/* biome-ignore lint/a11y/useSemanticElements: a native checkbox cannot hold the mark and the words, and the app draws no bare ones */}
+			<button
+				type="button"
+				role="checkbox"
+				aria-checked={ticked}
+				aria-label={amount ? `${line.line}, ${amount}` : line.line}
+				className="press group flex min-h-14 w-full items-center gap-3 rounded-[inherit] px-4 py-2 text-left"
+				onClick={() => onTick(!ticked)}
 			>
-				<span className="relative size-7 shrink-0 [&_label]:sr-only">
-					{hasWebGL2() ? null : <StandIn checked={ticked} />}
-					<Checkbox
-						size="lg"
-						shape="circle"
-						checked={ticked}
-						onChange={onTick}
-						label={amount ? `${line.line}, ${amount}` : line.line}
-					/>
-				</span>
-				<span aria-hidden="true" className={name({ ticked })}>
-					{line.line}
-				</span>
-				{amount ? (
-					<span aria-hidden="true" className="shrink-0 text-ink2 tabular-nums">
-						{amount}
-					</span>
-				) : null}
-			</div>
+				<CheckMark checked={ticked} className={mark({ ticked })} />
+				<span className={name({ ticked })}>{line.line}</span>
+				{amount ? <span className="shrink-0 text-ink2 tabular-nums">{amount}</span> : null}
+			</button>
 		</motion.li>
 	);
 }
