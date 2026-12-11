@@ -1,11 +1,17 @@
 /**
- * Receipts: sending a photo of one to be read, and what the cook taught the app about its
- * lines (aliases). Reading needs a connection. Aliases are sent as the cook confirms; when that
+ * Receipts: sending a photo of one to be read in the background, the readings that wait to be
+ * verified, and what the cook taught the app about its lines (aliases). Sending needs a connection. Aliases are sent as the cook confirms; when that
  * fails they wait on the phone and go with the next try, so a correction is never typed twice.
  */
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
-import type { Receipt, ReceiptAlias, ReceiptAliases } from "../../contract/receipt.ts";
+import type {
+	Chain,
+	ReceiptAlias,
+	ReceiptAliases,
+	ReceiptScan,
+	ReceiptScans,
+} from "../../contract/receipt.ts";
 import { ApiError, amend, api, read } from "./api.ts";
 import { resize } from "./photos.ts";
 
@@ -19,13 +25,6 @@ const aliasesQuery = queryOptions({
 	queryKey: ["receipt-aliases"],
 	queryFn: () => read<ReceiptAliases>(PATH),
 });
-
-/** Why a receipt could not be read, for the screen to say it in words. */
-export class ScanError extends Error {
-	constructor(readonly reason: "offline" | "unreadable" | "exhausted" | "failed") {
-		super(`scan ${reason}`);
-	}
-}
 
 /** `stored` with `newer` laid over it: per chain and line, the later `at` wins, as on the server. */
 export function mergeAliases(stored: ReceiptAlias[], newer: ReceiptAlias[]): ReceiptAlias[] {
@@ -46,8 +45,30 @@ function pending(): ReceiptAlias[] {
 	}
 }
 
-/** Reads the photo of a receipt: scaled down on the phone, read by the API, stored nowhere. */
-export async function scanReceipt(file: Blob): Promise<Receipt> {
+/** Why a ticket could not be sent, for the screen to say it in words. */
+export class ScanError extends Error {
+	constructor(readonly reason: "offline" | "unreadable" | "full" | "failed") {
+		super(`scan ${reason}`);
+	}
+}
+
+/**
+ * The tickets sent to be read and what became of them. Asked again every few seconds while one
+ * is still being read, and whenever the app comes back to the front.
+ */
+export const scansQuery = queryOptions({
+	queryKey: ["receipts"],
+	queryFn: () => read<ReceiptScans>("/receipts"),
+	refetchInterval: (query) =>
+		query.state.data?.scans.some((scan) => scan.status === "reading") ? 4000 : false,
+});
+
+/**
+ * Sends the photo of a ticket to be read in the background: scaled down on the phone, read by
+ * the server, which says by push when it is done. Resolves once the server has the photo; it
+ * belongs to no screen, so leaving the pantry meanwhile loses nothing.
+ */
+export async function submitReceipt(file: Blob, chain: Chain, client: QueryClient): Promise<void> {
 	let jpeg: Blob;
 	try {
 		jpeg = await resize(file, MAX_SIDE, QUALITY);
@@ -55,13 +76,42 @@ export async function scanReceipt(file: Blob): Promise<Receipt> {
 		// Not a picture the phone can open.
 		throw new ScanError("unreadable");
 	}
+	let id: string;
 	try {
-		return (await (await api("/receipts", { method: "POST", body: jpeg })).json()) as Receipt;
+		const sent = await api(`/receipts?chain=${encodeURIComponent(chain)}`, {
+			method: "POST",
+			body: jpeg,
+		});
+		id = ((await sent.json()) as { id: string }).id;
 	} catch (error) {
 		if (!(error instanceof ApiError)) throw new ScanError("offline");
-		if (error.status === 429) throw new ScanError("exhausted");
-		throw new ScanError([413, 415, 422].includes(error.status) ? "unreadable" : "failed");
+		if (error.status === 429) throw new ScanError("full");
+		throw new ScanError([413, 415].includes(error.status) ? "unreadable" : "failed");
 	}
+	// On the pantry at once, before the next answer from the server.
+	const scan: ReceiptScan = {
+		id,
+		chain,
+		at: new Date().toISOString(),
+		status: "reading",
+		reason: null,
+		receipt: null,
+	};
+	client.setQueryData(scansQuery.queryKey, (stored) => ({
+		scans: [scan, ...(stored?.scans ?? []).filter((one) => one.id !== id)],
+	}));
+	void client.invalidateQueries({ queryKey: scansQuery.queryKey });
+}
+
+/** Forgets a ticket: verified into the pantry, or discarded. Gone from the screen at once. */
+export function discardScan(id: string, client: QueryClient): void {
+	const without = (stored?: ReceiptScans) => ({
+		scans: (stored?.scans ?? []).filter((scan) => scan.id !== id),
+	});
+	client.setQueryData(scansQuery.queryKey, without);
+	amend<ReceiptScans>("/receipts", without);
+	// Offline, the server keeps it and the next list brings it back to verify again.
+	api(`/receipts/${id}`, { method: "DELETE" }).catch(() => {});
 }
 
 /** Sends the aliases that wait. They stay on the phone until the server has them. */

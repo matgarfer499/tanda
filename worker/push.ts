@@ -168,24 +168,41 @@ export class PushTimers extends DurableObject<PushEnv> {
 		// Forgotten before they are sent: an alarm that fails runs again, and a push must not.
 		await this.ctx.storage.delete(due.map(([id]) => id));
 		await this.arm();
-		await Promise.all(due.map(([id, timer]) => notify(this.env, id, timer)));
+		await Promise.all(
+			due.map(([id, timer]) =>
+				notify(this.env, timer.origin, {
+					title: timer.title,
+					body: "Temporizador terminado",
+					// The same timer ringing again replaces its notification.
+					tag: id,
+					path: timer.url,
+				}),
+			),
+		);
 	}
 }
 
-async function notify(env: PushEnv, id: string, timer: Stored): Promise<void> {
+/**
+ * One Web Push to every subscribed phone. `origin` is the app's address as the phone reached
+ * it; `path` is where a tap on the notification goes.
+ */
+export async function notify(
+	env: PushEnv,
+	origin: string,
+	message: { title: string; body: string; tag: string; path: string },
+): Promise<void> {
 	const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey } = env;
 	if (!publicKey || !privateKey) return;
 	// Declarative Web Push: iOS 18.4 and later show it with no code running on the phone; any
 	// other browser hands the same JSON to the service worker (src/app/sw.js), which shows it.
-	const message = new TextEncoder().encode(
+	const payload = new TextEncoder().encode(
 		JSON.stringify({
 			web_push: 8030,
 			notification: {
-				title: timer.title,
-				body: "Temporizador terminado",
-				// The same timer ringing again replaces its notification.
-				tag: id,
-				navigate: timer.origin + timer.url,
+				title: message.title,
+				body: message.body,
+				tag: message.tag,
+				navigate: origin + message.path,
 			},
 		}),
 	);
@@ -202,19 +219,14 @@ async function notify(env: PushEnv, id: string, timer: Stored): Promise<void> {
 					// A push service answers; one that sends us elsewhere is not followed.
 					redirect: "manual",
 					headers: {
-						authorization: await vapid(
-							new URL(sub.endpoint).origin,
-							timer.origin,
-							publicKey,
-							privateKey,
-						),
+						authorization: await vapid(new URL(sub.endpoint).origin, origin, publicKey, privateKey),
 						"content-encoding": "aes128gcm",
 						"content-type": "application/octet-stream",
 						// Ten minutes: a phone that was out of reach still hears about the pot.
 						ttl: "600",
 						urgency: "high",
 					},
-					body: await encrypt(message, sub.p256dh, sub.auth),
+					body: await encrypt(payload, sub.p256dh, sub.auth),
 				});
 				status = response.status;
 			} catch {

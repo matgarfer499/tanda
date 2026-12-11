@@ -1,0 +1,64 @@
+{
+	"title": "Tanda chain catalogue",
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"chain": {
+			"type": "string",
+			"enum": [
+				"Mercadona",
+				"Lidl"
+			]
+		},
+		"generated_at": {
+			"type": "string",
+			"format": "date-time",
+			"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+		},
+		"products": {
+			"minItems": 1,
+			"maxItems": 8000,
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"key": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 40
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 120
+					},
+					"pack_size": {
+						"type": "number",
+						"exclusiveMinimum": 0,
+						"maximum": 100000
+					},
+					"pack_unit": {
+						"type": "string",
+						"enum": [
+							"g",
+							"ml"
+						]
+					}
+				},
+				"required": [
+					"key",
+					"name",
+					"pack_size",
+					"pack_unit"
+				],
+				"additionalProperties": false
+			}
+		}
+	},
+	"required": [
+		"chain",
+		"generated_at",
+		"products"
+	],
+	"additionalProperties": false
+}

@@ -4,6 +4,7 @@
  * fetches the picture with `?at=<stored at>`: a new upload has a new URL, so the answer can be
  * cached for good.
  */
+import { z } from "zod";
 import { id } from "../src/contract/week.ts";
 
 const MAX_IMAGE_BYTES = 500_000;
@@ -36,7 +37,83 @@ function readPreview(request: Request): string | null | Response {
 	return isJpeg(bytes) ? btoa(String.fromCharCode(...bytes)) : fail(415, "preview is not a JPEG");
 }
 
-export async function images(request: Request, db: D1Database, recipeId?: string) {
+/** Draws the picture of a dish nobody photographed. Apache 2.0, billed in neurons (some 60 each). */
+export const PICTURE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const Generate = z.strictObject({ title: z.string().trim().min(1).max(120) });
+
+function fromBase64(text: string): Uint8Array {
+	// Native where the runtime has it: a JS loop over 200 KB would eat the CPU time.
+	const native = (Uint8Array as unknown as { fromBase64?: (text: string) => Uint8Array })
+		.fromBase64;
+	return native ? native(text) : Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+}
+
+/**
+ * `POST /api/images/<recipe>/generate` `{ title }`: the publisher asks for a picture of a dish
+ * it has none for. Workers AI draws it and it is stored as an upload with no preview. Locally
+ * and in the tests no model is called: a tiny stand-in JPEG is stored instead.
+ */
+async function generate(request: Request, env: Env & { RECEIPT_READER?: string }, recipe: string) {
+	if (request.method !== "POST") return fail(405, "method not allowed");
+	let title: string;
+	try {
+		title = Generate.parse(await request.json()).title;
+	} catch {
+		return fail(400, "title is required");
+	}
+	const local = ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
+	let bytes: Uint8Array;
+	try {
+		bytes =
+			local || env.RECEIPT_READER === "sample"
+				? STAND_IN
+				: fromBase64(
+						(
+							(await env.AI.run(PICTURE_MODEL, {
+								prompt: `Appetising food photograph of a home-cooked dish: ${title}. Served on a plate, natural window light, close up, no text, no people.`,
+								steps: 4,
+							})) as { image?: string }
+						).image ?? "",
+					);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		if (/\b(3036|5035)\b|daily free allocation/i.test(message))
+			return fail(429, "allocation exhausted");
+		console.error(
+			JSON.stringify({ message: "picture failed", code: /\b\d{4}\b/.exec(message)?.[0] ?? null }),
+		);
+		return fail(502, "generator failed");
+	}
+	if (!isJpeg(bytes) || bytes.byteLength > MAX_IMAGE_BYTES) return fail(502, "generator failed");
+	const at = new Date().toISOString();
+	await env.DB.prepare(
+		`INSERT INTO images (recipe, at, preview, jpeg) VALUES (?, ?, NULL, ?)
+		ON CONFLICT (recipe) DO UPDATE SET at = excluded.at, preview = NULL, jpeg = excluded.jpeg`,
+	)
+		.bind(recipe, at, bytes)
+		.run();
+	return Response.json({ recipe, at, generated: true }, { headers });
+}
+
+/** A 1×1 grey JPEG: what a local run stores in place of a drawn picture. */
+const STAND_IN = Uint8Array.from(
+	atob(
+		"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
+	),
+	(char) => char.charCodeAt(0),
+);
+
+export async function images(
+	request: Request,
+	env: Env & { RECEIPT_READER?: string },
+	recipeId?: string,
+	sub?: string,
+) {
+	const db = env.DB;
+	if (sub !== undefined) {
+		const parsed = id.safeParse(recipeId);
+		return parsed.success ? generate(request, env, parsed.data) : fail(404, "not found");
+	}
 	if (recipeId === undefined) {
 		if (request.method !== "GET") return fail(405, "method not allowed");
 		const { results } = await db

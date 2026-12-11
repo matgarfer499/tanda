@@ -1,22 +1,26 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
-import type { Receipt } from "@/contract/receipt";
-import { useReceiptAliases } from "@/shared/data/receipts";
+import type { ReceiptScan } from "@/contract/receipt";
+import { discardScan, useReceiptAliases } from "@/shared/data/receipts";
 import { usePantry, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
 import { toast } from "@/shared/ui/toast";
 import { AddForm } from "./add-form";
+import { boughtLines } from "./receipt";
 import { Review } from "./review";
-import { Scan } from "./scan";
+import { Scan, Scans } from "./scan";
 import { groupStock, type Stock, stepAmount } from "./stock";
 import { StockRow } from "./stock-row";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 export function Pantry() {
-	const { week } = useTanda();
+	const tanda = useTanda();
+	const { week } = tanda;
+	const client = useQueryClient();
 	const pantry = usePantry();
 	const sections = useMemo(() => groupStock(pantry.items), [pantry.items]);
 
@@ -45,10 +49,11 @@ export function Pantry() {
 		});
 	};
 
-	// A receipt just read, while the cook reviews it: the review takes the screen.
-	const [receipt, setReceipt] = useState<Receipt | null>(null);
+	// A ticket read in the background, while the cook verifies it: the review takes the screen.
+	const [verifying, setVerifying] = useState<ReceiptScan | null>(null);
 	const { aliases, remember } = useReceiptAliases();
-	if (receipt) {
+	const receipt = verifying?.receipt;
+	if (verifying && receipt) {
 		return (
 			<MotionConfig reducedMotion="user">
 				<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.5rem)]">
@@ -59,8 +64,18 @@ export function Pantry() {
 							week={week}
 							aliases={aliases}
 							remember={remember}
+							onAdded={(foods) => {
+								// What the ticket brought is bought: its lines leave the count still to buy.
+								const items = boughtLines(week.shopping, foods, tanda.tick);
+								if (!items.length) return;
+								tanda.write({
+									ticks: items.map((item) => ({ ...tanda.stamp(), item, checked: true })),
+								});
+							}}
 							onClose={() => {
-								setReceipt(null);
+								// Added or discarded, the ticket is done with.
+								discardScan(verifying.id, client);
+								setVerifying(null);
 								window.scrollTo(0, 0);
 							}}
 						/>
@@ -77,6 +92,14 @@ export function Pantry() {
 					<p className="font-semibold text-ink2 text-sm">Lo que tienes en casa</p>
 					<h1 className="font-bold text-4xl leading-tight">Despensa</h1>
 				</header>
+
+				<Scans
+					onVerify={(scan) => {
+						setOpen(null);
+						setVerifying(scan);
+						window.scrollTo(0, 0);
+					}}
+				/>
 
 				{pantry.items.length === 0 ? (
 					<motion.div
@@ -148,13 +171,7 @@ export function Pantry() {
 					El coach ve esta lista al preparar la semana y puede proponerte recetas con lo que tienes.
 				</p>
 			</Screen>
-			<Scan
-				onRead={(read) => {
-					setOpen(null);
-					setReceipt(read);
-					window.scrollTo(0, 0);
-				}}
-			/>
+			<Scan />
 		</MotionConfig>
 	);
 }

@@ -7,11 +7,13 @@ import type { z } from "zod";
 import { id, isoDate, Week } from "../src/contract/week.ts";
 import { type Pantry, type WriteBacks, WriteBatch } from "../src/contract/write-back.ts";
 import { authorised } from "./auth.ts";
+import { catalogues } from "./catalogue.ts";
 import { images } from "./images.ts";
 import { push } from "./push.ts";
 import { type Api, receiptAliases, receipts } from "./receipts.ts";
 
 export { PushTimers } from "./push.ts";
+export { ReceiptScans } from "./scans.ts";
 
 /** A week of recipes is around 100 KB; a D1 row holds 2 MB. */
 const MAX_JSON_BYTES = 1_500_000;
@@ -237,7 +239,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 		case "photos":
 			return second === undefined ? photos(request, env.DB, first) : fail(404, "not found");
 		case "images":
-			return second === undefined ? images(request, env.DB, first) : fail(404, "not found");
+			return second === undefined || second === "generate"
+				? images(request, env, first, second)
+				: fail(404, "not found");
 		case "writes": {
 			if (first !== undefined) return fail(404, "not found");
 			if (request.method !== "POST") return fail(405, "method not allowed");
@@ -250,7 +254,11 @@ async function route(request: Request, env: Env): Promise<Response> {
 			return json({ items: (await state(env.DB, "")).pantry ?? [] } as Pantry);
 		}
 		case "receipts":
-			return receipts(request, env, tools, first);
+			return second === undefined ? receipts(request, env, tools, first) : fail(404, "not found");
+		case "catalogues":
+			return second === undefined
+				? catalogues(request, env.DB, tools, first)
+				: fail(404, "not found");
 		case "receipt-aliases":
 			return receiptAliases(request, env.DB, tools, first);
 		case "push":

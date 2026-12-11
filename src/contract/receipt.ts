@@ -62,3 +62,56 @@ export type ReceiptLine = z.infer<typeof ReceiptLine>;
 export type Receipt = z.infer<typeof Receipt>;
 export type ReceiptAlias = z.infer<typeof ReceiptAlias>;
 export type ReceiptAliases = z.infer<typeof ReceiptAliases>;
+
+/** The chains a ticket is read against: the ones whose range the publisher uploads. */
+export const CHAINS = ["Mercadona", "Lidl"] as const;
+export const Chain = z.enum(CHAINS);
+
+/**
+ * Key: chain + `key`. One product of a chain's range and what one pack of it holds, so a ticket
+ * line ("TOMATE FRITO") becomes an amount (400 g). Name and pack only: no price, no nutrition.
+ */
+export const CatalogueProduct = z.strictObject({
+	/** The publisher's own key for the product ("off:<EAN>", "web:<id>"). */
+	key: z.string().trim().min(1).max(40),
+	name: z.string().trim().min(1).max(120),
+	pack_size: z.number().positive().max(100_000),
+	pack_unit: z.enum(["g", "ml"]),
+});
+
+/** A chain's range is a few thousand products with a known pack size. */
+export const MAX_CATALOGUE_PRODUCTS = 8000;
+
+/** What `PUT /api/catalogues/<chain>` takes: the chain's whole range, replacing the last one. */
+export const Catalogue = z.strictObject({
+	chain: Chain,
+	generated_at: timestamp,
+	products: z.array(CatalogueProduct).min(1).max(MAX_CATALOGUE_PRODUCTS),
+});
+
+/** The most tickets kept at once, read or being read: one cook scans one or two a week. */
+export const MAX_SCANS = 10;
+
+/**
+ * Key: `id`. A ticket sent to be read in the background. `done` carries the reading, for the
+ * cook to verify; it stays until he adds it to the pantry or discards it.
+ */
+export const ReceiptScan = z.strictObject({
+	id: z.uuid(),
+	chain: Chain,
+	/** When the photo was sent. */
+	at: timestamp,
+	status: z.enum(["reading", "done", "failed"]),
+	/** Why it failed, when it did. */
+	reason: z.enum(["unreadable", "exhausted", "failed"]).nullable(),
+	receipt: Receipt.nullable(),
+});
+
+/** What `GET /api/receipts` answers, newest first. */
+export const ReceiptScans = z.strictObject({ scans: z.array(ReceiptScan).max(MAX_SCANS) });
+
+export type Chain = z.infer<typeof Chain>;
+export type CatalogueProduct = z.infer<typeof CatalogueProduct>;
+export type Catalogue = z.infer<typeof Catalogue>;
+export type ReceiptScan = z.infer<typeof ReceiptScan>;
+export type ReceiptScans = z.infer<typeof ReceiptScans>;

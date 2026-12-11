@@ -69,6 +69,8 @@ export function api(request: APIRequestContext) {
 let pantryChecked = false;
 async function clear(request: APIRequestContext) {
 	const server = api(request);
+	const get = async <T>(path: string) =>
+		(await (await request.get(`/api${path}`, { headers })).json()) as T;
 	const [state, pantry] = await Promise.all([server.writeBacks(), server.pantry()]);
 	// The pantry belongs to no week: against the deployed app it is the cook's own, and this
 	// suite empties it. It runs there only while the pantry is empty.
@@ -79,6 +81,11 @@ async function clear(request: APIRequestContext) {
 	)
 		throw new Error("The deployed pantry holds stock and this suite would empty it: not run.");
 	pantryChecked = true;
+	// Tickets an earlier test sent: none left to verify. Locally only: deployed, they are his.
+	if (!process.env.E2E_BASE_URL) {
+		const scans = await get<{ scans: { id: string }[] }>("/receipts");
+		for (const { id } of scans.scans) await request.delete(`/api/receipts/${id}`, { headers });
+	}
 	const at = new Date().toISOString();
 	await server.write({
 		ticks: state.ticks.map((tick) => ({ ...tick, checked: false, bought: false, at })),
