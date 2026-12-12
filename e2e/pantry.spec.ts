@@ -156,13 +156,20 @@ test.describe("dark", () => {
 		await expect(page.getByRole("heading", { name: "Despensa", level: 1 })).toBeVisible();
 		await expectNoSidewaysScroll(page);
 		await shot(page, "pantry-dark");
-		await page.getByRole("button", { name: "Seleccionar", exact: true }).click();
+		await startSelecting(page);
 		await page.getByRole("checkbox", { name: /^Ajo/ }).click();
 		await expect(page.getByRole("button", { name: "Eliminar (1)" })).toBeEnabled();
 		await page.waitForTimeout(400); // the dock has come in
 		await shot(page, "pantry-dark-selecting");
 	});
 });
+
+/** Enters selection mode and lets the rows' swap settle, as the clock is faked. */
+const startSelecting = async (page: Page) => {
+	await page.getByRole("button", { name: "Seleccionar", exact: true }).click();
+	await expect(page.getByRole("checkbox").first()).toBeVisible();
+	await page.clock.runFor(600);
+};
 
 /** How far to the right a row's content has slid, in px. */
 const slid = async (page: Page, name: string) => {
@@ -331,7 +338,7 @@ test.describe("selecting several", () => {
 	}) => {
 		await server.write(seed());
 		await page.goto("/despensa");
-		await page.getByRole("button", { name: "Seleccionar", exact: true }).click();
+		await startSelecting(page);
 		await expect(page.getByRole("button", { name: "Eliminar (0)" })).toBeDisabled();
 		await page.getByRole("checkbox", { name: /^Cebolla/ }).click();
 		await expect(page.getByRole("checkbox", { name: /^Cebolla/ })).toHaveAttribute(
@@ -362,7 +369,7 @@ test.describe("selecting several", () => {
 	test("only the ticked ones go, and Cancelar leaves everything", async ({ page, server }) => {
 		await server.write(seed());
 		await page.goto("/despensa");
-		await page.getByRole("button", { name: "Seleccionar", exact: true }).click();
+		await startSelecting(page);
 		await page.getByRole("checkbox", { name: /^Ajo/ }).click();
 		await page.getByRole("button", { name: "Eliminar (1)" }).click();
 		await expect(page.getByText("1 producto, fuera de la despensa")).toBeVisible();
@@ -371,7 +378,7 @@ test.describe("selecting several", () => {
 			.poll(() => stored(server, "ajo"))
 			.toEqual([expect.objectContaining({ amount: { value: 0, unit: "unit" } })]);
 
-		await page.getByRole("button", { name: "Seleccionar", exact: true }).click();
+		await startSelecting(page);
 		await page.getByRole("checkbox", { name: /^Cebolla/ }).click();
 		await page.getByRole("button", { name: "Cancelar" }).click();
 		await expect(page.locator("[data-stock]")).toHaveCount(2);

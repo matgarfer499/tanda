@@ -66,6 +66,8 @@ export function Pantry() {
 		setSelecting(false);
 		setTicked(new Set());
 	};
+	// The pantry emptied under us (a sync): the header button is gone, so leave selecting here.
+	if (selecting && pantry.items.length === 0) stopSelecting();
 	const removeChosen = () => {
 		const batch = chosen;
 		pantry.setMany(batch.map((item) => ({ ...item, amount: { ...item.amount, value: 0 } })));
