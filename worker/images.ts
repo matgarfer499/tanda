@@ -5,7 +5,15 @@
  * cached for good.
  */
 import { z } from "zod";
-import { id } from "../src/contract/week.ts";
+import { id, Recipe } from "../src/contract/week.ts";
+import {
+	cleanDescription,
+	DESCRIBE_SYSTEM,
+	describeInput,
+	mainIngredients,
+	picturePrompt,
+} from "./picture-prompt.ts";
+import { MODEL as TEXT_MODEL } from "./receipts.ts";
 
 const MAX_IMAGE_BYTES = 500_000;
 // A drawn picture is not resized by a phone: flux answers a 1024 px JPEG (1.1 MB measured on
@@ -42,7 +50,39 @@ function readPreview(request: Request): string | null | Response {
 
 /** Draws the picture of a dish nobody photographed. Apache 2.0, billed in neurons (some 60 each). */
 export const PICTURE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-const Generate = z.strictObject({ title: z.string().trim().min(1).max(120) });
+/** The title is optional: the recipe the Worker holds names the dish, a title only overrides it. */
+const Generate = z.strictObject({ title: z.string().trim().min(1).max(120).optional() });
+
+/** The recipe in the newest stored week that has it, or null (or a recipe that no longer parses). */
+async function findRecipe(db: D1Database, recipe: string): Promise<Recipe | null> {
+	// `recipe` is an `id` (a slug), so quoting it as a JSON path key is safe.
+	const path = `$.recipes."${recipe}"`;
+	const row = await db
+		.prepare(
+			"SELECT json_extract(doc, ?1) AS recipe FROM weeks WHERE json_extract(doc, ?1) IS NOT NULL ORDER BY week_id DESC LIMIT 1",
+		)
+		.bind(path)
+		.first<{ recipe: string }>();
+	const parsed = Recipe.safeParse(row ? JSON.parse(row.recipe) : null);
+	return parsed.success ? parsed.data : null;
+}
+
+/** One English sentence on what the dish looks like, or null: the picture is still drawn. */
+async function describe(ai: Ai, title: string, recipe: Recipe | null): Promise<string | null> {
+	try {
+		const answer = await ai.run(TEXT_MODEL, {
+			messages: [
+				{ role: "system", content: DESCRIBE_SYSTEM },
+				{ role: "user", content: describeInput(title, recipe) },
+			],
+			max_tokens: 120,
+			temperature: 0.2,
+		});
+		return cleanDescription((answer as { response?: unknown }).response);
+	} catch {
+		return null;
+	}
+}
 
 function fromBase64(text: string): Uint8Array {
 	// Native where the runtime has it: a JS loop over 200 KB would eat the CPU time.
@@ -52,32 +92,35 @@ function fromBase64(text: string): Uint8Array {
 }
 
 /**
- * `POST /api/images/<recipe>/generate` `{ title }`: the publisher asks for a picture of a dish
- * it has none for. Workers AI draws it and it is stored as an upload with no preview. Locally
- * and in the tests no model is called: a tiny stand-in JPEG is stored instead.
+ * `POST /api/images/<recipe>/generate` `{ title? }`: a picture of a dish, drawn from the recipe in
+ * the newest stored week (see `picture-prompt.ts`), stored as an upload with no preview. Posting
+ * again draws it anew. Locally and in the tests no model is called: a tiny stand-in JPEG is
+ * stored instead.
  */
 async function generate(request: Request, env: Env & { RECEIPT_READER?: string }, recipe: string) {
 	if (request.method !== "POST") return fail(405, "method not allowed");
-	let title: string;
+	let sent: string | undefined;
 	try {
-		title = Generate.parse(await request.json()).title;
+		sent = Generate.parse(await request.json()).title;
 	} catch {
-		return fail(400, "title is required");
+		return fail(400, "title must be a non-empty string");
 	}
+	const known = await findRecipe(env.DB, recipe);
+	const title = sent ?? known?.title;
+	if (!title) return fail(400, "title is required: no stored week has this recipe");
 	const local = ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
 	let bytes: Uint8Array;
 	try {
-		bytes =
-			local || env.RECEIPT_READER === "sample"
-				? STAND_IN
-				: fromBase64(
-						(
-							(await env.AI.run(PICTURE_MODEL, {
-								prompt: `Appetising food photograph of a home-cooked dish: ${title}. Served on a plate, natural window light, close up, no text, no people.`,
-								steps: 4,
-							})) as { image?: string }
-						).image ?? "",
-					);
+		if (local || env.RECEIPT_READER === "sample") bytes = STAND_IN;
+		else {
+			const prompt = picturePrompt(
+				title,
+				known ? mainIngredients(known) : [],
+				await describe(env.AI, title, known),
+			);
+			const drawn = (await env.AI.run(PICTURE_MODEL, { prompt, steps: 4 })) as { image?: string };
+			bytes = fromBase64(drawn.image ?? "");
+		}
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		if (/\b(3036|5035)\b|daily free allocation/i.test(message))
