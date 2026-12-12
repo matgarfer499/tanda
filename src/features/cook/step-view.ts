@@ -102,7 +102,7 @@ export function stepRows(
 	yields: number,
 ): UseRow[] {
 	const byId = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient]));
-	const prepared = step.prepares
+	const prepared = (step.prepares ?? [])
 		.filter((id) => !step.uses.some((use) => use.ingredient === id))
 		.map((ingredient) => ({ ingredient, fraction: 1 }));
 	return [...step.uses, ...prepared].flatMap((use) => {

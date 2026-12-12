@@ -111,8 +111,9 @@ export const Step = z.strictObject({
 	/**
 	 * Mise en place: ingredients this step cuts, weighs or readies, shown with their whole amount.
 	 * Unlike `uses`, it takes no share: the step that cooks the ingredient still uses all of it.
+	 * Optional, not defaulted: weeks stored before it was added have none.
 	 */
-	prepares: z.array(id).default([]),
+	prepares: z.array(id).optional(),
 	utensil: Utensil,
 	/** The cook's name for it ("Cazo de 2 l"). */
 	utensil_name: text.optional(),
@@ -342,7 +343,7 @@ function referenceProblems(week: Week): string[] {
 				}
 			}
 			for (const step of method.steps) {
-				for (const prepared of step.prepares) {
+				for (const prepared of step.prepares ?? []) {
 					if (!shares.has(prepared)) {
 						problems.push(`${where} step "${step.id}" prepares unknown ingredient "${prepared}"`);
 					}

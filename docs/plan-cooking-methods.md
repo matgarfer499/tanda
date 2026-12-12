@@ -130,3 +130,31 @@ auth, secrets or money.
 - Today and Week showing the chosen method's time or nutrition: they show the default's.
 - New appliances (pressure cooker, slow cooker): adding one to the enum later is additive.
 - A photo or video per step; syncing the remembered method between phones.
+
+## Progress
+
+### 2026-12-12 · Phases 1 and 2 (Tanda), branch `feat/cooking-methods`
+
+Done:
+
+- Contract: step and timer ids unique across a recipe's methods, one method per appliance,
+  `Step.prepares` (optional, not defaulted: weeks stored before it have none), `CookedMark.method`
+  (optional). `SCHEMA_VERSION` stays 1; the rule for bumping it is in `week.ts`'s header.
+- Fixture: the chicken in pan, air fryer and oven; the oven method opens with a mise en place
+  step and has less oil (its own nutrition). Rice steps carry their method's id.
+- App: the picker is a radio list (drawing, label, time, check), arrow keys and one tab stop;
+  the choice is kept per dish (`src/shared/method.ts`) and goes into the URL into cook mode;
+  cook mode resolves the same way; a section's content fades in when the method changes;
+  prep rows show the whole amount; "cooked" marks carry the method, and the send-off rewrites
+  a mark left with another method.
+- Drawings: every utensil was already drawn (Thermomix and microwave included). A method is
+  drawn by its appliance (`methodUtensil`); the hob shows the pan if any step uses one.
+
+Checks: `pnpm check` (45 warnings, all already on main), `typecheck`, `test` 261 passed,
+`build`, `pnpm e2e` 155 passed (two pantry tests passed on their retry: code this branch does
+not touch). `pnpm perf`: 7 of 9 runs passed with no long task; the 2 failures could not be
+caught again to name the interaction. Screens looked at in light and dark: the picker, the prep
+step, the oven step (`e2e/screens.spec.ts` now saves `recipe-methods`, `cook-prep`, `cook-oven`).
+
+Not checked here: the 2 MB D1 row figure (the published week is far below it either way), the
+picker on the iPhone, the coach side (phase 3).

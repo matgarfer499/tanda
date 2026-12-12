@@ -1,3 +1,4 @@
+import { type KeyboardEvent, useRef } from "react";
 import { tv } from "tailwind-variants";
 import type { Method } from "@/contract/week";
 import { Vessel } from "@/shared/icons";
@@ -37,21 +38,39 @@ export function MethodPicker({
 	chosen: string;
 	onChoose: (id: string) => void;
 }) {
+	const rows = useRef<(HTMLButtonElement | null)[]>([]);
 	if (methods.length < 2) return null;
+	/** Arrow keys move the choice and the focus, as in any radio group; Tab stops once. */
+	const key = (event: KeyboardEvent) => {
+		const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+		if (!step) return;
+		event.preventDefault();
+		const at = methods.findIndex((method) => method.id === chosen);
+		const to = (at + step + methods.length) % methods.length;
+		const next = methods[to];
+		if (!next) return;
+		onChoose(next.id);
+		rows.current[to]?.focus();
+	};
 	return (
 		<div
 			role="radiogroup"
 			aria-label="Cómo cocinarlo"
+			onKeyDown={key}
 			className="card overflow-clip rounded-card divide-y divide-line"
 		>
-			{methods.map((method) => {
+			{methods.map((method, index) => {
 				const on = method.id === chosen;
 				const s = row({ chosen: on });
 				return (
 					// biome-ignore lint/a11y/useSemanticElements: a native radio cannot hold the drawing and the words, and the app draws no bare ones
 					<button
 						key={method.id}
+						ref={(el) => {
+							rows.current[index] = el;
+						}}
 						type="button"
+						tabIndex={on ? 0 : -1}
 						role="radio"
 						aria-checked={on}
 						className={s.base()}

@@ -87,7 +87,8 @@ export function SendOff({
 	useEffect(() => {
 		if (!meal || marked.current) return;
 		marked.current = true;
-		if (!tanda.isCooked(meal, recipeId)) {
+		// Again when it was marked with another method: the mark says what was really cooked.
+		if (!tanda.isCooked(meal, recipeId, method)) {
 			tanda.write({ cooked: [{ ...tanda.stamp(), meal, recipe: recipeId, method, cooked: true }] });
 		}
 	}, []);

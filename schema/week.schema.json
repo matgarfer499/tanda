@@ -523,7 +523,6 @@
 												}
 											},
 											"prepares": {
-												"default": [],
 												"type": "array",
 												"items": {
 													"type": "string",

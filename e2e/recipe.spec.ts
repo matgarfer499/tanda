@@ -915,3 +915,16 @@ test.describe("dark with a mouse", () => {
 		await expect(stepRows(page)).toHaveCount(0);
 	});
 });
+
+test("the methods are one stop for Tab and the arrow keys move the choice", async ({ page }) => {
+	await page.goto("/receta/pollo-al-limon");
+	const methods = page.getByRole("radiogroup", { name: "Cómo cocinarlo" });
+	await methods.getByRole("radio", { name: "Sartén" }).focus();
+	await page.keyboard.press("ArrowDown");
+	await expect(methods.getByRole("radio", { name: "Freidora de aire" })).toBeChecked();
+	await expect(methods.getByRole("radio", { name: "Freidora de aire" })).toBeFocused();
+	await page.keyboard.press("ArrowUp");
+	await page.keyboard.press("ArrowUp");
+	await expect(methods.getByRole("radio", { name: "Horno" })).toBeChecked();
+	await expect(methods.getByRole("radio", { name: "Sartén" })).toHaveAttribute("tabindex", "-1");
+});
