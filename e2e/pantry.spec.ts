@@ -345,6 +345,11 @@ test.describe("selecting several", () => {
 			"aria-checked",
 			"true",
 		);
+		// Solid, never translucent: the list's text scrolls under the dock and must not show through.
+		await expect(page.getByRole("button", { name: "Seleccionar todo" })).toHaveCSS(
+			"background-color",
+			/^rgb\(/,
+		);
 		await page.getByRole("button", { name: "Seleccionar todo" }).click();
 		await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(3);
 		await expectNoSidewaysScroll(page);
