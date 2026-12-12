@@ -116,8 +116,9 @@ test("every dish row opens its recipe wherever the finger lands on it", async ({
 	await page.goto("/semana");
 	await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
 	const rows = page.locator('a[href^="/receta/"]');
+	// The heading draws before the week arrives from the API: wait for the rows, not the heading.
+	await expect.poll(() => rows.count()).toBeGreaterThan(8);
 	const count = await rows.count();
-	expect(count).toBeGreaterThan(8);
 	// Across the row and near its edges: the photo, the words, the top and bottom of the row.
 	const SPOTS = [
 		[0.08, 0.5],
@@ -132,8 +133,19 @@ test("every dish row opens its recipe wherever the finger lands on it", async ({
 		for (const [fx, fy] of SPOTS) {
 			// Mid-screen, clear of the tab bar that floats over the bottom rows.
 			await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
-			// The entrance has ended and the row stands still.
-			await page.waitForTimeout(350);
+			// The entrance has ended and the row stands still: two reads in a row agree.
+			let last = "";
+			await expect
+				.poll(
+					async () => {
+						const now = JSON.stringify(await row.boundingBox());
+						const still = now === last;
+						last = now;
+						return still;
+					},
+					{ intervals: [100] },
+				)
+				.toBe(true);
 			const box = await row.boundingBox();
 			if (!box) throw new Error(`row ${index} has no box`);
 			const [x, y] = [box.x + box.width * fx, box.y + box.height * fy];
