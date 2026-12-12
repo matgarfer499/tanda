@@ -8,6 +8,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createTestHarness, experimental_readRawConfig } from "wrangler";
 import { sampleWeek } from "../src/contract/fixtures/sample-week.ts";
 import { ReceiptScans } from "../src/contract/receipt.ts";
+import { Week } from "../src/contract/week.ts";
+import { describeInput, mainIngredients, picturePrompt } from "./picture-prompt.ts";
 import { fromBase64Url, toBase64Url } from "./webpush.ts";
 
 const TOKEN = "test-token";
@@ -308,6 +310,36 @@ describe("pantry", () => {
 });
 
 describe("photos", () => {
+	it("draws a stored recipe without a title, and again on request", async () => {
+		expect((await send("POST", "/api/images/lentejas-con-verduras/generate", {})).status).toBe(400);
+		await publish();
+		for (const attempt of [1, 2]) {
+			const made = await send("POST", "/api/images/lentejas-con-verduras/generate", {});
+			expect(made.status, `attempt ${attempt}`).toBe(200);
+		}
+		const { images } = (await (await api("/api/images")).json()) as { images: object[] };
+		expect(images).toHaveLength(1);
+	});
+
+	it("builds the picture prompt from the recipe: its main ingredients, not the title alone", () => {
+		const lentils = Week.parse(sampleWeek).recipes["lentejas-con-verduras"];
+		if (!lentils) throw new Error("fixture lost its lentils");
+		const foods = mainIngredients(lentils);
+		expect(foods.length).toBeGreaterThan(1);
+		expect(foods.length).toBeLessThanOrEqual(5);
+		// What the text model reads, and the prompt flux gets when that model gives nothing.
+		const input = describeInput(lentils.title, lentils);
+		const fallback = picturePrompt(lentils.title, foods, null);
+		for (const food of foods) {
+			expect(input).toContain(food);
+			expect(fallback).toContain(food);
+		}
+		expect(picturePrompt(lentils.title, foods, "Lentil stew in a bowl")).toContain(
+			"Lentil stew in a bowl",
+		);
+		expect(picturePrompt("Sopa", [], null)).toContain("Sopa");
+	});
+
 	const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 	const put = (bytes: Uint8Array<ArrayBuffer>) =>
 		api("/api/photos/pollo-al-limon", { method: "PUT", body: bytes });
