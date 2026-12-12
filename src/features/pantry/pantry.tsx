@@ -1,21 +1,28 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "konsta/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReceiptScan } from "@/contract/receipt";
 import { discardScan, useReceiptAliases } from "@/shared/data/receipts";
 import { usePantry, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
+import { NEUTRAL } from "@/shared/ui/button";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
 import { toast } from "@/shared/ui/toast";
+import { plural } from "@/shared/ui/words";
 import { AddForm } from "./add-form";
 import { boughtLines } from "./receipt";
 import { Review } from "./review";
-import { Scan, Scans } from "./scan";
+import { Dock, Scan, Scans } from "./scan";
+import { SelectRow } from "./select-row";
 import { groupStock, type Stock, stepAmount } from "./stock";
 import { StockRow } from "./stock-row";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+const keyOf = (item: Stock) => `${item.food_id}/${item.amount.unit}`;
+// One undo toast at a time, for the latest deletion.
+const UNDO = "pantry-undo";
 
 export function Pantry() {
 	const tanda = useTanda();
@@ -45,7 +52,27 @@ export function Pantry() {
 		setOpen(null);
 		pantry.set({ ...item, amount: { ...item.amount, value: 0 } });
 		toast(`${item.name}, fuera de la despensa`, {
+			key: UNDO,
 			action: { label: "Deshacer", onAction: () => pantry.set(item) },
+		});
+	};
+
+	// Choosing several to delete at once: the keys ticked.
+	const [selecting, setSelecting] = useState(false);
+	const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+	const chosen = pantry.items.filter((item) => ticked.has(keyOf(item)));
+	const all = pantry.items.length > 0 && chosen.length === pantry.items.length;
+	const stopSelecting = () => {
+		setSelecting(false);
+		setTicked(new Set());
+	};
+	const removeChosen = () => {
+		const batch = chosen;
+		pantry.setMany(batch.map((item) => ({ ...item, amount: { ...item.amount, value: 0 } })));
+		stopSelecting();
+		toast(`${plural(batch.length, "producto", "productos")}, fuera de la despensa`, {
+			key: UNDO,
+			action: { label: "Deshacer", onAction: () => pantry.setMany(batch) },
 		});
 	};
 
@@ -88,9 +115,26 @@ export function Pantry() {
 	return (
 		<MotionConfig reducedMotion="user">
 			<Screen className="pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.5rem)]">
-				<header className="pt-1">
-					<p className="font-semibold text-ink2 text-sm">Lo que tienes en casa</p>
-					<h1 className="font-bold text-4xl leading-tight">Despensa</h1>
+				<header className="flex items-end justify-between pt-1">
+					<div>
+						<p className="font-semibold text-ink2 text-sm">Lo que tienes en casa</p>
+						<h1 className="font-bold text-4xl leading-tight">Despensa</h1>
+					</div>
+					{pantry.items.length > 0 ? (
+						<Button
+							clear
+							inline
+							rounded
+							className="h-11 shrink-0 px-3 font-semibold"
+							onClick={() => {
+								setOpen(null);
+								if (selecting) stopSelecting();
+								else setSelecting(true);
+							}}
+						>
+							{selecting ? "Cancelar" : "Seleccionar"}
+						</Button>
+					) : null}
 				</header>
 
 				<Scans
@@ -142,8 +186,21 @@ export function Pantry() {
 								<ul className="relative">
 									<AnimatePresence mode="popLayout" initial={false} propagate>
 										{items.map((item) => {
-											const key = `${item.food_id}/${item.amount.unit}`;
-											return (
+											const key = keyOf(item);
+											return selecting ? (
+												<SelectRow
+													key={key}
+													item={item}
+													checked={ticked.has(key)}
+													onToggle={() =>
+														setTicked((was) => {
+															const next = new Set(was);
+															if (!next.delete(key)) next.add(key);
+															return next;
+														})
+													}
+												/>
+											) : (
 												<StockRow
 													key={key}
 													item={item}
@@ -171,7 +228,42 @@ export function Pantry() {
 					El coach ve esta lista al preparar la semana y puede proponerte recetas con lo que tienes.
 				</p>
 			</Screen>
-			<Scan />
+			{selecting ? (
+				<Dock>
+					<motion.div
+						initial={{ opacity: 0, y: 12 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.25, ease: EASE_OUT }}
+						className="flex gap-3"
+					>
+						<Button
+							large
+							rounded
+							tonal
+							colors={NEUTRAL}
+							className="h-14 flex-1 whitespace-nowrap px-3 text-[0.9375rem] shadow-edge"
+							onClick={() => setTicked(all ? new Set() : new Set(pantry.items.map(keyOf)))}
+						>
+							{all ? "Quitar todo" : "Seleccionar todo"}
+						</Button>
+						<Button
+							large
+							rounded
+							colors={{
+								fillBgIos: "bg-[#c4281c] active:bg-[#a52118]",
+								fillTextIos: "text-white",
+							}}
+							className="h-14 flex-1 shadow-edge"
+							disabled={chosen.length === 0}
+							onClick={removeChosen}
+						>
+							Eliminar ({chosen.length})
+						</Button>
+					</motion.div>
+				</Dock>
+			) : (
+				<Scan />
+			)}
 		</MotionConfig>
 	);
 }
