@@ -156,8 +156,20 @@ test.describe("dark", () => {
 		await expect(page.getByRole("heading", { name: "Despensa", level: 1 })).toBeVisible();
 		await expectNoSidewaysScroll(page);
 		await shot(page, "pantry-dark");
+		await startSelecting(page);
+		await page.getByRole("checkbox", { name: /^Ajo/ }).click();
+		await expect(page.getByRole("button", { name: "Eliminar (1)" })).toBeEnabled();
+		await page.waitForTimeout(400); // the dock has come in
+		await shot(page, "pantry-dark-selecting");
 	});
 });
+
+/** Enters selection mode and lets the rows' swap settle, as the clock is faked. */
+const startSelecting = async (page: Page) => {
+	await page.getByRole("button", { name: "Seleccionar", exact: true }).click();
+	await expect(page.getByRole("checkbox").first()).toBeVisible();
+	await page.clock.runFor(600);
+};
 
 /** How far to the right a row's content has slid, in px. */
 const slid = async (page: Page, name: string) => {
@@ -249,18 +261,40 @@ test.describe("swiping a row", () => {
 			.toEqual([expect.objectContaining({ amount: { value: 0, unit: "unit" } })]);
 		await expect(page.locator("[data-stock]")).toHaveCount(2);
 
-		// Deshacer right after: the row is back in its place, closed.
+		// Deshacer right after: the row is back in its place, closed. One toast at a time: the
+		// second deletion replaced the first, and its Deshacer undoes the latest.
 		await swipe(page, "Cebolla", 260, 0);
-		// Each deletion has its own toast, and its own way back.
-		await page
-			.getByRole("log")
-			.locator("> div")
-			.filter({ hasText: "Cebolla, fuera de la despensa" })
-			.getByRole("button", { name: "Deshacer" })
-			.click();
+		await expect(page.getByRole("log").locator("> div")).toHaveCount(1);
+		await page.getByRole("log").getByRole("button", { name: "Deshacer" }).click();
 		await page.clock.runFor(800);
 		await expect(page.locator("[data-stock]").filter({ hasText: "Cebolla" })).toHaveCount(1);
 		await expect.poll(() => slid(page, "Cebolla")).toBe(0);
+	});
+
+	test("deleting one after another leaves one toast and every delete lands", async ({
+		page,
+		server,
+	}) => {
+		await server.write(seed());
+		await page.goto("/despensa");
+		for (const [name, id] of [
+			["Ajo", "ajo"],
+			["Aceite de oliva", "aceite-de-oliva"],
+		] as const) {
+			await swipe(page, name, 260);
+			await expect(page.locator("[data-stock]").filter({ hasText: name })).toHaveCount(0);
+			await expect
+				.poll(() => stored(server, id))
+				.toEqual([expect.objectContaining({ amount: expect.objectContaining({ value: 0 }) })]);
+			await expect(page.getByRole("log").locator("> div")).toHaveCount(1);
+		}
+		// The last one is still there and can still be swiped.
+		await expect(page.locator("[data-stock]")).toHaveCount(1);
+		await swipe(page, "Cebolla", 260);
+		await expect(page.locator("[data-stock]")).toHaveCount(0);
+		await expect
+			.poll(() => stored(server, "cebolla"))
+			.toEqual([expect.objectContaining({ amount: { value: 0, unit: "g" } })]);
 	});
 
 	test("without a gesture, the keyboard reaches Eliminar and it shows itself", async ({
@@ -294,5 +328,60 @@ test.describe("swiping a row", () => {
 				.poll(() => stored(server, "cebolla"))
 				.toEqual([expect.objectContaining({ amount: { value: 0, unit: "g" } })]);
 		});
+	});
+});
+
+test.describe("selecting several", () => {
+	test("select three, delete them together, and one Deshacer brings them back", async ({
+		page,
+		server,
+	}) => {
+		await server.write(seed());
+		await page.goto("/despensa");
+		await startSelecting(page);
+		await expect(page.getByRole("button", { name: "Eliminar (0)" })).toBeDisabled();
+		await page.getByRole("checkbox", { name: /^Cebolla/ }).click();
+		await expect(page.getByRole("checkbox", { name: /^Cebolla/ })).toHaveAttribute(
+			"aria-checked",
+			"true",
+		);
+		await page.getByRole("button", { name: "Seleccionar todo" }).click();
+		await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(3);
+		await expectNoSidewaysScroll(page);
+		await shot(page, "pantry-selecting");
+
+		await page.getByRole("button", { name: "Eliminar (3)" }).click();
+		await expect(page.getByText("3 productos, fuera de la despensa")).toBeVisible();
+		await expect(page.getByRole("log").locator("> div")).toHaveCount(1);
+		await expect(page.locator("[data-stock], [role=checkbox]")).toHaveCount(0);
+		await expect
+			.poll(async () => (await server.pantry()).items.filter((item) => item.amount.value > 0))
+			.toEqual([]);
+
+		await page.getByRole("button", { name: "Deshacer" }).click();
+		await expect(page.locator("[data-stock]")).toHaveCount(3);
+		await expect
+			.poll(async () => (await server.pantry()).items.filter((item) => item.amount.value > 0))
+			.toHaveLength(3);
+		await shot(page, "pantry-restored");
+	});
+
+	test("only the ticked ones go, and Cancelar leaves everything", async ({ page, server }) => {
+		await server.write(seed());
+		await page.goto("/despensa");
+		await startSelecting(page);
+		await page.getByRole("checkbox", { name: /^Ajo/ }).click();
+		await page.getByRole("button", { name: "Eliminar (1)" }).click();
+		await expect(page.getByText("1 producto, fuera de la despensa")).toBeVisible();
+		await expect(page.locator("[data-stock]")).toHaveCount(2);
+		await expect
+			.poll(() => stored(server, "ajo"))
+			.toEqual([expect.objectContaining({ amount: { value: 0, unit: "unit" } })]);
+
+		await startSelecting(page);
+		await page.getByRole("checkbox", { name: /^Cebolla/ }).click();
+		await page.getByRole("button", { name: "Cancelar" }).click();
+		await expect(page.locator("[data-stock]")).toHaveCount(2);
+		await expect(page.getByRole("button", { name: /^Eliminar \(/ })).toHaveCount(0);
 	});
 });

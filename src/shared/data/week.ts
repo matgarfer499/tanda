@@ -273,6 +273,10 @@ export function usePantry() {
 			set(item: Omit<PantryItem, "at">) {
 				write({ pantry: [{ ...fit(item), at: at() }] });
 			},
+			/** Sets several at once, as one write. */
+			setMany(batch: Omit<PantryItem, "at">[]) {
+				write({ pantry: batch.map((item) => ({ ...fit(item), at: at() })) });
+			},
 		};
 	}, [stored, queue, sent]);
 }

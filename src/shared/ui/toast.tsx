@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 
 type Options = {
 	description?: string;
+	/** A toast with the key of one on screen takes its place, and its seconds start again. */
+	key?: string;
 	/** One thing to do about it, such as taking it back. */
 	action?: { label: string; onAction: () => void };
 };
@@ -24,17 +26,29 @@ const subscribe = (listener: () => void) => {
 		listeners.delete(listener);
 	};
 };
-const dismiss = (id: number) => set(shown.filter((toast) => toast.id !== id));
+const timers = new Map<number, ReturnType<typeof setTimeout>>();
+const dismiss = (id: number) => {
+	clearTimeout(timers.get(id));
+	timers.delete(id);
+	set(shown.filter((toast) => toast.id !== id));
+};
 
 /**
  * Says that something happened, over whatever screen is open. Each one stays a few seconds (a
- * little longer when it offers something to do) and they stack, so the "Deshacer" of one
- * deletion is still there after the next.
+ * little longer when it offers something to do) and they stack. Ones that repeat (a deletion
+ * after a deletion) pass a `key`: the new one replaces the old in place, so there is one
+ * "Deshacer" and it undoes the latest.
  */
 export function toast(title: string, options: Options = {}) {
-	const id = ++count;
-	set([...shown, { ...options, title, id }].slice(-MOST));
-	setTimeout(() => dismiss(id), options.action ? 6000 : 3500);
+	const same = options.key === undefined ? undefined : shown.find((t) => t.key === options.key);
+	const id = same?.id ?? ++count;
+	const next = { ...options, title, id };
+	set(same ? shown.map((t) => (t.id === id ? next : t)) : [...shown, next].slice(-MOST));
+	clearTimeout(timers.get(id));
+	timers.set(
+		id,
+		setTimeout(() => dismiss(id), options.action ? 6000 : 3500),
+	);
 }
 toast.success = toast;
 toast.error = toast;
