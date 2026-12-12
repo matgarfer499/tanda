@@ -101,7 +101,7 @@ async function generate(request: Request, env: Env & { RECEIPT_READER?: string }
 	if (request.method !== "POST") return fail(405, "method not allowed");
 	let sent: string | undefined;
 	try {
-		sent = Generate.parse(await request.json()).title;
+		sent = Generate.parse(await request.json().catch(() => ({}))).title;
 	} catch {
 		return fail(400, "title must be a non-empty string");
 	}

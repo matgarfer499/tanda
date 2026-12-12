@@ -43,7 +43,13 @@ export const DESCRIBE_SYSTEM =
 /** One line, with no quotes: whatever else the model says is dropped. Null when there is none. */
 export function cleanDescription(answer: unknown): string | null {
 	if (typeof answer !== "string") return null;
-	const line = answer.replace(/["“”]/g, "").trim().split("\n")[0]?.trim().slice(0, 400);
+	const line = answer
+		.replace(/["“”]/g, "")
+		.trim()
+		.split("\n")[0]
+		?.trim()
+		.slice(0, 400)
+		.replace(/[.\s]+$/, "");
 	return line || null;
 }
 

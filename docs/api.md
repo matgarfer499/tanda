@@ -46,7 +46,7 @@ model (the receipts one) writes one English sentence of the dish served from its
 ingredients and method; flux-1-schnell draws that (`worker/picture-prompt.ts`). If the text model
 fails, the prompt is the title and the main ingredients. `{ title }` is only needed for a recipe
 no stored week has. Posting again redraws it; `node scripts/regenerate-pictures.ts` does it for
-one dish or for every generated one (those stored with no preview).
+one dish, or lists every picture stored with no preview (and redraws them with `--yes`).
 
 - `PUT /api/images/:recipe` takes the JPEG as the raw body (checked by its magic bytes, not by
   `content-type`; at most 500 000 bytes, else 413; not a JPEG, 415). The preview travels in the
