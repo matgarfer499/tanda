@@ -51,9 +51,10 @@ const chickenIngredients: MethodInput["ingredients"] = [
 	{ id: "sal", food: "Sal", food_id: "sal", amount: null },
 ];
 
-const riceSteps: MethodInput["steps"] = [
+/** The rice is the same in every method; its ids carry the method's, unique across the recipe. */
+const riceSteps = (method: string): MethodInput["steps"] => [
 	{
-		id: "hervir-arroz",
+		id: `${method}-hervir-arroz`,
 		utensil: "pot",
 		utensil_name: "Cazo de 2 l",
 		title: "Hervir el arroz",
@@ -61,22 +62,28 @@ const riceSteps: MethodInput["steps"] = [
 		text: "Pon el arroz en el cazo con el doble de su volumen de agua y una pizca de sal, y llévalo a hervor.",
 		uses: [{ ingredient: "arroz" }, { ingredient: "sal" }],
 		heat: "high",
-		timers: [{ id: "hervor", label: "Hervor", seconds: 240, max_seconds: 360 }],
+		timers: [{ id: `${method}-hervor`, label: "Hervor", seconds: 240, max_seconds: 360 }],
 		cue: "Burbujas en toda la superficie, no solo en los bordes.",
 	},
 	{
-		id: "cocer-arroz",
+		id: `${method}-cocer-arroz`,
 		utensil: "pot",
 		utensil_name: "Cazo de 2 l",
 		title: "Cocer tapado",
 		section: "El arroz",
 		text: "Tapa, baja el fuego al mínimo y cuece sin destapar.",
 		heat: "low",
-		timers: [{ id: "arroz", label: "Arroz", seconds: 720 }],
+		timers: [{ id: `${method}-arroz`, label: "Arroz", seconds: 720 }],
 		cue: "Al inclinar el cazo no queda agua en el fondo.",
 		tip: "Si huele a tostado, apaga ya.",
 	},
 ];
+
+/** The chicken's ingredients with another amount of oil: each method carries its own. */
+const withOil = (ml: number): MethodInput["ingredients"] =>
+	chickenIngredients.map((ingredient) =>
+		ingredient.id === "aceite" ? { ...ingredient, amount: { value: ml, unit: "ml" } } : ingredient,
+	);
 
 type MealInput = WeekInput["days"][number]["meals"][number];
 type DishInput = MealInput["dishes"][number];
@@ -265,7 +272,7 @@ export const sampleWeek: WeekInput = {
 					ingredients: chickenIngredients,
 					nutrition_per_serving: { kcal: 610, protein_g: 46, carbs_g: 62, fat_g: 17 },
 					steps: [
-						...riceSteps,
+						...riceSteps("sarten"),
 						{
 							id: "dorar-pollo",
 							utensil: "pan",
@@ -307,15 +314,10 @@ export const sampleWeek: WeekInput = {
 					minutes_active: 20,
 					minutes_total: 40,
 					equipment: ["Freidora de aire", "Cazo de 2 l con tapa", "4 tuppers"],
-					// Less oil than the pan method, so this variant has its own nutrition.
-					ingredients: chickenIngredients.map((ingredient) =>
-						ingredient.id === "aceite"
-							? { ...ingredient, amount: { value: 15, unit: "ml" } }
-							: ingredient,
-					),
+					ingredients: withOil(15),
 					nutrition_per_serving: { kcal: 560, protein_g: 46, carbs_g: 62, fat_g: 11 },
 					steps: [
-						...riceSteps,
+						...riceSteps("freidora"),
 						{
 							id: "freidora",
 							utensil: "air-fryer",
@@ -333,6 +335,68 @@ export const sampleWeek: WeekInput = {
 							temp_c: 200,
 							timers: [{ id: "freidora", label: "Freidora", seconds: 720, max_seconds: 840 }],
 							cue: "Pollo dorado por los bordes y jugo claro al cortar el filete más grueso.",
+						},
+					],
+				},
+				{
+					id: "horno",
+					label: "Horno",
+					appliance: "oven",
+					minutes_active: 20,
+					minutes_total: 50,
+					equipment: ["Bandeja de horno con papel", "Cazo de 2 l con tapa", "4 tuppers"],
+					ingredients: withOil(20),
+					nutrition_per_serving: { kcal: 575, protein_g: 46, carbs_g: 62, fat_g: 13 },
+					steps: [
+						{
+							id: "horno-preparar",
+							utensil: "bowl",
+							utensil_name: "Bol grande",
+							title: "Preparar el pollo y el calabacín",
+							section: "Antes de empezar",
+							text: "Corta el pollo y el calabacín como dice la lista y sécalos con papel. Ralla la piel del limón y exprímelo en un vaso aparte.",
+							prepares: ["pollo", "calabacin", "limon"],
+							cue: "Todo cortado y seco antes de encender nada.",
+						},
+						{
+							id: "horno-precalentar",
+							utensil: "oven",
+							title: "Precalentar el horno",
+							section: "El pollo",
+							text: "Enciende el horno arriba y abajo, con la bandeja fuera.",
+							appliance: "oven",
+							temp_c: 220,
+							timers: [{ id: "horno-precalentar", label: "Precalentar", seconds: 600 }],
+							cue: "La luz del horno se apaga: ya está a temperatura.",
+						},
+						...riceSteps("horno"),
+						{
+							id: "horno-asar",
+							utensil: "oven",
+							utensil_name: "Bandeja de horno",
+							title: "Asar el pollo y el calabacín",
+							section: "El pollo",
+							text: "Mezcla el pollo y el calabacín en la bandeja con el aceite, el tomillo y sal, en una sola capa. Ásalo a media altura y dale la vuelta a mitad.",
+							uses: [
+								{ ingredient: "pollo" },
+								{ ingredient: "calabacin" },
+								{ ingredient: "aceite" },
+								{ ingredient: "tomillo" },
+								{ ingredient: "sal" },
+							],
+							appliance: "oven",
+							temp_c: 220,
+							timers: [{ id: "horno-asar", label: "Horno", seconds: 1080, max_seconds: 1260 }],
+							cue: "Bordes dorados y jugo claro al cortar el filete más grueso.",
+						},
+						{
+							id: "horno-terminar",
+							utensil: "bowl",
+							title: "Terminar con limón",
+							section: "Al plato",
+							text: "Fuera del horno, riega con el zumo y la ralladura de limón y reparte en los tuppers con el arroz.",
+							uses: [{ ingredient: "limon" }],
+							tip: "El limón al final: en el horno amarga.",
 						},
 					],
 				},

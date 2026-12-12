@@ -9,13 +9,6 @@ export const MAX_SERVINGS = 12;
 export const clampServings = (n: number) =>
 	Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(n)));
 
-/** The method the URL names, else the recipe's first. */
-export function pickMethod(recipe: Recipe, id: string | undefined): Method {
-	const first = recipe.methods[0];
-	if (!first) throw new Error("a recipe has at least one method");
-	return recipe.methods.find((method) => method.id === id) ?? first;
-}
-
 /** "55 min, 20 de trabajo", or "Se monta en 10 min" for a dish that is assembled. */
 export function timeLine(method: Method): string {
 	return method.appliance === "none"

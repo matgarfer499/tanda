@@ -7,6 +7,7 @@ import { clampServings } from "@/features/recipe/model";
 import type { Tanda } from "@/shared/data/week";
 import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
+import { pickMethod, rememberedMethod } from "@/shared/method";
 import { ButtonLink, NEUTRAL } from "@/shared/ui/button";
 import { Ambient } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
@@ -28,7 +29,7 @@ import "./cook.css";
 export function CookScreen({ recipeId, search }: { recipeId: string; search: DishSearch }) {
 	const tanda = useTanda(search.week);
 	const recipe = tanda.week.recipes[recipeId];
-	const method = recipe?.methods.find((m) => m.id === search.method) ?? recipe?.methods[0];
+	const method = recipe && pickMethod(recipe, search.method, rememberedMethod(recipeId));
 	if (!recipe || !method) {
 		return (
 			<Screen align="center" className="items-center gap-3 text-center">
@@ -118,7 +119,14 @@ function Cooking({
 	const now = useNow(runningHere, 1000);
 	if (!step) {
 		return (
-			<SendOff meal={meal} recipe={recipe} recipeId={recipeId} servings={servings} tanda={tanda} />
+			<SendOff
+				meal={meal}
+				method={method.id}
+				recipe={recipe}
+				recipeId={recipeId}
+				servings={servings}
+				tanda={tanda}
+			/>
 		);
 	}
 	const lit = here.some((spec) => {

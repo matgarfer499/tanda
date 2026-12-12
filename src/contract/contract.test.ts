@@ -4,7 +4,7 @@ import { sampleWeek } from "./fixtures/sample-week.ts";
 import { jsonSchemas, serialise } from "./json-schema.ts";
 import { MAX_RECEIPT_LINES, Receipt, ReceiptAlias } from "./receipt.ts";
 import { Week } from "./week.ts";
-import { PantryItem, Rating, WriteBatch } from "./write-back.ts";
+import { CookedMark, PantryItem, Rating, WriteBatch } from "./write-back.ts";
 
 const messages = (input: unknown) =>
 	Week.safeParse(input).error?.issues.map((issue) => issue.message) ?? [];
@@ -111,6 +111,69 @@ describe("Week", () => {
 		const [, first, second] = week.days[0]?.meals ?? [];
 		if (first && second) second.id = first.id;
 		expect(messages(week)).toContain('meal id "2026-01-05-comida" is used more than once');
+	});
+});
+
+describe("Methods", () => {
+	const chicken = (week: typeof sampleWeek) => {
+		const recipe = week.recipes["pollo-al-limon"];
+		if (!recipe) throw new Error("the sample week lost its chicken");
+		return recipe;
+	};
+
+	it("still reads a week published with one method per recipe", () => {
+		const week = structuredClone(sampleWeek);
+		for (const recipe of Object.values(week.recipes)) recipe.methods = recipe.methods.slice(0, 1);
+		expect(messages(week)).toEqual([]);
+	});
+
+	it("rejects a step id or a timer id that two methods share, which timers and links key on", () => {
+		const week = structuredClone(sampleWeek);
+		const [pan, airFryer] = chicken(week).methods;
+		const step = airFryer?.steps[0];
+		if (step && pan?.steps[0]) {
+			step.id = pan.steps[0].id;
+			step.timers = [{ id: "sarten-hervor", label: "Hervor", seconds: 240 }];
+		}
+		expect(messages(week)).toEqual([
+			'recipe "pollo-al-limon" uses step id "sarten-hervir-arroz" in more than one method',
+			'recipe "pollo-al-limon" uses timer id "sarten-hervor" in more than one method',
+		]);
+	});
+
+	it("rejects two methods for one appliance", () => {
+		const week = structuredClone(sampleWeek);
+		const oven = chicken(week).methods[2];
+		if (oven) oven.appliance = "stovetop";
+		expect(messages(week)).toContain(
+			'recipe "pollo-al-limon" has more than one method for appliance "stovetop"',
+		);
+	});
+
+	it("a mise en place step names known ingredients and takes no share of them", () => {
+		const week = structuredClone(sampleWeek);
+		expect(Week.parse(week).recipes["pollo-al-limon"]?.methods[2]?.steps[0]?.prepares).toEqual([
+			"pollo",
+			"calabacin",
+			"limon",
+		]);
+		chicken(week).methods[2]?.steps[0]?.prepares?.push("queso");
+		expect(messages(week)).toEqual([
+			'recipe "pollo-al-limon" method "horno" step "horno-preparar" prepares unknown ingredient "queso"',
+		]);
+	});
+
+	it("a cooked mark may say which method, and an older one without it still parses", () => {
+		const mark = {
+			week_id: "2026-01-05",
+			meal: "2026-01-05-comida",
+			recipe: "pollo-al-limon",
+			cooked: true,
+			at: "2026-01-05T14:00:00Z",
+		};
+		expect(CookedMark.safeParse(mark).success).toBe(true);
+		expect(CookedMark.parse({ ...mark, method: "horno" }).method).toBe("horno");
+		expect(CookedMark.safeParse({ ...mark, method: "Horno" }).success).toBe(false);
 	});
 });
 

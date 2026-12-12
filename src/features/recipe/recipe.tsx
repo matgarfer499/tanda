@@ -1,15 +1,17 @@
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
-import { Button, Segmented, SegmentedButton } from "konsta/react";
+import { Button } from "konsta/react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useRef, useState } from "react";
 import { useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
+import { pickMethod, rememberedMethod, rememberMethod } from "@/shared/method";
 import { ButtonLink, NEUTRAL } from "@/shared/ui/button";
 import { Ambient, DishPhoto, useDishImage } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
 import type { DishSearch } from "@/shared/ui/search";
 import { AfterEating } from "./after-eating";
-import { clampServings, MAX_SERVINGS, MIN_SERVINGS, pickMethod, timeLine } from "./model";
+import { MethodPicker } from "./method-picker";
+import { clampServings, MAX_SERVINGS, MIN_SERVINGS, timeLine } from "./model";
 import "./recipe.css";
 import { Roll } from "./roll";
 import { Ingredientes, Nutricion, Pasos, Plato } from "./sections";
@@ -30,6 +32,20 @@ function NotFound() {
 }
 
 const rise = (n: number) => ({ "--i": n }) as CSSProperties;
+
+/**
+ * A section's content when the method changes: it snaps to its new size and fades in (recipe.css),
+ * while the fold around it keeps its open or closed state.
+ */
+function Swap({ method, children }: { method: string; children: ReactNode }) {
+	// The method the section opened with does not fade: the fold's own entrance carries it.
+	const first = useRef(method);
+	return (
+		<div key={method} className={method === first.current ? undefined : "recipe-swap"}>
+			{children}
+		</div>
+	);
+}
 
 /**
  * A folding section of the recipe. It opens and closes at once: no height is animated, and a
@@ -108,7 +124,7 @@ function RecipeView({ recipeId, search }: { recipeId: string; search: DishSearch
 	const tanda = useTanda(search.week);
 	const recipe = tanda.week.recipes[recipeId];
 	if (!recipe) throw new Error("checked by the caller");
-	const method = pickMethod(recipe, search.method);
+	const method = pickMethod(recipe, search.method, rememberedMethod(recipeId));
 	const servings = clampServings(search.servings ?? recipe.yields);
 
 	const navigate = useNavigate({ from: "/receta/$recipeId" });
@@ -188,28 +204,14 @@ function RecipeView({ recipeId, search }: { recipeId: string; search: DishSearch
 							<Icon name="plus" size={20} play={servings} />
 						</Button>
 					</fieldset>
-					{recipe.methods.length > 1 ? (
-						<Segmented
-							strong
-							rounded
-							role="radiogroup"
-							aria-label="Método"
-							colors={{ strongBgIos: "bg-fill", strongHighlightBgIos: "bg-card" }}
-						>
-							{recipe.methods.map((m) => (
-								<SegmentedButton
-									key={m.id}
-									role="radio"
-									aria-checked={m.id === method.id}
-									active={m.id === method.id}
-									className={`h-11 ${m.id === method.id ? "text-ink!" : "text-ink2!"}`}
-									onClick={() => choose({ method: m.id })}
-								>
-									{m.label}
-								</SegmentedButton>
-							))}
-						</Segmented>
-					) : null}
+					<MethodPicker
+						methods={recipe.methods}
+						chosen={method.id}
+						onChoose={(id) => {
+							rememberMethod(recipeId, id);
+							choose({ method: id });
+						}}
+					/>
 				</div>
 
 				<section className="recipe-rise" style={rise(2)} aria-labelledby="the-recipe">
@@ -218,22 +220,34 @@ function RecipeView({ recipeId, search }: { recipeId: string; search: DishSearch
 					</h2>
 					<div className="card overflow-clip rounded-card divide-y divide-line">
 						<Fold title="El plato">
-							<Plato recipe={recipe} method={method} />
+							<Swap method={method.id}>
+								<Plato recipe={recipe} method={method} />
+							</Swap>
 						</Fold>
 						<Fold title="Nutrición por ración">
-							<Nutricion method={method} />
+							<Swap method={method.id}>
+								<Nutricion method={method} />
+							</Swap>
 						</Fold>
 						<Fold title="Ingredientes" defaultOpen>
-							<Ingredientes recipe={recipe} method={method} servings={servings} dir={dir} />
+							<Swap method={method.id}>
+								<Ingredientes recipe={recipe} method={method} servings={servings} dir={dir} />
+							</Swap>
 						</Fold>
 						<Fold title="Pasos">
-							<Pasos recipeId={recipeId} method={method} search={search} />
+							<Swap method={method.id}>
+								<Pasos
+									recipeId={recipeId}
+									method={method}
+									search={{ ...search, method: method.id }}
+								/>
+							</Swap>
 						</Fold>
 					</div>
 				</section>
 
 				<div className="recipe-rise mt-2" style={rise(3)}>
-					<AfterEating recipeId={recipeId} meal={meal?.id} tanda={tanda} />
+					<AfterEating recipeId={recipeId} method={method.id} meal={meal?.id} tanda={tanda} />
 				</div>
 
 				{credit ? (
@@ -277,7 +291,7 @@ function RecipeView({ recipeId, search }: { recipeId: string; search: DishSearch
 						className="min-w-0 flex-1 gap-2"
 						to="/cocina/$recipeId"
 						params={{ recipeId }}
-						search={fromTheStart}
+						search={{ ...fromTheStart, method: method.id }}
 					>
 						<Icon name="play" size={20} />
 						Empezar a cocinar

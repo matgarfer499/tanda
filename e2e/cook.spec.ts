@@ -588,3 +588,46 @@ test.describe("looks", () => {
 		});
 	}
 });
+
+test.describe("a method chosen in the recipe", () => {
+	test.use({ reducedMotion: "reduce" });
+
+	test("is remembered for the dish, cooked in cook mode and recorded with the cooked mark", async ({
+		page,
+		server,
+	}) => {
+		const MEAL = week.days
+			.flatMap((d) => d.meals)
+			.find((meal) => meal.dishes.some((dish) => dish.recipe === "pollo-al-limon"))?.id;
+		if (!MEAL) throw new Error("no meal holds the chicken");
+		await page.goto(`/receta/pollo-al-limon?meal=${MEAL}`);
+		const methods = page.getByRole("radiogroup", { name: "Cómo cocinarlo" });
+		await expect(methods.getByRole("radio")).toHaveCount(3);
+		await expect(methods.getByRole("radio", { name: "Sartén" })).toBeChecked();
+		await methods.getByRole("radio", { name: "Horno" }).click();
+		await expect(methods.getByRole("radio", { name: "Horno" })).toBeChecked();
+		await expect(page.locator("header").getByText("50 min, 20 de trabajo")).toBeVisible();
+
+		// Opened again with nothing in the URL, the dish keeps the oven.
+		await page.goto(`/receta/pollo-al-limon?meal=${MEAL}`);
+		await expect(methods.getByRole("radio", { name: "Horno" })).toBeChecked();
+
+		await page.getByRole("link", { name: "Empezar a cocinar" }).click();
+		await expect(page).toHaveURL(/method=horno/);
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Preparar el pollo y el calabacín" }),
+		).toBeVisible();
+		// The mise en place lists what it readies, each whole: 600 g of chicken for 4.
+		await expect(page.getByRole("checkbox", { name: /Pechuga de pollo/ })).toContainText("600");
+
+		// Straight to the last step: cook mode stays on the oven's steps without the URL's help.
+		await page.goto(`/cocina/pollo-al-limon?meal=${MEAL}&step=5`);
+		await expect(page.getByRole("heading", { level: 1, name: "Terminar con limón" })).toBeVisible();
+		await next(page, "Terminar").click();
+		await expect
+			.poll(async () => (await server.writeBacks()).cooked)
+			.toEqual([
+				expect.objectContaining({ meal: MEAL, recipe: "pollo-al-limon", method: "horno" }),
+			]);
+	});
+});

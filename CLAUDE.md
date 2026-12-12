@@ -102,8 +102,8 @@ Load the skill before the work it covers; they are installed in `~/.claude/skill
   with Motion), one component per icon via `npx shadcn@latest add`. They animate on hover: on a
   phone trigger them from the component's ref on press or state change. Read a component before
   adding it. Icons with meaning of their own (vessels, flame, steam) stay drawn in-house as in
-  `design/app.js`. Every appliance in the contract gets its drawing in the app: the prototype
-  lacks the microwave and the Thermomix.
+  `design/app.js`. Every utensil has its drawing in `shared/icons/vessel.tsx` (the prototype
+  lacks the microwave and the Thermomix); a method is drawn by its appliance (`methodUtensil`).
 - Every animation has a `prefers-reduced-motion` answer and the floating glass a
   `prefers-reduced-transparency` one.
 

@@ -93,7 +93,7 @@ export type UseRow = {
 /**
  * What a step uses, with each amount for the servings being cooked:
  * `ingredient.amount × fraction × servings / yields`. Free seasoning shows its kitchen measure
- * scaled the same way, or "al gusto".
+ * scaled the same way, or "al gusto". A mise en place step's `prepares` follow, each whole.
  */
 export function stepRows(
 	step: Step,
@@ -102,7 +102,10 @@ export function stepRows(
 	yields: number,
 ): UseRow[] {
 	const byId = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient]));
-	return step.uses.flatMap((use) => {
+	const prepared = step.prepares
+		.filter((id) => !step.uses.some((use) => use.ingredient === id))
+		.map((ingredient) => ({ ingredient, fraction: 1 }));
+	return [...step.uses, ...prepared].flatMap((use) => {
 		const ingredient = byId.get(use.ingredient);
 		if (!ingredient) return [];
 		const amount = ingredient.amount

@@ -22,6 +22,8 @@ export const CookedMark = z.strictObject({
 	meal: id,
 	recipe: id,
 	cooked: z.boolean(),
+	/** The method it was cooked with, so the publisher offers it first next time. */
+	method: id.optional(),
 	at: timestamp,
 });
 

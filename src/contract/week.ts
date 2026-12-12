@@ -10,6 +10,12 @@
  * - Ids are stable across a republish of the same week, so ticks, "cooked" marks and ratings
  *   survive it.
  * - Keys are snake_case: the publisher is Python and validates against the emitted JSON Schema.
+ * - A recipe may come in several methods, one per appliance; the cook picks one. Step and timer
+ *   ids are unique across all of a recipe's methods.
+ *
+ * `SCHEMA_VERSION` changes only when a field is removed, renamed or changes meaning. Adding an
+ * optional field or a stricter rule keeps it. A new version ships in the app (reading both)
+ * before the publisher writes it.
  */
 import { z } from "zod";
 
@@ -102,6 +108,11 @@ export const Step = z.strictObject({
 	section: text.optional(),
 	text,
 	uses: z.array(StepUse).default([]),
+	/**
+	 * Mise en place: ingredients this step cuts, weighs or readies, shown with their whole amount.
+	 * Unlike `uses`, it takes no share: the step that cooks the ingredient still uses all of it.
+	 */
+	prepares: z.array(id).default([]),
 	utensil: Utensil,
 	/** The cook's name for it ("Cazo de 2 l"). */
 	utensil_name: text.optional(),
@@ -300,6 +311,18 @@ function referenceProblems(week: Week): string[] {
 		for (const dup of duplicates(recipe.methods.map((method) => method.id))) {
 			problems.push(`recipe "${recipeId}" repeats method id "${dup}"`);
 		}
+		for (const dup of duplicates(recipe.methods.map((method) => method.appliance))) {
+			problems.push(`recipe "${recipeId}" has more than one method for appliance "${dup}"`);
+		}
+		// A repeat inside one method is reported below; here, an id two methods share.
+		const shared = (idsOf: (method: Method) => string[]) =>
+			duplicates(recipe.methods.flatMap((method) => [...new Set(idsOf(method))]));
+		for (const dup of shared((method) => method.steps.map((step) => step.id))) {
+			problems.push(`recipe "${recipeId}" uses step id "${dup}" in more than one method`);
+		}
+		for (const dup of shared((method) => method.steps.flatMap((s) => s.timers.map((t) => t.id)))) {
+			problems.push(`recipe "${recipeId}" uses timer id "${dup}" in more than one method`);
+		}
 		for (const method of recipe.methods) {
 			const where = `recipe "${recipeId}" method "${method.id}"`;
 			const shares = new Map(method.ingredients.map((ingredient) => [ingredient.id, 0]));
@@ -319,6 +342,11 @@ function referenceProblems(week: Week): string[] {
 				}
 			}
 			for (const step of method.steps) {
+				for (const prepared of step.prepares) {
+					if (!shares.has(prepared)) {
+						problems.push(`${where} step "${step.id}" prepares unknown ingredient "${prepared}"`);
+					}
+				}
 				for (const use of step.uses) {
 					const used = shares.get(use.ingredient);
 					if (used === undefined) {

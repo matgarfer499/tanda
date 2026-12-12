@@ -35,6 +35,20 @@ describe("amounts of a step", () => {
 		expect(byFood.Cebolla?.hint).toBeUndefined();
 	});
 
+	it("lists what a mise en place step readies, each whole, scaled to the servings", () => {
+		const rows = stepRows(
+			step("pollo-al-limon", "horno", 0),
+			week.recipes["pollo-al-limon"]?.methods[2]?.ingredients ?? [],
+			2,
+			4,
+		);
+		expect(rows.map((row) => [row.food, row.amount, row.hint])).toEqual([
+			["Pechuga de pollo", "300\u00a0g", undefined],
+			["Calabacín", "240\u00a0g", undefined],
+			["Limón", "½", undefined],
+		]);
+	});
+
 	it("gives free seasoning its scaled kitchen measure, or al gusto", () => {
 		expect(stepRows(pimenton, method.ingredients, 6, 4)[0]?.amount).toBe("3 cdta");
 		expect(stepRows(pimenton, method.ingredients, 4, 4)[0]?.amount).toBe("2 cdta");

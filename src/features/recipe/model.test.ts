@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { sampleWeek } from "../../contract/fixtures/sample-week.ts";
 import { Week } from "../../contract/week.ts";
+import { methodUtensil, pickMethod } from "../../shared/method.ts";
 import {
 	clampServings,
 	duration,
 	ingredientAmount,
-	pickMethod,
 	ratedOn,
 	stepDetail,
 	timeLine,
@@ -79,9 +79,16 @@ describe("choices", () => {
 		expect(clampServings(30)).toBe(12);
 		expect(clampServings(6)).toBe(6);
 	});
-	it("falls back to the first method", () => {
+	it("takes the URL's method, then the remembered one, then the first", () => {
 		expect(pickMethod(pollo, "freidora-de-aire").id).toBe("freidora-de-aire");
-		expect(pickMethod(pollo, "nope").id).toBe("sarten");
+		expect(pickMethod(pollo, "freidora-de-aire", "horno").id).toBe("freidora-de-aire");
+		expect(pickMethod(pollo, undefined, "horno").id).toBe("horno");
+		expect(pickMethod(pollo, "nope", "gone").id).toBe("sarten");
 		expect(pickMethod(pollo, undefined).id).toBe("sarten");
+	});
+	it("draws a method by its appliance: the pan on the hob when it has one, a bowl for no cooking", () => {
+		expect(pollo.methods.map(methodUtensil)).toEqual(["pan", "air-fryer", "oven"]);
+		expect(methodUtensil(olla)).toBe("pot");
+		expect(yogur.methods.map(methodUtensil)).toEqual(["bowl"]);
 	});
 });

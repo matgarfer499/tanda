@@ -57,7 +57,7 @@ test("shows the title, the times and the ingredients for the published servings"
 	await expect(
 		page.getByRole("heading", { level: 1, name: "Lentejas estofadas con verduras" }),
 	).toBeVisible();
-	await expect(page.getByText("55 min, 20 de trabajo")).toBeVisible();
+	await expect(page.locator("header").getByText("55 min, 20 de trabajo")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Ingredientes" })).toHaveAttribute(
 		"aria-expanded",
 		"true",
@@ -134,7 +134,7 @@ test("a recipe with two methods switches amounts, times and nutrition with the m
 	const sarten = page.getByRole("radio", { name: "Sartén" });
 	const freidora = page.getByRole("radio", { name: "Freidora de aire" });
 	await expect(sarten).toBeChecked();
-	await expect(page.getByText("45 min, 30 de trabajo")).toBeVisible();
+	await expect(page.locator("header").getByText("45 min, 30 de trabajo")).toBeVisible();
 	await openSection(page, "Nutrición por ración");
 	await expect(kcalTile(page)).toContainText("610");
 	await expectAmount(amountOf(page, "Aceite de oliva"), "40 ml");
@@ -144,7 +144,7 @@ test("a recipe with two methods switches amounts, times and nutrition with the m
 	await freidora.click();
 	await expect(freidora).toBeChecked();
 	await expect(page).toHaveURL(/method=freidora-de-aire/);
-	await expect(page.getByText("40 min, 20 de trabajo")).toBeVisible();
+	await expect(page.locator("header").getByText("40 min, 20 de trabajo")).toBeVisible();
 	await expect(kcalTile(page)).toContainText("560");
 	await expectAmount(amountOf(page, "Aceite de oliva"), "15 ml");
 
