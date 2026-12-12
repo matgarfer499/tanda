@@ -65,12 +65,15 @@ function Keeping({ storage }: { storage: NonNullable<Recipe["storage"]> }) {
 export function SendOff({
 	recipeId,
 	recipe,
+	method,
 	servings,
 	meal,
 	tanda,
 }: {
 	recipeId: string;
 	recipe: Recipe;
+	/** The method just cooked, recorded with the "cooked" mark. */
+	method: string;
 	servings: number;
 	meal: string | undefined;
 	tanda: Tanda;
@@ -84,8 +87,9 @@ export function SendOff({
 	useEffect(() => {
 		if (!meal || marked.current) return;
 		marked.current = true;
-		if (!tanda.isCooked(meal, recipeId)) {
-			tanda.write({ cooked: [{ ...tanda.stamp(), meal, recipe: recipeId, cooked: true }] });
+		// Again when it was marked with another method: the mark says what was really cooked.
+		if (!tanda.isCooked(meal, recipeId, method)) {
+			tanda.write({ cooked: [{ ...tanda.stamp(), meal, recipe: recipeId, method, cooked: true }] });
 		}
 	}, []);
 

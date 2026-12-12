@@ -27,6 +27,16 @@
 	}
 }
 
+/* Another method chosen: the section snaps to its new content, which fades in. Opacity only. */
+.recipe-swap {
+	animation: recipe-swap 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes recipe-swap {
+	from {
+		opacity: 0;
+	}
+}
+
 /* A new picture (the cook's own photo) arrives over the old one. */
 .recipe-fade {
 	animation: recipe-fade 500ms ease both;

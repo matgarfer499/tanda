@@ -522,6 +522,14 @@
 													"additionalProperties": false
 												}
 											},
+											"prepares": {
+												"type": "array",
+												"items": {
+													"type": "string",
+													"maxLength": 64,
+													"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+												}
+											},
 											"utensil": {
 												"type": "string",
 												"enum": [

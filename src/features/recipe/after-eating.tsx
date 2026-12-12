@@ -17,10 +17,13 @@ const CHOSEN = { tonalBgIos: "bg-accent-ink active:bg-accent-ink/80", tonalTextI
 
 export function AfterEating({
 	recipeId,
+	method,
 	meal,
 	tanda,
 }: {
 	recipeId: string;
+	/** The method on show: a "cooked" mark says which one, so the coach offers it first. */
+	method: string;
 	/** The slot the dish is being cooked for, when it is one of the week's. */
 	meal: string | undefined;
 	tanda: Tanda;
@@ -107,7 +110,7 @@ export function AfterEating({
 						colors={cooked ? CHOSEN : NEUTRAL}
 						aria-pressed={cooked}
 						onClick={() =>
-							write({ cooked: [{ ...stamp(), meal, recipe: recipeId, cooked: !cooked }] })
+							write({ cooked: [{ ...stamp(), meal, recipe: recipeId, method, cooked: !cooked }] })
 						}
 						className="gap-2"
 					>

@@ -218,8 +218,15 @@ export function useTanda(weekId?: string) {
 			/** The week ids there are: `current`, and `next` once it is published. */
 			weeks: ids,
 			tick: (item: string) => state.ticks.find((tick) => tick.item === item),
-			isCooked: (meal: string, recipe: string) =>
-				state.cooked.some((mark) => mark.meal === meal && mark.recipe === recipe && mark.cooked),
+			/** Marked cooked; with `method`, cooked with that method. */
+			isCooked: (meal: string, recipe: string, method?: string) =>
+				state.cooked.some(
+					(mark) =>
+						mark.meal === meal &&
+						mark.recipe === recipe &&
+						mark.cooked &&
+						(method === undefined || mark.method === method),
+				),
 			// A rating stored before the five stars has none: it reads as not rated yet.
 			rating: (recipe: string) =>
 				state.ratings.find(

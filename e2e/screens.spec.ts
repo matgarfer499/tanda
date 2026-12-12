@@ -29,6 +29,9 @@ const SCREENS: [name: string, open: (page: Page) => Promise<void>][] = [
 	["pantry", (page) => page.goto("/despensa").then(() => {})],
 	["recipe", (page) => page.goto(`/receta/lentejas-con-verduras?meal=${DINNER}`).then(() => {})],
 	["cook", (page) => page.goto(`/cocina/lentejas-con-verduras?meal=${DINNER}`).then(() => {})],
+	["recipe-methods", (page) => page.goto("/receta/pollo-al-limon?method=horno").then(() => {})],
+	["cook-prep", (page) => page.goto("/cocina/pollo-al-limon?method=horno").then(() => {})],
+	["cook-oven", (page) => page.goto("/cocina/pollo-al-limon?method=horno&step=1").then(() => {})],
 	[
 		"cook-end",
 		(page) => page.goto(`/cocina/lentejas-con-verduras?meal=${DINNER}&step=99`).then(() => {}),
