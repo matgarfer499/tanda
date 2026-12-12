@@ -199,10 +199,14 @@ the Worker already served that build, so #17 was squash-merged first and this wo
   button height (43 px) on rows 98 to 123 px tall, so most of the row was not the link. Now the
   link is the row and the swap button sits beside it. `e2e/week.spec.ts` taps five spots on every
   row of the week.
-- **The blur band at the top, standalone.** Root cause: the kit's top toast region, a full-width
-  haze row that was always mounted. It is gone; nothing at the top has a blur and content clears
-  the status bar with `env(safe-area-inset-top)`. `e2e/screens.spec.ts` fails on any
-  `backdrop-filter` in the top 47 px and on more than one such layer per screen.
+- **The blur band at the top, standalone.** First blamed on the kit's top toast region (removed),
+  but the band stayed on every screen, only from the home-screen icon (iOS 27.2.1, iPhone 13).
+  Root cause: iOS 26+ draws its own blur over the top ~40 pt of a home-screen app that runs under
+  a `black-translucent` status bar, and no CSS turns it off. The status bar style is now
+  `default` (2026-12-12, the owner's choice): iOS paints a solid status bar in the page's colour
+  and the app starts below it, so `env(safe-area-inset-top)` is 0 there. `e2e/screens.spec.ts`
+  checks the tag, and still fails on any `backdrop-filter` in the top 47 px and on more than one
+  such layer per screen. iOS reads the tag only when the icon is added: re-add it.
 - **Pantry:** the card listing what tonight's dish lacks is removed with its code (`need.tsx`,
   `tonight.ts`, `missingFor`, `usePantry().has`) and tests. The API was not used by anything else
   on the phone and is unchanged (the Worker is out of scope).
