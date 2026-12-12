@@ -26,6 +26,18 @@ const expectAbout = (read: () => Promise<string | null>, expected: number) =>
 
 /** Drags across the step's text with the pointer, as a finger would. */
 async function swipe(page: Page, from: number, to: number, ms = 200) {
+	// A drag that lands while the last page is still springing into place catches that spring
+	// instead of turning a page, so wait for the step to come to rest first.
+	const heading = page.getByRole("heading", { level: 1 });
+	let last: number | undefined;
+	await expect
+		.poll(async () => {
+			const x = (await heading.boundingBox())?.x;
+			const still = x !== undefined && x === last;
+			last = x;
+			return still;
+		})
+		.toBe(true);
 	const y = 420;
 	await page.mouse.move(from, y);
 	await page.mouse.down();
