@@ -39,7 +39,7 @@ test("this week and the next read, cook and take writes with no connection", asy
 
 	// The next week, never opened while there was a connection.
 	await page.goto("/semana");
-	await page.getByRole("radio", { name: "La próxima" }).click();
+	await page.getByLabel("Semana en pantalla").selectOption(nextWeek.week_id);
 	await expect(page.getByText("Lentejas estofadas con verduras").first()).toBeVisible();
 
 	// A screen whose code was never loaded: the recipe, then cook mode.

@@ -18,6 +18,7 @@ import {
 	plain,
 	routineMeals,
 	swapOptions,
+	weekLabel,
 	weekRange,
 } from "./meals.ts";
 
@@ -100,6 +101,11 @@ describe("words", () => {
 	it("names the day and the week in Spanish", () => {
 		expect(dayName("2026-01-07")).toBe("Miércoles");
 		expect(weekRange(week.days)).toBe("Del 5 al 11 de enero");
+	});
+
+	it("names a published week by its id alone, with the year only when it is not this one", () => {
+		expect(weekLabel("2026-01-05", "2026-01-07")).toBe("Del 5 al 11 de enero");
+		expect(weekLabel("2035-12-24", "2026-12-14")).toBe("Del 24 al 30 de diciembre de 2035");
 	});
 
 	it("does not group four-digit numbers", () => {

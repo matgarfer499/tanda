@@ -1,4 +1,4 @@
-import { Segmented, SegmentedButton } from "konsta/react";
+import { useNavigate } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import {
 	type ReactNode,
@@ -11,51 +11,59 @@ import {
 } from "react";
 import { SwapSheet } from "@/features/swap/swap-sheet";
 import { useTanda } from "@/shared/data/week";
+import { Field } from "@/shared/ui/field";
 import { Screen } from "@/shared/ui/screen";
 import { DayTotals } from "./day-totals";
 import { MealRow } from "./meal-row";
-import { dayName, dayNumber, describeMeal, originOf, routineMeals, weekRange } from "./meals";
+import {
+	dayName,
+	dayNumber,
+	describeMeal,
+	originOf,
+	routineMeals,
+	weekLabel,
+	weekRange,
+} from "./meals";
 
-type View = "current" | "next";
 const DELAYS = [0.04, 0.09, 0.13, 0.16, 0.18, 0.2];
 
-/** The seven days with their meals; the next week, when it is published, is one tab away. */
-export function WeekScreen() {
-	const { weeks } = useTanda();
-	const [view, setView] = useState<View>("current");
-	const showing = view === "next" && weeks.next ? weeks.next : undefined;
-	const tabs = weeks.next ? (
-		<Segmented
-			strong
-			rounded
-			role="radiogroup"
+/**
+ * The seven days with their meals. Every published week is one choice away; it opens on the
+ * week with today. `wanted` is the week chosen, from the URL.
+ */
+export function WeekScreen({ wanted }: { wanted: string | undefined }) {
+	const { weeks, today } = useTanda();
+	const navigate = useNavigate();
+	// A week no longer published falls back to the one with today rather than to an error.
+	const shown = wanted && weeks.all.includes(wanted) ? wanted : weeks.current;
+	const showing = shown === weeks.current ? undefined : shown;
+	const picker = (
+		<Field
+			type="select"
+			dropdown
 			aria-label="Semana en pantalla"
-			colors={{ strongBgIos: "bg-fill", strongHighlightBgIos: "bg-card" }}
+			value={shown}
+			onChange={(event) => {
+				const id = event.target.value;
+				void navigate({
+					to: "/semana",
+					search: id === weeks.current ? {} : { week: id },
+					replace: true,
+				});
+			}}
 		>
-			{(
-				[
-					["current", "Esta semana"],
-					["next", "La próxima"],
-				] as const
-			).map(([value, label]) => (
-				<SegmentedButton
-					key={value}
-					role="radio"
-					aria-checked={view === value}
-					active={view === value}
-					className={`h-11 ${view === value ? "text-ink!" : "text-ink2!"}`}
-					onClick={() => setView(value)}
-				>
-					{label}
-				</SegmentedButton>
+			{weeks.all.map((id) => (
+				<option key={id} value={id}>
+					{weekLabel(id, today)}
+				</option>
 			))}
-		</Segmented>
-	) : null;
+		</Field>
+	);
 	return (
 		<Screen className="gap-5 pb-[calc(var(--bar)+env(safe-area-inset-bottom)+1.5rem)]">
 			{/* The other week is read while this one shows, so the switch rarely waits. */}
-			<Suspense fallback={tabs}>
-				<WeekBody weekId={showing} tabs={tabs} />
+			<Suspense fallback={picker}>
+				<WeekBody weekId={showing} tabs={picker} />
 			</Suspense>
 		</Screen>
 	);

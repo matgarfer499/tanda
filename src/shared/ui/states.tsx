@@ -3,7 +3,7 @@ import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Button } from "konsta/react";
 import { ApiError } from "@/shared/data/api";
 import { NoWeekError } from "@/shared/data/week";
-import { ButtonLink, NEUTRAL } from "@/shared/ui/button";
+import { ButtonLink, NEUTRAL, SettingsLink } from "@/shared/ui/button";
 import { Screen } from "@/shared/ui/screen";
 
 /** Shown while a screen reads its week. Appears late, so a fast read shows nothing at all. */
@@ -52,7 +52,10 @@ export function Problem({ error, reset }: ErrorComponentProps) {
 					<ButtonLink large rounded inline className="px-6" to="/ajustes">
 						Abrir Ajustes
 					</ButtonLink>
-				) : null}
+				) : (
+					// The tab bar is not on this screen: Ajustes must still be reachable.
+					<SettingsLink />
+				)}
 			</div>
 		</Screen>
 	);

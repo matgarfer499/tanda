@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { WeekInput } from "../src/contract/week.ts";
 import { dayName, dayNumber } from "../src/features/week/meals.ts";
-import { day, expect, expectNoSidewaysScroll, test, week } from "./fixtures.ts";
+import { day, expect, expectNoSidewaysScroll, test, WEEK_ID, week } from "./fixtures.ts";
 
 const WEDNESDAY = day(2);
 const FRIDAY = day(4);
@@ -212,41 +212,55 @@ test("swapping dinner with Friday's changes both days, reaches the API, survives
 	await expect(section(page, FRIDAY).getByText(/kcal de 2400/)).toBeVisible();
 });
 
-test("the next week is one tab away, and only once it is published", async ({ page, server }) => {
-	// With nothing after the week on show there is no switch: the clock sits in the week that
-	// will be "next", which has no week after it.
+/** A week a fortnight ahead: never "the next", so before the selector it had no way in. */
+const laterWeek = JSON.parse(
+	JSON.stringify(week).replace(/\d{4}-\d{2}-\d{2}(?!T)/g, (date) => addDays(date, 14)),
+) as WeekInput;
+const LATER_ID = laterWeek.week_id;
+
+test("any published week is chosen in the week itself, which opens on the one with today", async ({
+	page,
+	server,
+}) => {
 	await server.publish(nextWeek);
-	await page.clock.setSystemTime(new Date(`${addDays(day(2), 7)}T19:00:00+01:00`));
+	await server.publish(laterWeek);
 	await page.goto("/semana");
-	await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
-	await expect(page.getByRole("radiogroup", { name: "Semana en pantalla" })).toHaveCount(0);
+	const picker = page.getByLabel("Semana en pantalla");
+	await expect(picker).toHaveValue(WEEK_ID);
+	await expect(picker.locator("option")).toHaveCount(3);
+	await expect(section(page, WEDNESDAY).getByRole("heading")).toContainText("Hoy");
 
-	// From this week, the published next week shows beside it.
-	await page.clock.setSystemTime(new Date(`${WEDNESDAY}T19:00:00+01:00`));
-	await page.goto("/semana");
-	const tabs = page.getByRole("radiogroup", { name: "Semana en pantalla" });
-	await expect(tabs).toBeVisible();
-	await expect(tabs.getByRole("radio", { name: "Esta semana" })).toBeChecked();
-
-	await tabs.getByRole("radio", { name: "La próxima" }).click();
-	await expect(tabs.getByRole("radio", { name: "La próxima" })).toBeChecked();
-	await expect(section(page, NEXT_ID)).toBeVisible();
+	await picker.selectOption(LATER_ID);
+	await expect(section(page, LATER_ID)).toBeVisible();
 	await expect(section(page, day(0))).toHaveCount(0);
+	await expect(page).toHaveURL(new RegExp(`week=${LATER_ID}`));
 	// None of its days is "today" or past, so every meal can be swapped.
 	await expect(page.getByRole("heading", { name: /Hoy$/ })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: /Cambiar cena del lunes/ })).toBeVisible();
 	await expectNoSidewaysScroll(page);
-	await shot(page, "week-next-light");
+	await shot(page, "week-later-light");
 
-	// Its recipes open with the week in the URL.
-	await section(page, NEXT_ID).getByRole("link", { name: /Cena:/ }).click();
-	await expect(page).toHaveURL(new RegExp(`week=${NEXT_ID}`));
+	// Its recipes open with the week in the URL, and coming back keeps the week chosen.
+	await section(page, LATER_ID).getByRole("link", { name: /Cena:/ }).click();
+	await expect(page).toHaveURL(new RegExp(`/receta/.*week=${LATER_ID}`));
+	await page.goBack();
+	await expect(picker).toHaveValue(LATER_ID);
+	await expect(section(page, LATER_ID)).toBeVisible();
+
+	// Back to the week with today, from the same list.
+	await picker.selectOption(WEEK_ID);
+	await expect(section(page, WEDNESDAY).getByRole("heading")).toContainText("Hoy");
+
+	// A week that is no longer published opens the one with today instead of an error.
+	await page.goto("/semana?week=2000-01-03");
+	await expect(picker).toHaveValue(WEEK_ID);
+	await expect(section(page, WEDNESDAY)).toBeVisible();
 });
 
 test("a swap in the next week is written against that week", async ({ page, server }) => {
 	await server.publish(nextWeek);
 	await page.goto("/semana");
-	await page.getByRole("radio", { name: "La próxima" }).click();
+	await page.getByLabel("Semana en pantalla").selectOption(NEXT_ID);
 	await swap(
 		page,
 		"Cambiar cena del lunes",

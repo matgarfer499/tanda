@@ -18,7 +18,7 @@ import {
 } from "@/features/week/meals";
 import { type Tanda, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { ButtonLink, NEUTRAL } from "@/shared/ui/button";
+import { ButtonLink, SettingsLink } from "@/shared/ui/button";
 import { DishPhoto } from "@/shared/ui/dish-photo";
 import { Screen } from "@/shared/ui/screen";
 import { servingsLabel } from "@/shared/ui/words";
@@ -193,18 +193,7 @@ export function Today() {
 				className="px-1"
 			/>
 
-			<ButtonLink
-				tonal
-				rounded
-				inline
-				colors={NEUTRAL}
-				className="h-11 gap-2 self-center px-5"
-				to="/ajustes"
-				aria-label="Ajustes"
-			>
-				<Icon name="settings" size={18} />
-				Ajustes
-			</ButtonLink>
+			<SettingsLink className="self-center" />
 
 			<SwapSheet tanda={tanda} mealId={swapping} onClose={() => setSwapping(null)} />
 		</Screen>
@@ -222,9 +211,12 @@ function OutsideWeek({ tanda }: { tanda: Tanda }) {
 			<p className="text-ink2">
 				{`La semana publicada va ${range.charAt(0).toLowerCase()}${range.slice(1)}.`}
 			</p>
-			<ButtonLink large rounded inline className="self-start px-6" to="/semana">
-				Ver la semana
-			</ButtonLink>
+			<div className="flex flex-wrap items-center gap-3">
+				<ButtonLink large rounded inline className="px-6" to="/semana">
+					Ver la semana
+				</ButtonLink>
+				<SettingsLink />
+			</div>
 		</Screen>
 	);
 }

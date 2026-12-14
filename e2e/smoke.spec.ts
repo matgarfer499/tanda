@@ -17,6 +17,26 @@ test("a wrong token says so and offers the way to fix it", async ({ page }) => {
 	await expect(page.getByLabel("Token de acceso")).toHaveAttribute("enterkeyhint", "done");
 });
 
+test("with no week published, Ajustes is still a tap away", async ({ page, server }) => {
+	// Withdrawing every week would take a real one off the deployed app.
+	test.skip(Boolean(process.env.E2E_BASE_URL), "local only");
+	await server.withdrawLater();
+	await page.goto("/");
+	await expect(page.getByRole("heading", { name: "Todavía no hay ninguna semana" })).toBeVisible();
+	await page.getByRole("link", { name: "Ajustes" }).click();
+	await expect(page.getByLabel("Token de acceso")).toBeVisible();
+});
+
+test("the token is only saved: Ajustes stays open, and Volver leaves it", async ({ page }) => {
+	await page.goto("/ajustes");
+	await page.getByRole("button", { name: "Guardar", exact: true }).click();
+	await expect(page.getByText("Token guardado en este teléfono.")).toBeVisible();
+	await expect(page).toHaveURL(/\/ajustes$/);
+	await page.getByRole("button", { name: "Volver" }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hoy cocinas lentejas");
+});
+
 test("the four tabs open and fit the phone", async ({ page }) => {
 	await page.goto("/");
 	for (const name of ["Semana", "Compra", "Despensa", "Hoy"]) {
