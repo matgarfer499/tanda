@@ -124,6 +124,10 @@ change, do not only assert on them (`SHOTS=<folder> pnpm e2e e2e/screens.spec.ts
 screen in light and dark). `pnpm perf` runs alone, on a laptop and not in CI; when it fails, fix
 the long task in the app and leave the 50 ms limit where it is.
 
+## Seeing a change
+
+A change a user can see: use `.claude/skills/verify` before the PR.
+
 ## Sensitive paths
 
 Stop and explain before merging a change to `migrations/` (applied to production on merge),
