@@ -227,7 +227,9 @@ test("any published week is chosen in the week itself, which opens on the one wi
 	await page.goto("/semana");
 	const picker = page.getByLabel("Semana en pantalla");
 	await expect(picker).toHaveValue(WEEK_ID);
-	await expect(picker.locator("option")).toHaveCount(3);
+	// Against a deployed app the real weeks are listed too: only the three published here are checked.
+	for (const id of [WEEK_ID, NEXT_ID, LATER_ID])
+		await expect(picker.locator(`option[value="${id}"]`)).toHaveCount(1);
 	await expect(section(page, WEDNESDAY).getByRole("heading")).toContainText("Hoy");
 
 	await picker.selectOption(LATER_ID);

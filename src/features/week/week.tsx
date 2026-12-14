@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { CatchBoundary, useNavigate } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import {
 	type ReactNode,
@@ -10,6 +10,7 @@ import {
 	useState,
 } from "react";
 import { SwapSheet } from "@/features/swap/swap-sheet";
+import { ApiError } from "@/shared/data/api";
 import { useTanda } from "@/shared/data/week";
 import { Field } from "@/shared/ui/field";
 import { Screen } from "@/shared/ui/screen";
@@ -62,9 +63,25 @@ export function WeekScreen({ wanted }: { wanted: string | undefined }) {
 	return (
 		<Screen className="gap-5 pb-[calc(var(--bar)+env(safe-area-inset-bottom)+1.5rem)]">
 			{/* The other week is read while this one shows, so the switch rarely waits. */}
-			<Suspense fallback={picker}>
-				<WeekBody weekId={showing} tabs={picker} />
-			</Suspense>
+			{/* A chosen week that cannot be read (offline and never kept) says so under the picker,
+			    so another week is still one choice away. */}
+			<CatchBoundary
+				getResetKey={() => shown}
+				errorComponent={({ error }) => (
+					<>
+						{picker}
+						<p className="px-1 text-ink2" role="status">
+							{error instanceof ApiError
+								? `El servidor respondió con un error ${error.status}.`
+								: "Esta semana no está guardada en el teléfono. Conéctate una vez para leerla."}
+						</p>
+					</>
+				)}
+			>
+				<Suspense fallback={picker}>
+					<WeekBody weekId={showing} tabs={picker} />
+				</Suspense>
+			</CatchBoundary>
 		</Screen>
 	);
 }
