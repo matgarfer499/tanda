@@ -97,7 +97,8 @@ Load the skill before the work it covers; they are installed in `~/.claude/skill
     ending), is quick, and never delays the next touch.
   - No layout shift when data or pictures arrive: reserve their space.
   - Content stays clear of the status bar with safe-area insets, never with a bar or blur at
-    the top.
+    the top. The installed app uses the `default` status bar style (iOS paints the bar and the
+    inset is 0 there): never `black-translucent`, under which iOS 26+ blurs the top itself.
 - **Animated icons**: [lucide-animated](https://lucide-animated.com) (MIT, Lucide icons animated
   with Motion), one component per icon via `npx shadcn@latest add`. They animate on hover: on a
   phone trigger them from the component's ref on press or state change. Read a component before
