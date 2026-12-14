@@ -60,6 +60,11 @@ Then open the app, paste `dev-token` in Ajustes, and publish a week with
 
 One Worker named `tanda` serves the built app and the API (`wrangler.jsonc`), on the free plan.
 
+Merging to `main` deploys: once CI passes, `.github/workflows/deploy.yml` applies the D1 migrations
+and runs `wrangler deploy` from that commit. It needs two repository secrets, `CLOUDFLARE_API_TOKEN`
+(an API token with Workers Scripts: Edit and D1: Edit) and `CLOUDFLARE_ACCOUNT_ID`. The commands
+below are the same steps by hand, for the first setup or a rollback.
+
 ```sh
 pnpm exec wrangler d1 migrations apply tanda --remote
 pnpm build && pnpm exec wrangler deploy
