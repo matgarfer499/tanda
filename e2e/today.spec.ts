@@ -247,8 +247,15 @@ test("a week that does not include today says so and points to the week", async 
 	await page.clock.setSystemTime(new Date(`${day(6)}T12:00:00+01:00`).getTime() + 20 * 86_400_000);
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hoy no está en tu semana");
+	// Settings stay a tap away when today is not in the week.
+	await expect(page.getByRole("link", { name: "Ajustes" })).toBeVisible();
 	await page.getByRole("link", { name: "Ver la semana" }).click();
 	await expect(page.getByRole("heading", { level: 1, name: "Semana" })).toBeVisible();
+	// And the week on show can be chosen from there.
+	await expect(page.getByLabel("Semana en pantalla")).toHaveValue(WEEK_ID);
+	await page.goto("/");
+	await page.getByRole("link", { name: "Ajustes" }).click();
+	await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible();
 });
 
 test.describe("dark", () => {

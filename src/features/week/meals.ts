@@ -121,6 +121,13 @@ export const weekRange = (days: Day[]) => {
 	const last = days.at(-1)?.date;
 	return first && last ? `Del ${dayNumber(first)} al ${dayAndMonth(last)}` : "";
 };
+/** A published week named from its id (its Monday) alone: the list of weeks carries no days. */
+export const weekLabel = (id: string, today: string) => {
+	const last = utc(id);
+	last.setUTCDate(last.getUTCDate() + 6);
+	const year = id.slice(0, 4);
+	return `Del ${dayNumber(id)} al ${monthDay.format(last)}${year === today.slice(0, 4) ? "" : ` de ${year}`}`;
+};
 
 /** "55 min", with a no-break space before the unit. */
 export const minutes = (value: number) => `${value} min`;

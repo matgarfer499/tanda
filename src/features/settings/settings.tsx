@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { Button } from "konsta/react";
 import { type FormEvent, useState, useSyncExternalStore } from "react";
 import { token } from "@/shared/data/api";
 import { disablePush, enablePush, type PushState, usePushState } from "@/shared/data/push";
 import { queued } from "@/shared/data/writes";
+import { Icon } from "@/shared/icons";
+import { NEUTRAL } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/field";
 import { Screen } from "@/shared/ui/screen";
 import { Switch } from "@/shared/ui/switch";
@@ -64,21 +66,37 @@ export function Settings() {
 	const pending = useSyncExternalStore(queued.subscribe, queued.size);
 	const client = useQueryClient();
 	const navigate = useNavigate();
+	const router = useRouter();
+	const canGoBack = useCanGoBack();
+	const [saved, setSaved] = useState(false);
 
+	// Saving only saves: the week is chosen in Semana, and Volver leaves.
 	const save = (event: FormEvent) => {
 		event.preventDefault();
 		if (!value.trim()) return;
 		token.set(value);
 		// Everything read with the old token is asked for again.
 		void client.resetQueries();
-		void navigate({ to: "/" });
+		setSaved(true);
 	};
 
 	return (
 		<Screen className="gap-5">
-			<header>
-				<p className="font-semibold text-ink2 text-sm">Tanda</p>
-				<h1 className="font-bold text-3xl">Ajustes</h1>
+			<header className="flex items-center gap-3">
+				<Button
+					tonal
+					rounded
+					colors={NEUTRAL}
+					aria-label="Volver"
+					onClick={() => (canGoBack ? router.history.back() : void navigate({ to: "/" }))}
+					className="size-11 shrink-0 px-0"
+				>
+					<Icon name="back" size={22} />
+				</Button>
+				<div>
+					<p className="font-semibold text-ink2 text-sm">Tanda</p>
+					<h1 className="font-bold text-3xl">Ajustes</h1>
+				</div>
 			</header>
 			<div className="card rounded-card p-5">
 				<form onSubmit={save} className="flex flex-col gap-4">
@@ -101,11 +119,17 @@ export function Settings() {
 						placeholder="Pega aquí el token"
 						aria-describedby="token-help"
 						value={value}
-						onChange={(event) => setValue(event.target.value)}
+						onChange={(event) => {
+							setValue(event.target.value);
+							setSaved(false);
+						}}
 					/>
 					<Button large rounded component="button" type="submit">
-						Guardar y abrir la semana
+						Guardar
 					</Button>
+					<p className="-mt-1 text-ink2 text-sm" aria-live="polite">
+						{saved ? "Token guardado en este teléfono." : ""}
+					</p>
 				</form>
 			</div>
 			<TimerNotices />

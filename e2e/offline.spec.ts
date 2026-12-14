@@ -17,6 +17,11 @@ test("this week and the next read, cook and take writes with no connection", asy
 	server,
 }) => {
 	await server.publish(nextWeek);
+	// Listed, never opened: not on the phone.
+	const laterWeek = JSON.parse(
+		JSON.stringify(week).replace(/\d{4}-\d{2}-\d{2}(?!T)/g, (date) => addDays(date, 14)),
+	) as WeekInput;
+	await server.publish(laterWeek);
 	// One visit with a connection: the service worker keeps the app, the app keeps both weeks.
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -39,7 +44,16 @@ test("this week and the next read, cook and take writes with no connection", asy
 
 	// The next week, never opened while there was a connection.
 	await page.goto("/semana");
-	await page.getByRole("radio", { name: "La próxima" }).click();
+	await page.getByLabel("Semana en pantalla").selectOption(nextWeek.week_id);
+	await expect(page.getByText("Lentejas estofadas con verduras").first()).toBeVisible();
+
+	// A week never read says it is not kept, and the picker stays to choose another.
+	const picker = page.getByLabel("Semana en pantalla");
+	await picker.selectOption(laterWeek.week_id);
+	await expect(
+		page.getByText("Esta semana no está guardada en el teléfono.", { exact: false }),
+	).toBeVisible();
+	await picker.selectOption(week.week_id);
 	await expect(page.getByText("Lentejas estofadas con verduras").first()).toBeVisible();
 
 	// A screen whose code was never loaded: the recipe, then cook mode.

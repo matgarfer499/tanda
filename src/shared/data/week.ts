@@ -165,14 +165,10 @@ const useToday = () => useSyncExternalStore(onReturn, () => localDate());
 export function useTanda(weekId?: string) {
 	const today = useToday();
 	const { data: list } = useSuspenseQuery(weeksQuery);
-	const ids = useMemo(
-		() =>
-			pickWeeks(
-				list.weeks.map((w) => w.week_id),
-				today,
-			),
-		[list, today],
-	);
+	const ids = useMemo(() => {
+		const all = list.weeks.map((w) => w.week_id).sort();
+		return { ...pickWeeks(all, today), all };
+	}, [list, today]);
 	const id = weekId ?? ids.current;
 	if (!id) throw new NoWeekError();
 	const { data: week } = useSuspenseQuery(weekQuery(id));
@@ -215,7 +211,7 @@ export function useTanda(weekId?: string) {
 			/** The days with the cook's swaps applied. */
 			days,
 			today,
-			/** The week ids there are: `current`, and `next` once it is published. */
+			/** The week ids there are: `current`, `next` once it is published, and `all` of them, oldest first. */
 			weeks: ids,
 			tick: (item: string) => state.ticks.find((tick) => tick.item === item),
 			/** Marked cooked; with `method`, cooked with that method. */
