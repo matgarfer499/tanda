@@ -37,9 +37,8 @@ a test.
 
 ## Libraries move fast here
 
-Most of the stack is a major version newer than your training data (Vite 8, TypeScript 7,
-Vitest 5, Zod 4, Biome 2). Read the installed version in `package.json` and its current docs
-(Context7) before using an API.
+Most of the stack is newer than your training data. Read the installed version in `package.json`
+and its current docs (Context7) before using an API.
 
 - Routing: the skills TanStack ships in `node_modules/@tanstack/react-router/skills/` and
   `node_modules/@tanstack/router-plugin/skills/`.
@@ -61,8 +60,7 @@ Load the skill before the work it covers; they are installed in `~/.claude/skill
 | Any new screen or component              | `apple-design` (HIG, Liquid Glass rules), `mobile-native` (iOS Safari and PWA fixes)          |
 | An animation or transition               | `animate`; `choreograph` when several elements move or a view changes                         |
 | Drag, swipe, sheets, the cook-mode pager | `gestures`, `apple-motion`                                                                    |
-| Before a UI PR                           | `review-animations`, `interrupt-ui`, `animation-performance` if a frame drops                 |
-| A screen that feels static               | `find-animation-opportunities`                                                                |
+| Checking motion in a change              | `review-animations`, `interrupt-ui`, `animation-performance` if a frame drops                 |
 | Type, wrapping, numbers                  | `better-typography`                                                                           |
 | A finished screen, as a whole            | `better-interface`, `avoid-ai-design`, `taste-skill:design-taste-frontend` (app-screen rules) |
 
@@ -125,6 +123,11 @@ pnpm perf        # Chromium, 4x slower CPU: no main-thread task over 50 ms while
 change, do not only assert on them (`SHOTS=<folder> pnpm e2e e2e/screens.spec.ts` saves every
 screen in light and dark). `pnpm perf` runs alone, on a laptop and not in CI; when it fails, fix
 the long task in the app and leave the 50 ms limit where it is.
+
+## Sensitive paths
+
+Stop and explain before merging a change to `migrations/` (applied to production on merge),
+`worker/auth.ts` (the bearer token), `wrangler.jsonc` (bindings, vars) or `.github/`.
 
 ## Review
 
