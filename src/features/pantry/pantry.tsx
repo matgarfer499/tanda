@@ -6,7 +6,6 @@ import type { ReceiptScan } from "@/contract/receipt";
 import { discardScan, useReceiptAliases } from "@/shared/data/receipts";
 import { usePantry, useTanda } from "@/shared/data/week";
 import { Icon } from "@/shared/icons";
-import { NEUTRAL } from "@/shared/ui/button";
 import { Roll } from "@/shared/ui/roll";
 import { Screen } from "@/shared/ui/screen";
 import { toast } from "@/shared/ui/toast";
@@ -242,7 +241,8 @@ export function Pantry() {
 							large
 							rounded
 							tonal
-							colors={NEUTRAL}
+							// Solid: over the list a translucent fill lets the rows' text show through.
+							colors={{ tonalBgIos: "bg-card active:bg-page", tonalTextIos: "text-ink" }}
 							className="h-14 flex-1 whitespace-nowrap px-3 text-[0.9375rem] shadow-edge"
 							onClick={() => setTicked(all ? new Set() : new Set(pantry.items.map(keyOf)))}
 						>

@@ -47,6 +47,16 @@ const SCREENS: [name: string, open: (page: Page) => Promise<void>][] = [
 	],
 ];
 
+// The band an installed app showed is iOS's own: since iOS 26 it blurs the top of a home-screen
+// app drawn under a `black-translucent` status bar, and no CSS turns that off.
+test("the installed app starts below the status bar, out of iOS's top blur", async ({ page }) => {
+	await page.goto("/");
+	await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute(
+		"content",
+		"default",
+	);
+});
+
 for (const scheme of ["light", "dark"] as const) {
 	test.describe(scheme, () => {
 		test.use({ colorScheme: scheme });
